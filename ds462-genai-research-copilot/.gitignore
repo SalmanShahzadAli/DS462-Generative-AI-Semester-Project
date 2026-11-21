@@ -1,6 +1,0 @@
-__pycache__/
-*.pyc
-.ipynb_checkpoints/
-phase2_rag/corpus/pdfs/
-phase3_peft/adapters/*.bin
-.env
