@@ -1,0 +1,8 @@
+Hand-written inputs:
+  expected NLP | predicted NLP | probs [1.0, 0.0, 0.0] | We fine-tune a pretrained language model for machine translation and report BLEU on WMT.
+  expected CV  | predicted CV  | probs [0.0, 1.0, 0.0] | We propose a convolutional network for object detection and evaluate it on COCO images.
+  expected ML  | predicted ML  | probs [0.0, 0.0, 1.0] | We prove regret bounds for stochastic gradient descent in non-convex optimization.
+Random test-set abstracts:
+  true ML  | predicted ML  | confidence 0.98 | Knowledge Discovery using Unsupervised Cognition
+  true CV  | predicted CV  | confidence 0.99 | An effective and friendly tool for seed image analysis
+  true ML  | predicted ML  | confidence 0.82 | Hospital transfer risk prediction for COVID-19 patients from a medicalized hotel
