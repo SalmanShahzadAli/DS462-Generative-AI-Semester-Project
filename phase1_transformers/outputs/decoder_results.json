@@ -1,0 +1,8 @@
+{
+  "params": 1420800,
+  "best_val_loss": 5.323701708079295,
+  "best_val_perplexity": 205.14185348930758,
+  "test_loss": 5.338271717635198,
+  "test_perplexity": 208.1526526792984,
+  "unigram_test_perplexity": 618.1546279614307
+}

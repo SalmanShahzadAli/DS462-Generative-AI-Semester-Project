@@ -4,3 +4,4 @@ __pycache__/
 phase2_rag/corpus/pdfs/
 phase3_peft/adapters/*.bin
 .env
+*.pt

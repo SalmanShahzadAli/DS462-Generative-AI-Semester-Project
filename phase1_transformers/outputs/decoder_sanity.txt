@@ -1,0 +1,10 @@
+Generated continuations (temperature 0.8, top-k 20):
+  prompt: 'We propose a novel'
+    -> we propose a novel model , it that a novel task of the proposed , we present a variety of an novel dataset of the problem of two dataset of the data . in a the method that leverages a novel approach that which
+  prompt: 'In this paper, we study'
+    -> in this paper , we study to achieve a new framework of neural model and the ability and the network is often to learn a single - based on a small - based based based on the model - - based - world task , a
+  prompt: 'Large language models'
+    -> large language models ( llms ) ( llms ) are been been been been been shown to to generate complex applications in this paper , we propose a novel approach that we present the - level - based as a novel model that
+Top-5 next-token predictions:
+  'the proposed method outperforms' -> the (0.23), a (0.22), <unk> (0.04), an (0.03), large (0.01)
+  'we train a deep neural' -> networks (0.25), learning (0.20), network (0.10), neural (0.05), models (0.04)
