@@ -77,3 +77,70 @@ class DecoderLM(nn.Module):
             if eos_id is not None and nxt.item() == eos_id:
                 break
         return ids
+
+
+def _blocked_ngram_tokens(seq, n):
+    """Tokens that would complete an n-gram already present in seq (used to stop repetition)."""
+    if n < 2 or len(seq) < n:
+        return set()
+    prefix = tuple(seq[-(n - 1):])
+    return {seq[i + n - 1] for i in range(len(seq) - n + 1) if tuple(seq[i:i + n - 1]) == prefix}
+
+
+class Seq2SeqTransformer(nn.Module):
+    """T5/BART-style encoder-decoder.
+
+    src (B, S) -> src embedding -> encoder with padding mask -> memory (B, S, D)
+    tgt_in (B, T) -> tgt embedding -> decoder with causal+padding self-mask and
+        cross-attention over memory (masked by the source padding) -> lm_head -> logits (B, T, vocab)
+    One shared vocabulary: source embedding, target embedding and output layer share one weight matrix.
+    """
+
+    def __init__(self, vocab_size, d_model=128, n_layers=2, n_heads=4, d_ff=512,
+                 src_max_len=256, tgt_max_len=64, dropout=0.1, pad_id=0):
+        super().__init__()
+        self.pad_id, self.tgt_max_len = pad_id, tgt_max_len
+        self.src_embed = TransformerEmbedding(vocab_size, d_model, src_max_len, dropout, pad_id)
+        self.tgt_embed = TransformerEmbedding(vocab_size, d_model, tgt_max_len, dropout, pad_id)
+        self.encoder = TransformerEncoder(n_layers, d_model, n_heads, d_ff, dropout)
+        self.decoder = TransformerDecoder(n_layers, d_model, n_heads, d_ff, dropout, cross_attention=True)
+        self.lm_head = nn.Linear(d_model, vocab_size, bias=False)
+        init_parameters(self)
+        self.tgt_embed.tok.weight = self.src_embed.tok.weight
+        self.lm_head.weight = self.src_embed.tok.weight
+
+    def encode(self, src):
+        src_mask = padding_mask(src, self.pad_id)                   # (B, 1, 1, S)
+        return self.encoder(self.src_embed(src), src_mask), src_mask
+
+    def decode(self, tgt_in, memory, src_mask):
+        tgt_mask = decoder_self_mask(tgt_in, self.pad_id)           # (B, 1, T, T)
+        return self.lm_head(self.decoder(self.tgt_embed(tgt_in), tgt_mask, memory, src_mask))
+
+    def forward(self, src, tgt_in):
+        memory, src_mask = self.encode(src)
+        return self.decode(tgt_in, memory, src_mask)
+
+    @torch.no_grad()
+    def generate(self, src, bos_id, eos_id, max_new_tokens=40, banned_ids=(), no_repeat_ngram=3):
+        """Batched greedy decoding. src (B, S) -> ids (B, 1 + generated) starting with <bos>."""
+        self.eval()
+        memory, src_mask = self.encode(src)
+        B = src.size(0)
+        ys = torch.full((B, 1), bos_id, dtype=torch.long, device=src.device)
+        finished = torch.zeros(B, dtype=torch.bool, device=src.device)
+        for _ in range(max_new_tokens):
+            logits = self.decode(ys[:, -self.tgt_max_len:], memory, src_mask)[:, -1, :]    # (B, vocab)
+            for b in banned_ids:
+                logits[:, b] = float("-inf")
+            if no_repeat_ngram:
+                for i in range(B):
+                    for t in _blocked_ngram_tokens(ys[i].tolist(), no_repeat_ngram):
+                        logits[i, t] = float("-inf")
+            nxt = logits.argmax(-1)
+            nxt = torch.where(finished, torch.full_like(nxt, self.pad_id), nxt)           # finished rows get pad
+            ys = torch.cat([ys, nxt.unsqueeze(1)], dim=1)
+            finished = finished | (nxt == eos_id)
+            if bool(finished.all()):
+                break
+        return ys

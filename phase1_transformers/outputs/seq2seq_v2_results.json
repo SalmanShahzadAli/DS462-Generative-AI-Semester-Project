@@ -1,0 +1,22 @@
+{
+  "tag": "v2",
+  "data_source": "SciTLDR (Abstract config) + arXiv title pairs",
+  "epochs": 60,
+  "lr": 0.001,
+  "dropout": 0.1,
+  "params": 1950208,
+  "best_val_loss": 4.996146302593597,
+  "best_val_perplexity": 147.84232032268926,
+  "val_loss_correct_source": 4.996146302593597,
+  "val_loss_mismatched_source": 5.256094734079776,
+  "test_rouge": {
+    "rouge1": 0.198736178419173,
+    "rouge2": 0.036541549709050415,
+    "rougeL": 0.16600093897968812
+  },
+  "lead_19_baseline_rouge": {
+    "rouge1": 0.2539247233241753,
+    "rouge2": 0.08776767274488327,
+    "rougeL": 0.19601765171117996
+  }
+}

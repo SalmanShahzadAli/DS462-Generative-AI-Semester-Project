@@ -1,0 +1,17 @@
+Data source: SciTLDR (Abstract config) + arXiv title pairs
+Test-set examples:
+  SOURCE: Relational databases store a significant amount of the worlds data. However, accessing this data currently requires users to understand a query language such as SQL. We propose Seq2SQL, a deep neural network for translat...
+  REFERENCE: We introduce Seq2SQL, which translates questions to SQL queries using rewards from online query execution, and WikiSQL, a SQL table/question/query dataset orders of magnitude larger than existing datasets.
+  MODEL: we propose a novel method for generating high - dimensional data from a novel set of the model - based model for the - based on the - - level domain adaptation of - level adaptation .
+
+  SOURCE: We consider the problem of exploration in meta reinforcement learning. Two new meta reinforcement learning algorithms are suggested: E-MAML and ERL2. Results are presented on a novel environment we call 'Krazy World'  an...
+  REFERENCE: Modifications to MAML and RL2 that should allow for better exploration.
+  MODEL: we propose a novel framework for reinforcement learning and reinforcement learning , and propose a new framework for learning .
+
+  SOURCE: Current machine learning algorithms can be easily fooled by adversarial examples. One possible solution path is to make models that use confidence thresholding to avoid making mistakes. Such models refuse to make a predi...
+  REFERENCE: We present metrics and an optimal attack for evaluating models that defend against adversarial examples using confidence thresholding
+  MODEL: we propose a new framework for learning and show that can be used to learn to learn the training of the training .
+
+Hand-written abstract:
+  SOURCE: Low-rank adaptation freezes the pretrained model weights and injects trainable rank decomposition matrices into each layer of the Transformer, greatly reducing the number of trainable parameters for downstream tasks while matching the quality of full fine-tuning.
+  MODEL: we propose a novel method for efficient multi - task adaptation for efficient domain adaptation .
