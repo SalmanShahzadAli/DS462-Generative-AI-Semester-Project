@@ -1,0 +1,729 @@
+{
+ "paper_id": "REALM",
+ "arxiv_id": "2002.08909",
+ "title": "REALM: Retrieval-Augmented Language Model Pre-Training",
+ "year": 2020,
+ "pages": 12,
+ "paragraphs": [
+  {
+   "section": "Abstract",
+   "heading": "Abstract",
+   "page": 1,
+   "text": "Language model pre-training has been shown to capture a surprising amount of world knowledge, crucial for NLP tasks such as question answering. However, this knowledge is stored implicitly in the parameters of a neural network, requiring ever-larger networks to cover more facts. To capture knowledge in a more modular and interpretable way, we augment language model pre-training with a latent knowledge retriever, which allows the model to retrieve and attend over documents from a large corpus such as Wikipedia, used during pre-training, fine-tuning and inference. For the first time, we show how to pre-train such a knowledge retriever in an unsupervised manner, using masked language modeling as the learning signal and backpropagating through a retrieval step that considers millions of documents. We demonstrate the effectiveness of Retrieval-Augmented Language Model pre-training (REALM) by fine-tuning on the challenging task of Open-domain Question Answering (Open-QA). We compare against state-of-the-art models for both explicit and implicit knowledge storage on three popular Open-QA benchmarks, and find that we outperform all previous methods by a significant margin (4-16% absolute accuracy), while also providing qualitative benefits such as interpretability and modularity."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "Recentadvancesinlanguagemodelpre-traininghave shownthatmodelssuchasBERT(Devlin et al.,2018), RoBERTa(Liu et al.,2019)andT5(Raffel et al.,2019) storeasurprisingamountofworldknowledge, acquiredfromthemassivetextcorporatheyaretrained on(Petroni et al.,2019).Forexample,BERTisableto"
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "*Equalcontribution 1GoogleResearch. Correspondence to: KelvinGuu<kguu@google.com>,KentonLee<kentonl@google.com>,ZoraTung<gatoatigrado@google.com>, PanupongPasupat<ppasupat@google.com>,Ming-WeiChang <mingweichang@google.com>."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "Figure 1. REALMaugmentslanguagemodelpre-trainingwith aneuralknowledgeretrieverthatretrievesknowledgefroma textualknowledgecorpus,Z(e.g.,allofWikipedia).Signal from the language modeling objective backpropagates all the way through the retriever, which must consider millions of documents in Z—a signiﬁcant computational challenge that we address."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "correctlypredictthemissingwordinthefollowingsentence: “The"
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "isthecurrencyoftheUnited Kingdom” (answer:“pound”)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "In these language models, the learned world knowledge is stored implicitly in the parameters of the underlying neural network.This makes itdifﬁcult todetermine whatknowledge is stored in the network and where. Furthermore, storagespaceislimitedbythesizeofthenetwork—tocapture more world knowledge, one must train ever-larger networks, which can be prohibitively slow or expensive."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "To capture knowledge in a more interpretable and modular way, we propose a novel framework, Retrieval-Augmented Language Model (REALM) pre-training, which augments language model pre-training algorithms with a learned textualknowledgeretriever.Incontrasttomodelsthatstore knowledge in their parameters, this approach explicitly exposes the role of world knowledge by asking the model to"
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "decide what knowledge to retrieve and use during inference. Beforemakingeachprediction,thelanguagemodeluses theretrievertoretrievedocuments1fromalargecorpus such as Wikipedia, and then attends over those documents tohelpinformitsprediction.Learning thismodelend-toendrequires backpropagating through aretrieval stepthat considers an entire corpus of textual knowledge, as shown in Figure 1."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "ThekeyintuitionofREALMistotraintheretrieverusingaperformance-basedsignalfromunsupervisedtext: aretrievalthatimprovesthelanguagemodel’sperplexityishelpfulandshouldberewarded,whileanuninformativeretrievalshouldbepenalized. Forexample,inFigure1,ifthemodelneedstoﬁlltheblank in“the"
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "atthetopofthepyramid”,theretrievershouldberewardedforselectingadocumentcontaining “Thepyramidionontopallowsforless materialhigherupthepyramid”.We achieve this behaviorbymodelingourretrieve-then-predictapproach asalatentvariablelanguagemodelandoptimizingthe marginal likelihood."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "Incorporating alarge-scaleneural retrievalmodule during pre-trainingconstitutesasigniﬁcantcomputationalchallenge,sincetheretrievermustconsidermillionsofcandidatedocumentsforeachpre-trainingstep,andwemust backpropagatethroughitsdecisions.Toaddressthis,we structure the retriever such that the computation performed foreachdocument canbecachedandasynchronously updated,andselectionofthebestdocumentscanbeformulated as Maximum Inner Product Search (MIPS)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "Numerouspriorworkshavedemonstratedthebeneﬁtofaddingadiscreteretrievalsteptoneuralnetworks(Miller et al.,2016;Chen et al.,2017),butdidnot applytheframeworktolanguagemodelpre-trainingand employed non-learned retrievers to handle large-scale document collections.In the language modeling literature, the k-NearestNeighborLanguageModel(Khandelwal et al., 2019)(kNN-LM)retrievessimilarLMexamplestoimprovememorization. However,kNN-LMwasnotﬁnetunedfordownstream tasks,perhaps becauseitisunclear how to adapt the retrieval mechanism:a kNN can only use exampleslabeledforthetargettask—duringﬁne-tuning, thisprecludesLMexamples,whichcontainthedesired worldknowledge.Incontrast,REALM’sretrieverisdesignedtotransfertoothertasks,andtheretrievalisjust text, not a labeled example."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "Weevaluateourapproachbyﬁne-tuningthemodelspre-trainedwithREALMonthetaskofOpendomain QuestionAnswering (Open-QA), oneofthemost knowledge-intensivetasksinnaturallanguageprocessing. WeevaluateonthreepopularOpen-QAbenchmarks(NATURALQUESTIONS-OPEN,WEBQUESTIONS,and"
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "CURATEDTREC) andcomparetostate-of-the-artOpen-QA models,includingbothextremelylargemodelsthatstore knowledge implicitly(suchasT5)aswellasprevious approaches thatalsouseaknowledge retrievertoaccessexternal knowledge, but implement retrieval in a more heuristicfashion(Lee et al.,2019;Min et al.,2019a;Asai et al., 2019).REALM achieves new state-of-the-art results on all three benchmarks, signiﬁcantly outperforming all previous systems by 4-16% absolute accuracy. We also demonstrate qualitativebeneﬁtsofREALM,includinginterpretability and modularity."
+  },
+  {
+   "section": "Background",
+   "heading": "2. Background",
+   "page": 2,
+   "text": "Languagemodelpre-training Thegoaloflanguage model pre-training is to learn useful representations of language, usually from unlabeled text corpora.The resulting pre-trainedmodelcanthenbefurthertrained(ﬁne-tuned) foradownstreamtaskofprimaryinterest(inourcase, Open-QA), often leading to better generalization than training from scratch (Dai & Le, 2015; Radford et al., 2019)."
+  },
+  {
+   "section": "Background",
+   "heading": "2. Background",
+   "page": 2,
+   "text": "Wefocus onthemaskedlanguage model2(MLM)variant ofpre-training popularized byBERT(Devlin et al.,2018). Initsbasicform,anMLMistrainedtopredictthemissingtokensinaninputtextpassage.Givenanunlabeled pre-training corpus X(e.g., Wikipedia text), a training example(x, y)canbegeneratedbyrandomlymaskingtokensinasampledpieceoftext(e.g.,x=“The[MASK] isthecurrency[MASK]theUK”;y=(“pound”, “of”)).Themodelusesitsrepresentationofthemasked"
+  },
+  {
+   "section": "Background",
+   "heading": "2. Background",
+   "page": 2,
+   "text": "inputxtopredictthetokenthatshouldgoineachmask. A good MLM must learn to encode syntactic and semantic information(e.g.,topredict“of”)aswellassomeworld knowledge (e.g., to predict “pound”)."
+  },
+  {
+   "section": "Background",
+   "heading": "2. Background",
+   "page": 2,
+   "text": "Open-domain question answering (Open-QA) To measure a model’s ability to incorporate world knowledge, we needadownstreamtaskwhereworldknowledgeiscritical.Perhaps one of the most knowledge-intensive tasks in naturallanguageprocessingisopen-domainquestionanswering (Open-QA): given a question x such as “Whatis thecurrencyoftheUK?”,amodelmustoutputthe correct answer string y, “pound”. The “open” part of Open- QA refers to the fact that the model does not receive a preidentiﬁeddocumentthatisknowntocontaintheanswer, unliketraditionalreadingcomprehension (RC)taskssuch as SQuAD (Rajpurkar et al., 2016; 2018).While RC mod-"
+  },
+  {
+   "section": "Background",
+   "heading": "2. Background",
+   "page": 2,
+   "text": "1Weusetheterm“document”looselytorefertoapassage from the knowledge corpus, not necessarily a whole article."
+  },
+  {
+   "section": "Background",
+   "heading": "2. Background",
+   "page": 2,
+   "text": "2Strictlyspeaking,MLMisnotastandardlanguagemodel, sinceitdoesnotdeﬁneadistributionovertheentiresequence oftokens.Inthepaperwesometimesabusetheterm“language model” slightly to make the phrase shorter."
+  },
+  {
+   "section": "Background",
+   "heading": "2. Background",
+   "page": 3,
+   "text": "els comprehend a single document, Open-QA models must retain knowledge from millions of documents, since a question could be about any of them."
+  },
+  {
+   "section": "Background",
+   "heading": "2. Background",
+   "page": 3,
+   "text": "We focus on Open-QA systems that utilize a textual knowledgecorpusZastheknowledgesource.Manyofthese systems employ aretrieval-basedapproach:given aquestionx,retrievepotentiallyrelevantdocumentszfrom thecorpusZ,andthenextractanansweryfromthe documents (Brill et al.,2002;Chen et al.,2017;Lee et al., 2019). Ourapproach,REALM,isinspiredbythis paradigmandextendsittolanguagemodelpre-training. Alternatively,somerecentworkhasproposedgenerationbased systems that apply a sequence-to-sequence model on x to directly generate y token-by-token (Lewis et al., 2019; Raffel et al.,2019).Wewillcompareagainststate-of-theart systems from both paradigms in our experiments."
+  },
+  {
+   "section": "Method",
+   "heading": "3. Approach",
+   "page": 3,
+   "text": "WestartbyformalizingREALM’spre-trainingandﬁnetuningtasksasaretrieve-then-predictgenerativeprocess in Section 3.1.Then in Section 3.2, we describe the model architecturesforeachcomponent ofthatprocess.InSection 3.3, we show how to implement REALM pre-training and ﬁne-tuning by maximizing the likelihood of REALM’s generative process.En route, we address important computationalchallenges,explainwhytrainingworks,andalso discuss strategies for injecting useful inductive biases.The overall framework is illustrated in Figure 2."
+  },
+  {
+   "section": "Method",
+   "heading": "3.1. REALM’s generative process",
+   "page": 3,
+   "text": "For both pre-training and ﬁne-tuning, REALM takes some input x and learns a distribution p(y | x) over possible outputs y.For pre-training, the task is masked language modeling:xisasentencefromapre-trainingcorpusXwith sometokensmaskedout,andthemodelmustpredictthe value of those missingtokens, y.For ﬁne-tuning, the task is Open-QA: x is a question, and y is the answer."
+  },
+  {
+   "section": "Method",
+   "heading": "3.1. REALM’s generative process",
+   "page": 3,
+   "text": "REALM decomposes p(y | x) into two steps:retrieve, then predict.Given an input x, we ﬁrst retrieve possibly helpful documents z from a knowledge corpus Z. We model this as a sample from the distribution p(z | x).Then, we condition on both the retrieved zand the original input x to generate the output y—modeled as p(y | z, x).To obtain the overall likelihoodofgeneratingy,wetreatzasalatentvariable and marginalize over all possible documents z, yielding"
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 3,
+   "text": "We now describe the two key components: the neuralknowledgeretriever, whichmodelsp(z | x), andtheknowledge-augmentedencoder,whichmodels p(y | z, x)."
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 3,
+   "text": "KnowledgeRetriever Theretrieverisdeﬁnedusinga dense inner product model:"
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 3,
+   "text": "whereEmbedinputandEmbeddocareembedding functions thatmapxandzrespectivelytod-dimensionalvectors. The relevance score f(x, z) between x and zis deﬁned as theinnerproduct ofthevector embeddings.Theretrieval distribution is the softmax over all relevance scores."
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 3,
+   "text": "Weimplement the embedding functions using BERT-style Transformers(Devlin et al.,2018). Followingstandard practices, we join spans of text by applying wordpiece tokenization, separating them with [SEP] tokens, preﬁxing a [CLS] token, and appending a ﬁnal [SEP] token."
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 3,
+   "text": "As in Devlin et al. (2018), we pass this into a Transformer, whichproducesonevectorforeachtoken,includingthe vector corresponding to [CLS] which is used as a “pooled” representation of the sequence (denoted BERTCLS).Finally, we perform a linear projection to reduce the dimensionality of the vector, denoted as a projection matrix W:"
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 3,
+   "text": "Embedinput(x) = WinputBERTCLS(joinBERT(x))"
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 3,
+   "text": "Embeddoc(z) = WdocBERTCLS(joinBERT(ztitle, zbody))"
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 3,
+   "text": "where ztitleis the document’s title and zbodyis its body.We letθdenoteallparametersassociatedwiththeretriever, which include the Transformer and projection matrices."
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 3,
+   "text": "Knowledge-Augmented Encoder Given an input x and a retrieved document z, the knowledge-augmented encoder deﬁnes p(y | z, x).We join x and zinto a single sequence that we feed into a Transformer (distinct from the one used intheretriever). Thisallowsustoperformrichcrossattention between x and z before predicting y.See Figure 1 for a concrete example."
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 3,
+   "text": "Atthisstage,thearchitecturesforpre-trainingandﬁnetuning differ slightly.For the masked language model pretrainingtask,wemustpredicttheoriginalvalueofeach [MASK]tokeninx.Todoso,weusethesamemasked"
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 4,
+   "text": "Figure 2. TheoverallframeworkofREALM.Left:Unsupervisedpre-training.Theknowledgeretrieverandknowledge-augmented encoder are jointly pre-trained on the unsupervised language modeling task.Right:Supervised ﬁne-tuning.After the parameters of the retriever (θ) and encoder (φ) have been pre-trained, they are then ﬁne-tuned on a task of primary interest, using supervised examples."
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 4,
+   "text": "language modeling (MLM) loss as in Devlin et al. (2018):"
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 4,
+   "text": "whereBERTMASK(j)denotestheTransformeroutputvector corresponding to the jthmasked token, Jx is the total number of [MASK] tokens in x,and wjis a learned word embedding for token yj."
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 4,
+   "text": "For Open-QA ﬁne-tuning, wewishtoproduce the answer string y.Following previous reading comprehension work (Rajpurkar et al.,2016;Seo et al.,2016;Lee et al.,2016; Clark & Gardner,2017),wewillassumethattheanswer y can be found as a contiguous sequence of tokens in some document z.Let S(z, y) be the set of spans matching yin z.Then we can deﬁne p(y | z, x) as:"
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 4,
+   "text": "hSTART(s)= BERTSTART(s)(joinBERT(x, zbody)),"
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 4,
+   "text": "hEND(s)= BERTEND(s)(joinBERT(x, zbody)),"
+  },
+  {
+   "section": "Method",
+   "heading": "3.2. Model architecture",
+   "page": 4,
+   "text": "where BERTSTART(s) and BERTEND(s) denote the Transformer output vectors corresponding to the start and end tokens of span s, respectively, while MLP denotes a feed-forward neural network. We will let φ denote all parameters associated with the knowledge-augmented encoder."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 4,
+   "text": "Forbothpre-trainingandﬁne-tuning,wetrainbymaximizingthelog-likelihoodlog p(y | x)ofthecorrectoutput y.Since both the knowledge retriever and knowledgeaugmented encoder are differentiable neural networks, we cancomputethegradientoflog p(y | x)(deﬁnedinEquation1)withrespect tothemodel parameters θand φ,and optimize using stochastic gradient descent."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 4,
+   "text": "The key computational challenge is that the marginal probability p(y | x)=P"
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 4,
+   "text": "z∈Zp(y | x, z) p(z | x) involves a summationoveralldocumentszintheknowledgecorpusZ. Weapproximatethisbyinsteadsummingoverthetopk documents with highest probability under p(z | x)—this is reasonable if most documents have near zero probability."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 4,
+   "text": "Even with this approximation, we still need an efﬁcient way to ﬁnd the top k documents.Note that the ordering of documentsunderp(z | x)isthesameasundertherelevance score f(x, z)=Embedinput(x)⊤Embeddoc(z), which is an inner product. Thus, we can employ Maximum Inner Product Search (MIPS) algorithms to ﬁnd the approximate top k documents, using running time and storage space that scale sub-linearly withthenumber ofdocuments (Ram & Gray, 2012; Shrivastava & Li, 2014; Shen et al., 2015)."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 4,
+   "text": "ToemployMIPS,wemustpre-computeEmbeddoc(z)for everyz∈Zandconstructanefﬁcientsearchindexover theseembeddings.However,thisdatastructurewillno longerbeconsistentwithp(z | x)iftheparametersθof Embeddocarelaterupdated.Hence,thesearchindex goes “stale” after every gradient update on θ."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 4,
+   "text": "Oursolutionisto“refresh”theindexbyasynchronously re-embedding and re-indexing all documents every several hundred training steps. The MIPS index is slightly stale betweenrefreshes,butnotethatitisonlyusedtoselectthe topkdocuments.Werecompute p(z | x)anditsgradient, usingthefreshθ,forthesetopkdocumentsafterretrieving them.In Section 4.5,weempirically demonstrate that this procedure results in stable optimization, provided that refreshes happen at a sufﬁciently frequent rate."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 4,
+   "text": "Implementing asynchronous MIPS refreshes We asynchronously refresh the MIPS index by running two jobs in parallel:aprimarytrainerjob,whichperformsgradient updatesontheparameters,andasecondaryindexbuilder job, which embeds and indexes the documents.As shown"
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 5,
+   "text": "Figure 3. REALMpre-trainingwithasynchronousMIPSrefreshes."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 5,
+   "text": "below, the trainer sends the index builder a snapshot of its parameters, θ′.The trainer then continues to train while the index builder uses θ′to construct a new index in the background.As soon as the index builder is done, itsends the new index back to the trainer, and the process repeats."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 5,
+   "text": "Whileasynchronousrefreshescanbeusedforbothpretraining and ﬁne-tuning, in our experiments we only use it for pre-training. For ﬁne-tuning, we just build the MIPS index once (using the pre-trained θ) for simplicity and do not update Embeddoc.3Note that we still ﬁne-tune Embedinput, so the retrieval function is still updated from the query side."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 5,
+   "text": "What does the retriever learn? Since the knowledge retrieval of REALM is latent, it is not obvious how the trainingobjectiveencourages meaningfulretrievals.Here,we show howitrewards retrievals thatimprove prediction accuracy."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 5,
+   "text": "For a given query x and document z, recall that f(x, z) is the“relevance score” thattheknowledge retriever assigns todocument z.Wecanseehowasinglestepofgradient descent during REALM pre-training alters this score by analyzingthegradientwithrespecttotheparametersofthe knowledge retriever, θ:"
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 5,
+   "text": "For each document z, the gradient encourages the retriever tochangethescoref(x, z)byr(z)—increasingifr(z) is positive, and decreasing if negative.The multiplier r(z) ispositiveifandonlyifp(y | z, x)>p(y | x).Theterm p(y | z, x) is the probability of predicting the correct output y when using document z. The term p(y | x) is the expected valueofp(y | x, z)whenrandomlysamplingadocument fromp(z | x).Hence,documentzreceivesapositiveupdate whenever it performs better than expected."
+  },
+  {
+   "section": "Method",
+   "heading": "3.3. Training",
+   "page": 5,
+   "text": "3Thisworksbecausepre-trainingalreadyyieldsagood Embeddocfunction.However,it is possible that refreshingthe index would further improve performance."
+  },
+  {
+   "section": "Method",
+   "heading": "3.4. Injecting inductive biases into pre-training",
+   "page": 5,
+   "text": "Intheprocess ofdeveloping REALM,wediscovered severaladditionalstrategiesthatfurtherguidethemodeltowards meaningful retrievals, described below."
+  },
+  {
+   "section": "Method",
+   "heading": "3.4. Injecting inductive biases into pre-training",
+   "page": 5,
+   "text": "Salient span masking During REALM pre-training, we want to focus on examples x that require world knowledge topredictthemaskedtokens.AsexplainedinSection2, some MLM spans only require localcontext.To focus on problemsthatrequireworldknowledge,wemasksalient spans such as “UnitedKingdom” or “July1969”.We useaBERT-basedtaggertrainedonCoNLL-2003data (Sang & De Meulder, 2003) to identify named entities, and a regular expression to identify dates.We select and mask one of these salient spans within a sentence for the masked languagemodelingtask.Weshowthatthissigniﬁcantly outperforms other masking strategies in Section 4.5."
+  },
+  {
+   "section": "Method",
+   "heading": "3.4. Injecting inductive biases into pre-training",
+   "page": 5,
+   "text": "Nulldocument Evenwithsalientspanmasking,notall maskedtokensrequireworldknowledgetopredict.We model this by adding an empty null document ∅to the top k retrieved documents, allowing appropriate credit to be assigned to a consistent sink when no retrieval is necessary."
+  },
+  {
+   "section": "Method",
+   "heading": "3.4. Injecting inductive biases into pre-training",
+   "page": 5,
+   "text": "Prohibitingtrivialretrievals Ifthepre-trainingcorpus Xandtheknowledge corpus Zarethesame,thereexists a trivial retrieval candidate zthat is too informative:if the masked sentence x comes from document z, the knowledge augmented encoder can trivially predict y by looking at the unmasked version of x in z.This results in a large positive gradient for p(z | x).If this occurs too often, the knowledge retriever ends up learning to look for exact string matches betweenxandz,whichdoesnotcaptureotherformsof relevance. For this reason, we exclude this trivial candidate during pre-training."
+  },
+  {
+   "section": "Method",
+   "heading": "3.4. Injecting inductive biases into pre-training",
+   "page": 5,
+   "text": "Initialization At the beginning of training, if the retriever doesnothavegoodembeddingsforEmbedinput(x)and Embeddoc(z), the retrieved documents z will likely be unrelated to x.This causes the knowledge augmented encoder tolearntoignoretheretrieveddocuments.Oncethisoccurs,theknowledgeretriever doesnotreceiveameaningfulgradientandcannotimprove,creatingaviciouscycle. To avoid this cold-start problem, we warm-start Embedinput andEmbeddocusingasimpletrainingobjectiveknownas the Inverse Cloze Task (ICT) where, given asentence, the modelistrainedtoretrievethedocumentwherethatsentencecamefrom.WedefertoLee et al.(2019)fordetails. Fortheknowledge-augmentedencoder,wewarmstartitwithBERTpre-training—speciﬁcally,theuncased BERT-basemodel(12layers,768hiddenunits,12attention heads)."
+  },
+  {
+   "section": "Results",
+   "heading": "4. Experiments",
+   "page": 6,
+   "text": "WenowevaluateourapproachontheOpen-QAtask.In this section, we describe in detail the benchmarks used and the different approaches to which we compare empirically."
+  },
+  {
+   "section": "Results",
+   "heading": "4.1. Open-QA Benchmarks",
+   "page": 6,
+   "text": "AnumberofbenchmarkshavebeenproposedforOpen- QA.Inthiswork,wefocusondatasetswherethequestionwritersdidnotalreadyknow theanswer.Thisyields questionsthatreﬂectmorerealisticinformation-seeking needs,andalsoavoidsartifactsthatcanariseifthequestionisformulatedwithaparticularanswerinmind. A deeperjustiﬁcationisgivenin Lee et al.(2019).Inall cases,thepredictedanswerisevaluatedviaexactmatch withanyreferenceanswer,followingpreviousOpen-QA work (Chen et al., 2017)."
+  },
+  {
+   "section": "Results",
+   "heading": "4.1. Open-QA Benchmarks",
+   "page": 6,
+   "text": "NaturalQuestions-Open TheNaturalQuestionsdataset (Kwiatkowski et al.,2019)consistsofnaturallyoccurring Google queries and their answers. Each answer also comes with an “answer type”: following Lee et al. (2019), we only keep questions that arecategorized as“short answer type” withatmostﬁvetokens.Thedatasetalsoprovides asuggested Wikipedia document to retrieve; like all models we compare against, we do not provide this to our model."
+  },
+  {
+   "section": "Results",
+   "heading": "4.1. Open-QA Benchmarks",
+   "page": 6,
+   "text": "WebQuestions The WebQuestions dataset (Berant et al., 2013)wascollectedfromtheGoogleSuggestAPI,using oneseedquestionandexpandingthesettorelatedquestions.We follow the setting deﬁned by Chen et al. (2017)."
+  },
+  {
+   "section": "Results",
+   "heading": "4.1. Open-QA Benchmarks",
+   "page": 6,
+   "text": "CuratedTrec TheCuratedTrec datasetisacollection of question-answer pairs drawn from real user queries issued on sites such as MSNSearch and AskJeeves. To account for multiple correct answers or different spelling variations, the answersinthisdatasetaredeﬁnedasregularexpressions thatmatchallcorrectanswers.Itisunclearhowtotrain generation-based modelswiththistypeofsupervision,so we do not evaluate them on this dataset."
+  },
+  {
+   "section": "Results",
+   "heading": "4.2. Approaches compared",
+   "page": 6,
+   "text": "Retrieval-based Open-QA Most existing Open-QA systemsanswertheinputquestionbyﬁrstretrievingpotentiallyrelevantdocumentsfromaknowledgecorpus,and thenusingareadingcomprehensionsystemtoextractan answerfromthedocuments.Inthisparadigm,theknowledge is stored explicitly in the corpus. We wish to compare different methods for implementing retrieval."
+  },
+  {
+   "section": "Results",
+   "heading": "4.2. Approaches compared",
+   "page": 6,
+   "text": "Manyapproaches usenon-learned heuristicretrievalsuch assparsebag-of-wordsmatching(Robertson et al.,2009) or entity linking on the question to select a small set of rel-"
+  },
+  {
+   "section": "Results",
+   "heading": "4.2. Approaches compared",
+   "page": 6,
+   "text": "evant documents (e.g., 20).These documents are typically then re-ranked using a learned model, but coverage may be limitedbytheinitialheuristicretrievalstep.Approaches suchasDrQA(Chen et al.,2017),HardEM(Min et al., 2019a),GraphRetriever(Min et al.,2019b),andPathRetriever (Asai et al., 2019) in Table 1 are in this category."
+  },
+  {
+   "section": "Results",
+   "heading": "4.2. Approaches compared",
+   "page": 6,
+   "text": "Some recent approaches have proposed to implement learnable retrieval using a MIPS index. ORQA (Lee et al., 2019) formulates Open-QA using a similar latent variable model asREALM,andalsotrainsbymaximizingthemarginal likelihood. However,REALMaddsanovellanguage model pre-training step, and backpropagates into the MIPS index,ratherthanusingaﬁxedindex.InTable1,wedirectlycomparethetwo.Itisalsoimportanttonotethat the retrievers for both REALM pretraining and ORQA are initializedusingtheInverse ClozeTask,described inSection 3.4."
+  },
+  {
+   "section": "Results",
+   "heading": "4.2. Approaches compared",
+   "page": 6,
+   "text": "Generation-basedOpen-QA Anemergingalternative approachtoOpen-QAistomodelitasasequenceprediction task:simply encode the question, and then decode theanswertoken-by-token basedontheencoding.While itwasinitiallyunclearhowlargeamountsofknowledge couldbeinjectedintothemodel,GPT-2(Radford et al., 2019)hintedatthepossibilityofdirectlygeneratinganswerswithoutusinganygivencontextviasequence-tosequence.However,theirperformancewasnotcompetitivepossiblyduetothelackofﬁne-tuning.Orthogonally, T5 (Raffel et al., 2019) showed that directly generating answers without explicit extraction from the given context is viableapproach,buttheyonlyexperimentedonthereading comprehension task, where a context document is provided."
+  },
+  {
+   "section": "Results",
+   "heading": "4.2. Approaches compared",
+   "page": 6,
+   "text": "For the most competitive and comparable generation-based baseline, we compare to concurrent work which ﬁne-tunes T5forOpen-QA(Roberts et al.,2020).4 Wecompare against the Base, Large, and even larger 11-billion parameter model to measure the effect of model size."
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 6,
+   "text": "Fine-tuning We reuse all hyperparameters from Lee et al.(2019),toenabledirectcomparison. Our knowledge corpus is derived from the December 20, 2018 snapshotofEnglishWikipedia.Documentsaregreedily split into chunks of up to 288 BERT wordpieces, resulting injustover13millionretrievalcandidates.Duringﬁnetuning inference, we consider the top-5 candidates, and the"
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 6,
+   "text": "4WeinitiallyconductedourownT5experimentsusing thecodefromhttps://tinyurl.com/t5-openqa-colab(Raffel et al., 2019). Wenowreportresultsfromtheconcurrentworkof Roberts et al.(2020),whichhasanimprovedﬁne-tuningprocedure."
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 7,
+   "text": "Table 1. TestresultsonOpen-QAbenchmarks.Thenumberoftrain/testexamplesareshowninparethesesbeloweachbenchmark."
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 7,
+   "text": "Predictions are evaluated with exact match against any reference answer.Sparse retrieval denotes methods that use sparse features such as TF-IDF and BM25.Our model, REALM, outperforms all existing systems."
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 7,
+   "text": "Name Architectures Pre-training NQ (79k/4k)"
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 7,
+   "text": "Table 2.Ablation experiments on NQ’s development set."
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 7,
+   "text": "REALM retriever+Baseline encoder 37.4 38.5 Baseline retriever+REALM encoder 35.3 13.9 Baseline (ORQA) 31.3 13.9"
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 7,
+   "text": "REALM with random uniform masks 32.3 24.2 REALM with random span masks 35.3 26.1"
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 7,
+   "text": "entire model can be run on asingle machine with a 12GB GPU."
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 7,
+   "text": "Pre-training Wepre-trainfor200kstepson64Google CloudTPUs,withabatchsizeof512andalearningrate of3e-5,usingBERT’sdefaultoptimizer.Thedocument embedding step for the MIPS index is parallelized over 16 TPUs.For each example, we retrieve and marginalize over 8 candidate documents, including the null document ∅."
+  },
+  {
+   "section": "Results",
+   "heading": "4.3. Implementation Details",
+   "page": 7,
+   "text": "We experiment with two choices of the pre-training corpus X:(1) Wikipedia, which is identical to the knowledge corpus Z, and (2) CC-News, our reproduction of the corpus of English news proposed by Liu et al. (2019)."
+  },
+  {
+   "section": "Results",
+   "heading": "4.4. Main results",
+   "page": 7,
+   "text": "Table 1 shows the accuracy of different approaches on the three Open-QA datasets.REALM outperform all previous approaches by a signiﬁcant margin. Table 1 also shows the number of parameters for each model."
+  },
+  {
+   "section": "Results",
+   "heading": "4.4. Main results",
+   "page": 7,
+   "text": "As reported in the concurrent work of Roberts et al. (2020), thegenerative Open-QAsystemsbasedonT5aresurprisingly powerful, with the largest T5-11B model outperforming the previous best Open-QA system.Increasing the size ofT5yieldsconsistentimprovement, butcomesatsignificantcomputational cost(from Baseto11B,themodelis 50 times larger, and gains roughly 5 points in accuracy). In contrast,REALMoutperformsthelargestT5-11Bmodel whilebeing30timessmaller.Itisalsoimportanttonote thatT5accessesadditionalreadingcomprehensiondata from SQuAD during its pre-training (100,000+ examples). Access to such data could also beneﬁt REALM, but was not used in our experiments."
+  },
+  {
+   "section": "Results",
+   "heading": "4.4. Main results",
+   "page": 7,
+   "text": "Amongallsystems,themostdirectcomparisonwith REALM is ORQA (Lee et al., 2019), where the ﬁne-tuning setup, hyperparameters and training data are identical. The improvement of REALM over ORQA is purely due to better pre-training methods.The results also indicate that our method of pre-training can be applied both on (1) the singlecorpus setting (X= Wikipedia, Z= Wikipedia), or (2) the separate-corpus setting (X= CC-News, Z= Wikipedia)."
+  },
+  {
+   "section": "Results",
+   "heading": "4.4. Main results",
+   "page": 7,
+   "text": "Comparedtootherretrieval-basedsystems(Asai et al., 2019; Min et al., 2019a;b) which often retrieve from 20 to 80 documents, our system gets the overall best performance while only retrieving 5 documents."
+  },
+  {
+   "section": "Results",
+   "heading": "4.5. Analysis",
+   "page": 7,
+   "text": "InTable2wepresentresultsforNaturalQuestions-Open after ablating criticalcomponents ofREALM. Inaddition to the end-to-end results, we also report how often the gold answer appears in the top-5 retrievals before applying any ﬁne-tuning. The latter metric more signiﬁcantly isolates the contribution of improving the retriever during pre-training."
+  },
+  {
+   "section": "Results",
+   "heading": "4.5. Analysis",
+   "page": 8,
+   "text": "Table 3. AnexamplewhereREALMutilizesretrieveddocumentstobetterpredictmaskedtokens.Itassignsmuchhigherprobability (0.129) to the correct term, “Fermat”, compared to BERT. (Note that the blank corresponds to 3 BERT wordpieces.)"
+  },
+  {
+   "section": "Results",
+   "heading": "4.5. Analysis",
+   "page": 8,
+   "text": "x: An equilateral triangle is easily constructed using a straightedge and compass, because 3 is a"
+  },
+  {
+   "section": "Results",
+   "heading": "4.5. Analysis",
+   "page": 8,
+   "text": "(b) REALM p(y= “Fermat” | x, z)=1.0 (Conditional probability with document z=“257 is . . .a Fermat prime. Thus a regular polygon with 257 sides is constructible with compass . . . ”) (c) REALM p(y= “Fermat” | x) =0.129 (Marginal probability, marginalizing over top 8 retrieved documents.)"
+  },
+  {
+   "section": "Results",
+   "heading": "4.5. Analysis",
+   "page": 8,
+   "text": "Encoder or Retriever We ﬁrst aim to determine whether REALM pre-training improves the retriever or the encoder, orboth.Todoso,wecanresettheparametersofeither theretrieverortheencodertotheirbaselinestatebefore REALM pre-training, and feed that into ﬁne-tuning. Resettingboththeretrieverandencoderreducesthesystemto ourmainbaseline,ORQA.Weﬁndthatboththeencoder and retriever beneﬁt from REALM training separately, but the best result requires both components acting in unison."
+  },
+  {
+   "section": "Results",
+   "heading": "4.5. Analysis",
+   "page": 8,
+   "text": "Masking scheme Wecompare our salient span masking scheme(Section3.4)with(1)randomtokenmaskingintroducedinBERT(Devlin et al.,2018)and(2)random spanmasking proposed bySpanBERT(Joshi et al.,2019). Whilesuchsalientspanmaskinghasnotbeenshownto beimpactfulinpreviousworkwithstandardBERTtraining (Joshi et al., 2019), it is crucial for REALM. Intuitively, the latent variable learning relies heavily on the utility of retrieval and is therefore more sensitive to a consistent learning signal."
+  },
+  {
+   "section": "Results",
+   "heading": "4.5. Analysis",
+   "page": 8,
+   "text": "MIPSindexrefresh rate During pre-training, werun a parallel process to re-embed corpus documents and rebuild theMIPSindex.Thisresultsinoneindexrefreshperapproximately 500 training steps.To demonstrate the importance of frequent index refreshes, we compare against using aslowerrefresh rate.TheresultsinTable2suggests that a stale index can hurt model training, and further reducing this staleness could offer better optimization."
+  },
+  {
+   "section": "Results",
+   "heading": "4.5. Analysis",
+   "page": 8,
+   "text": "Examplesofretrieveddocuments Table3showsan exampleoftheREALMmaskedlanguagemodelprediction.Inthisexample,“Fermat”isthecorrectword,and REALM (row (c)) gives the word a much high probability comparedtotheBERTmodel(row(a)).SinceREALM managestoretrievesomedocumentswitharelatedfact (row(b)),themarginalizedprobabilityofthecorrectanswerdramaticallyincreases.ThisshowsthatREALMis abletoretrievedocumenttoﬁllinthemaskedwordeven though it is trained with unsupervised text only."
+  },
+  {
+   "section": "Background",
+   "heading": "5. Discussion and Related Work",
+   "page": 8,
+   "text": "WepreviouslydiscussedrelatedmethodsforOpen-QA. Here we present several alternate ways of viewing REALM that connect it to a broader set of ideas beyond Open-QA:"
+  },
+  {
+   "section": "Background",
+   "heading": "5. Discussion and Related Work",
+   "page": 8,
+   "text": "Languagemodelingwithcorpusascontext Language representation models have been incorporating contexts of increasinglylargescopewhenmakingpredictions. Examplesofthisprogressionincludemodelsthatconditiononsurroundingwords(Mikolov et al.,2013a;b),sentences(Kiros et al.,2015;Peters et al.,2018),andparagraphs (Radford et al.,2018;Devlin et al.,2018).Wecan view REALM as a generalization of the above work to the next level of scope:the entire text corpus."
+  },
+  {
+   "section": "Background",
+   "heading": "5. Discussion and Related Work",
+   "page": 8,
+   "text": "Retrieve-and-editwithlearnedretrieval Inorderto betterexplainthevarianceintheinputtextandenablecontrollablegeneration,Guu et al.(2018)proposed alanguagemodelwith theretrieve-and-editframework (Hashimoto et al., 2018) that conditions on text with highlexicaloverlap.REALMhasasimilarapproach,exceptthatthemodellearnsforitselfwhichtextsaremost usefulforreducingperplexity.Byjointlylearningtheretriever, REALM has the capacity to depend on information beyond lexical overlap."
+  },
+  {
+   "section": "Background",
+   "heading": "5. Discussion and Related Work",
+   "page": 8,
+   "text": "Scalablegroundedneuralmemory Thedocumentindexcanbeviewedasamemorywherethekeysare thedocumentembeddings. Fromthisview,ourwork sharemotivationswithworkssuchasproductkeymemory(Lample et al.,2019),whichenablessub-linearmemoryaccessinamemorynetwork(Weston et al.,2014; Graves et al.,2014;Sukhbaatar et al.,2015), allowing thesescalablememorylayerstobeintegratedintolarge languagemodels.Onemaindifferenceisthatourmemories are grounded—each memory is associated with a document rather than unnamed value vectors. This level of interpretability is crucial for applications like Open-QA, where userswouldrequireprovenance forapredicted answerto be trustworthy."
+  },
+  {
+   "section": "Background",
+   "heading": "5. Discussion and Related Work",
+   "page": 8,
+   "text": "Unsupervised Corpus Alignment In sequence-tosequencemodelswithattention(Bahdanau et al.,2014),"
+  },
+  {
+   "section": "Background",
+   "heading": "5. Discussion and Related Work",
+   "page": 9,
+   "text": "textisgeneratedwithlatentselectionofrelevanttokens. Thisresultsinasetofmodel-centricunsupervisedalignmentsbetweentargetandsourcetokens. Analogously, REALMalsogeneratestextwithlatentselectionof relevantdocuments.Aby-productofourmethodisthat weofferasetofmodel-centricunsupervisedalignments betweentextinthepre-training corpus Xandknowledge corpus Z."
+  },
+  {
+   "section": "Conclusion",
+   "heading": "6. Future Work",
+   "page": 9,
+   "text": "Theworkpresentedhereistheminimalinstantiationofa family of REALM-like approaches where a representation ispre-trained toperform reasoning overalargecorpus of knowledge on-the-ﬂy during inference. We are particularly optimisticaboutgeneralizationsofthisworkto(1)structured knowledge, which would result in a generalization of Peters et al. (2019) where we would also learn the decision of which entities are informative, (2) the multi-lingual setting, e.g., retrieving knowledge in a high-resource language to better represent text in a low-resource language, and (3) themulti-modalsetting,e.g.,retrievingimagesorvideos that can provide knowledge rarely observed in text."
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Derivation of the gradient with respect to",
+   "page": 11,
+   "text": "We compute the gradient of the REALM pre-training objective (a log-likelihood) with respect to the parameters of the knowledge retriever, θ:"
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Derivation of the gradient with respect to",
+   "page": 11,
+   "text": "wherethelastlinefollowsfromapplyingconditional Bayes’ rule.We can then expand ∇log p (z | x) as:"
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Derivation of the gradient with respect to",
+   "page": 11,
+   "text": "Pluggingthisbackintotheﬁrstsetofequationsyields:"
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Derivation of the gradient with respect to",
+   "page": 11,
+   "text": "In the second line, we used the fact that the overall expressionisanexpectationwithrespecttop (z | y, x),andthe termswhichdependonz′butnotzcanbemovedoutof that expectation."
+  },
+  {
+   "section": "Appendix",
+   "heading": "B. Connection between REALM and",
+   "page": 11,
+   "text": "From the equations in Appendix A, we saw that"
+  },
+  {
+   "section": "Appendix",
+   "heading": "B. Connection between REALM and",
+   "page": 11,
+   "text": "Supposethatthereexistsonedocumentz∗whichcauses themodeltoachieveperfectpredictionaccuracy(i.e., p (y | z∗, x)=1),whileallotherdocumentsz′resultin"
+  },
+  {
+   "section": "Appendix",
+   "heading": "B. Connection between REALM and",
+   "page": 11,
+   "text": "zeroaccuracy(i.e.,p (y | z′, x)=0). Underthissetting, p (z∗| y, x) =1 (provided that p (z∗| x) is non-zero), which causes the gradient to become"
+  },
+  {
+   "section": "Appendix",
+   "heading": "B. Connection between REALM and",
+   "page": 11,
+   "text": "From this, we see that gradient descent on the REALM objectiveisequivalenttogradientdescentonlog p (z∗| x). Thisisnoneotherthanthetypicalmaximumlikelihood training objective used in supervised learning, where z∗is the “gold” document."
+  },
+  {
+   "section": "Appendix",
+   "heading": "C. Adapting to new knowledge",
+   "page": 11,
+   "text": "Anexplicitretrievalsystemallowsustoadapttonew worldknowledgesimplybymodifyingthecorpusdocuments.Todemonstratethisability,wereplacetheknowledgecorpus withamorerecentversionofWikipediacorpusafterpre-trainingisdone.Whentheinputqueryis about a fact where the two corpora disagree, REALM can changethepredictiontoreﬂecttheupdatedinformation, asexempliﬁedinTable4. However,evenwithanexplicitretrievalmechanism,theknowledge-augmentedencoderwillstillenduprememberingsomeworldknowledge,makingthepredictionofsomeinputsentencesnot updated with the new corpus.(For instance, the model predicts“Thatcher”for“"
+  },
+  {
+   "section": "Appendix",
+   "heading": "C. Adapting to new knowledge",
+   "page": 11,
+   "text": "istheprimeminister ofUnitedKingdom.”on both corpora, perhaps due to the frequent mention of her name in Wikipedia articles.)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "D. Retrieval Utility",
+   "page": 11,
+   "text": "Thenulldocument∅describedinSection3.4provides a way to measure the importance of a retrieved document z: wedeﬁnetheretrievalutility(RU)ofzforthemasked inputxasthedifferencebetweenthelog-likelihoodof theknowledge-augmented encoderwhenconditioningon z versus on ∅:"
+  },
+  {
+   "section": "Appendix",
+   "heading": "D. Retrieval Utility",
+   "page": 11,
+   "text": "Anegative RUshows that zis lessuseful for predicting y than the null document. This could mean that z is irrelevant tox,butcouldalsomeanthatthemaskedtokensinxdo notrequireworldknowledgetopredict,orthattheworld knowledge issufﬁcientlycommonplace ithasbeenbaked intothemodel’s parameters.Inpractice,weﬁndthatRU increasessteadilyoverthecourseofpre-training,andis morepredictiveofgoodperformanceonthedownstream task of Open-QA than even the overall log-likelihood.An example of how RU behaves over time and across different settings is in Figure 4."
+  },
+  {
+   "section": "Appendix",
+   "heading": "D. Retrieval Utility",
+   "page": 12,
+   "text": "formedtheproductioncompanyExcellentCadaver.”"
+  },
+  {
+   "section": "Appendix",
+   "heading": "D. Retrieval Utility",
+   "page": 12,
+   "text": "Table 4. An example where REALM adapts to the updatedknowledgecorpus.The Wikipedia page“Excellent Cadaver” was addedin"
+  },
+  {
+   "section": "Appendix",
+   "heading": "D. Retrieval Utility",
+   "page": 12,
+   "text": "2019, so the model was not about to recover the word when the knowledgecorpus is outdated (2018).Interestingly, the same REALM modelpre-trainedonthe2018corpusisabletoretrievethedocumentintheupdatedcorpus(2020)andgeneratethecorrecttoken, “Lawrence”."
+  },
+  {
+   "section": "Appendix",
+   "heading": "D. Retrieval Utility",
+   "page": 12,
+   "text": "Salient span masking Random span masking Random uniform masking"
+  },
+  {
+   "section": "Appendix",
+   "heading": "D. Retrieval Utility",
+   "page": 12,
+   "text": "Figure 4. The Retrieval Utility (RU, describedin Eq. 2) vs the numberof pre-trainingsteps.RU roughlyestimates the “usefulness”of retrieval.RU is impacted by the choice of masking and the number of pre-training steps."
+  }
+ ]
+}

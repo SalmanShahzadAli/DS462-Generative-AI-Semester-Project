@@ -1,0 +1,603 @@
+{
+ "paper_id": "BERT",
+ "arxiv_id": "1810.04805",
+ "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+ "year": 2018,
+ "pages": 16,
+ "paragraphs": [
+  {
+   "section": "Abstract",
+   "heading": "Abstract",
+   "page": 1,
+   "text": "We introduce a new language representation model called BERT, which stands for Bidirectional Encoder Representations from Transformers. Unlike recent language representation models, BERT is designed to pre-train deep bidirectional representations from unlabeled text by jointly conditioning on both left and right context in all layers. As a result, the pre-trained BERT model can be fine-tuned with just one additional output layer to create state-of-the-art models for a wide range of tasks, such as question answering and language inference, without substantial task-specific architecture modifications. BERT is conceptually simple and empirically powerful. It obtains new state-of-the-art results on eleven natural language processing tasks, including pushing the GLUE score to 80.5% (7.7% point absolute improvement), MultiNLI accuracy to 86.7% (4.6% absolute improvement), SQuAD v1.1 question answering Test F1 to 93.2 (1.5 point absolute improvement) and SQuAD v2.0 Test F1 to 83.1 (5.1 point absolute improvement)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Languagemodelpre-traininghasbeenshownto be effective for improving many natural language processingtasks(DaiandLe,2015;Petersetal., 2018a;Radfordetal.,2018;HowardandRuder, 2018).These include sentence-level tasks such as natural language inference (Bowman et al., 2015; Williamsetal.,2018)andparaphrasing(Dolan andBrockett,2005),whichaimtopredicttherelationshipsbetweensentencesbyanalyzingthem holistically,aswellastoken-leveltaskssuchas named entity recognition and question answering, where models are required to produce ﬁne-grained outputatthetokenlevel(TjongKimSangand De Meulder, 2003; Rajpurkar et al., 2016)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Therearetwoexistingstrategiesforapplying pre-trained language representations to downstreamtasks:feature-basedandﬁne-tuning.The feature-basedapproach,suchasELMo(Peters et al., 2018a), uses task-speciﬁc architectures that includethepre-trainedrepresentationsasadditional features.The ﬁne-tuning approach, such as theGenerativePre-trainedTransformer(OpenAI GPT)(Radfordetal.,2018),introducesminimal task-speciﬁcparameters,andistrainedonthe downstreamtasksbysimplyﬁne-tuningallpretrained parameters.The two approaches share the same objective function during pre-training, where theyuseunidirectionallanguagemodelstolearn general language representations."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Wearguethatcurrenttechniquesrestrictthe powerofthepre-trainedrepresentations,especiallyfortheﬁne-tuningapproaches. Themajor limitation is that standard language models are unidirectional,and this limits the choice of architecturesthatcanbeusedduringpre-training.For example, in OpenAI GPT, the authors use a left-toright architecture,where every token can only attend to previous tokens in the self-attention layers of the Transformer (Vaswani et al., 2017). Such restrictions are sub-optimal for sentence-level tasks, andcouldbeveryharmfulwhenapplyingﬁnetuning based approaches to token-level tasks such as question answering, where it is crucial to incorporate context from both directions."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "In this paper, we improve the ﬁne-tuning based approachesbyproposingBERT:Bidirectional Encoder Representations from Transformers. BERTalleviatesthepreviouslymentionedunidirectionalityconstraintbyusinga“maskedlanguagemodel”(MLM)pre-trainingobjective,inspiredbytheClozetask(Taylor,1953). The masked language model randomly masks some of thetokensfromtheinput,andtheobjectiveisto predicttheoriginalvocabularyidofthemasked"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "wordbasedonlyonitscontext. Unlikeleft-torightlanguagemodelpre-training,theMLMobjectiveenablestherepresentationtofusetheleft andtherightcontext,whichallowsustopretrainadeepbidirectionalTransformer.Inadditiontothemaskedlanguagemodel,wealsouse a“nextsentenceprediction”taskthatjointlypretrains text-pair representations.The contributions of our paper are as follows:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "•We demonstrate the importance of bidirectional pre-trainingforlanguagerepresentations.Unlike Radford et al. (2018), which uses unidirectionallanguagemodelsforpre-training,BERT usesmaskedlanguagemodelstoenablepretrained deep bidirectional representations.This is also in contrast to Peters et al. (2018a), which usesashallowconcatenationofindependently trained left-to-right and right-to-left LMs."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "•We show that pre-trained representations reduce theneedformanyheavily-engineeredtaskspeciﬁcarchitectures.BERTistheﬁrstﬁnetuning based representation model that achieves state-of-the-artperformanceonalargesuite of sentence-level and token-level tasks, outperforming many task-speciﬁc architectures."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "•BERTadvancesthestateoftheartforeleven NLPtasks. Thecodeandpre-trainedmodels are available at https://github.com/ google-research/bert."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 2,
+   "text": "There is a long history of pre-training general languagerepresentations,andwebrieﬂyreviewthe most widely-used approaches in this section."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 2,
+   "text": "2.1 Unsupervised Feature-based Approaches"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 2,
+   "text": "Learningwidelyapplicablerepresentationsof wordshasbeenanactiveareaofresearchfor decades, including non-neural (Brown et al., 1992; AndoandZhang,2005;Blitzeretal.,2006)and neural(Mikolovetal.,2013;Penningtonetal., 2014)methods. Pre-trainedwordembeddings areanintegralpartofmodernNLPsystems,offering signiﬁcant improvements over embeddings learned from scratch (Turian et al., 2010).To pretrainwordembeddingvectors,left-to-rightlanguage modeling objectives have been used (Mnih andHinton,2009),aswellasobjectivestodiscriminate correct from incorrect words in left and right context (Mikolov et al., 2013)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 2,
+   "text": "Theseapproacheshavebeengeneralizedto coarsergranularities,suchassentenceembeddings(Kirosetal.,2015;LogeswaranandLee, 2018) or paragraph embeddings (Le and Mikolov, 2014). Totrainsentencerepresentations,prior workhasusedobjectivestorankcandidatenext sentences(Jerniteetal.,2017;Logeswaranand Lee,2018),left-to-rightgenerationofnextsentence words given a representation of the previous sentence(Kirosetal.,2015),ordenoisingautoencoder derived objectives (Hill et al., 2016)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 2,
+   "text": "ELMoanditspredecessor(Petersetal.,2017, 2018a) generalize traditional word embedding researchalongadifferentdimension.Theyextract context-sensitive features from a left-to-right and a right-to-leftlanguagemodel.Thecontextualrepresentationofeachtokenistheconcatenationof theleft-to-rightandright-to-leftrepresentations. Whenintegratingcontextualwordembeddings withexistingtask-speciﬁcarchitectures,ELMo advances the state of the art for several major NLP benchmarks (Peters et al., 2018a) including question answering (Rajpurkar et al., 2016), sentiment analysis(Socheretal.,2013),andnamedentity recognition(TjongKimSangandDeMeulder, 2003).Melamudetal.(2016)proposedlearning contextualrepresentationsthroughatasktopredict a single word from both left and right context usingLSTMs.SimilartoELMo,theirmodelis feature-based and not deeply bidirectional.Fedus et al. (2018) shows that the cloze task can be used to improve the robustness of text generation models."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 2,
+   "text": "Aswiththefeature-basedapproaches,theﬁrst works in this direction only pre-trained word embeddingparametersfromunlabeledtext (Collobert and Weston, 2008)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 2,
+   "text": "Morerecently,sentenceordocumentencoders whichproducecontextualtokenrepresentations havebeenpre-trainedfromunlabeledtextand ﬁne-tunedforasuperviseddownstreamtask(Dai andLe,2015;HowardandRuder,2018;Radford etal.,2018).Theadvantageoftheseapproaches isthatfewparametersneedtobelearnedfrom scratch. Atleastpartlyduetothisadvantage, OpenAI GPT (Radford et al., 2018) achieved previouslystate-of-the-artresultsonmanysentenceleveltasksfromtheGLUEbenchmark(Wang etal.,2018a). Left-to-rightlanguagemodel-"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "Figure 1:Overall pre-training and ﬁne-tuning procedures for BERT. Apart from output layers, the same architectures are used inboth pre-trainingand ﬁne-tuning.The same pre-trained model parameters are used to initialize modelsfordifferentdown-streamtasks.Duringﬁne-tuning,allparametersareﬁne-tuned.[CLS]isaspecial symboladdedinfrontofeveryinputexample,and[SEP]isaspecialseparatortoken(e.g.separatingquestions/answers)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "ingandauto-encoderobjectiveshavebeenused for pre-training such models (Howard and Ruder, 2018; Radford et al., 2018; Dai and Le, 2015)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "2.3 Transfer Learning from Supervised Data"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "There has also been work showing effective transfer from supervised tasks with large datasets, such asnaturallanguageinference(Conneauetal., 2017)andmachinetranslation(McCannetal., 2017).Computer vision research has also demonstratedtheimportanceoftransferlearningfrom large pre-trained models, where an effective recipe istoﬁne-tunemodelspre-trainedwithImageNet (Deng et al., 2009; Yosinski et al., 2014)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "WeintroduceBERTanditsdetailedimplementationinthissection.Therearetwostepsinour framework:pre-trainingandﬁne-tuning. During pre-training, the model is trained on unlabeled dataoverdifferentpre-trainingtasks. Forﬁnetuning,theBERTmodelisﬁrstinitializedwith thepre-trainedparameters,andalloftheparametersareﬁne-tunedusinglabeleddatafromthe downstream tasks.Each downstream task has separate ﬁne-tuned models, even though they are initialized with the same pre-trained parameters.The question-answering example in Figure 1 will serve as a running example for this section."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "AdistinctivefeatureofBERTisitsuniﬁedarchitectureacrossdifferenttasks.Thereismini-"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "maldifferencebetweenthepre-trainedarchitecture and the ﬁnal downstream architecture."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "ModelArchitecture BERT’smodelarchitecture is a multi-layer bidirectional Transformer encoderbasedontheoriginalimplementationdescribedinVaswanietal.(2017)andreleasedin thetensor2tensorlibrary.1Becausetheuse of Transformers has become common and our implementationisalmostidenticaltotheoriginal, wewillomitanexhaustivebackgrounddescription of the model architecture and refer readers to Vaswanietal.(2017)aswellasexcellentguides such as “The Annotated Transformer.”2"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "Inthiswork,wedenotethenumberoflayers (i.e., Transformer blocks) as L, the hidden size as H,andthenumberofself-attentionheadsasA.3"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "Weprimarilyreportresultsontwomodelsizes: BERTBASE(L=12,H=768,A=12,TotalParameters=110M)andBERTLARGE(L=24,H=1024, A=16, Total Parameters=340M)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "BERTBASEwas chosen to have the same model sizeasOpenAIGPTforcomparisonpurposes. Critically,however,theBERTTransformeruses bidirectionalself-attention,whiletheGPTTransformer uses constrained self-attention where every token can only attend to context to its left.4"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "1https://github.com/tensorﬂow/tensor2tensor 2http://nlp.seas.harvard.edu/2018/04/03/attention.html 3In all cases we set the feed-forward/ﬁlter size to be 4H, i.e., 3072 for the H= 768 and 4096 for the H= 1024."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 3,
+   "text": "4WenotethatintheliteraturethebidirectionalTrans-"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 4,
+   "text": "Input/Output Representations To make BERT handleavarietyofdown-streamtasks,ourinput representation is able to unambiguously represent bothasinglesentenceandapairofsentences (e.g., ⟨Question, Answer ⟩) in one token sequence. Throughout this work, a “sentence” can be an arbitrary span of contiguous text, rather than an actual linguistic sentence.A “sequence” refers to the input token sequence to BERT, which may be a single sentence or two sentences packed together."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 4,
+   "text": "WeuseWordPieceembeddings(Wuetal., 2016)witha30,000tokenvocabulary.Theﬁrst tokenofeverysequenceisalwaysaspecialclassiﬁcationtoken([CLS]).Theﬁnalhiddenstate correspondingtothistokenisusedastheaggregatesequencerepresentationforclassiﬁcation tasks.Sentencepairsarepackedtogetherintoa single sequence.We differentiate the sentences in twoways.First,weseparatethemwithaspecial token ([SEP]). Second, we add a learned embeddingtoeverytokenindicatingwhetheritbelongs to sentence A or sentence B. As shown in Figure 1, we denote input embedding as E, the ﬁnal hidden vectorofthespecial[CLS]tokenasC∈RH, and the ﬁnal hidden vector for the ithinput token as Ti∈RH."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 4,
+   "text": "Foragiventoken,itsinputrepresentationis constructed by summing the corresponding token, segment,andpositionembeddings.Avisualization of this construction can be seen in Figure 2."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 4,
+   "text": "UnlikePetersetal.(2018a)andRadfordetal. (2018),wedonotusetraditionalleft-to-rightor right-to-leftlanguagemodelstopre-trainBERT. Instead,wepre-trainBERTusingtwounsupervisedtasks,describedinthissection.Thisstep is presented in the left part of Figure 1."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 4,
+   "text": "Task#1:MaskedLM Intuitively,itisreasonabletobelievethatadeepbidirectionalmodelis strictlymorepowerfulthaneitheraleft-to-right modelortheshallowconcatenationofaleft-torightandaright-to-leftmodel. Unfortunately, standard conditional language models can only be trainedleft-to-rightorright-to-left,sincebidirectionalconditioningwouldalloweachwordtoindirectly “see itself”, and the model could trivially predict the target word in a multi-layered context."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 4,
+   "text": "former is often referred to as a “Transformer encoder” while the left-context-only version is referred to as a “Transformer decoder” since it can be used for text generation."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 4,
+   "text": "In order to train a deep bidirectional representation, we simply mask some percentage of the input tokensatrandom,andthenpredictthosemasked tokens.Werefertothisprocedureasa“masked LM”(MLM),althoughitisoftenreferredtoasa Cloze task in the literature (Taylor, 1953).In this case, the ﬁnal hidden vectors corresponding to the masktokensarefedintoanoutputsoftmaxover the vocabulary,as ina standard LM.In allof our experiments,wemask15%ofallWordPiecetokensineachsequenceatrandom.Incontrastto denoising auto-encoders (Vincent et al., 2008), we onlypredictthemaskedwordsratherthanreconstructing the entire input."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 4,
+   "text": "Althoughthisallowsustoobtainabidirectionalpre-trainedmodel,adownsideisthatwe are creating a mismatch between pre-training and ﬁne-tuning, since the [MASK] token does not appearduringﬁne-tuning.Tomitigatethis,wedo notalwaysreplace“masked”wordswiththeactual[MASK]token.Thetrainingdatagenerator chooses 15% of the token positions at random for prediction.If the i-th token is chosen, we replace the i-th token with (1) the [MASK] token 80% of thetime(2)arandomtoken10%ofthetime(3) theunchangedi-thtoken10%ofthetime.Then, Tiwillbeusedtopredicttheoriginaltokenwith cross entropy loss.We compare variations of this procedure in Appendix C.2."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 4,
+   "text": "Task#2: NextSentencePrediction(NSP) ManyimportantdownstreamtaskssuchasQuestion Answering (QA) and Natural Language Inference(NLI)arebasedonunderstandingtherelationshipbetweentwosentences,whichisnotdirectlycapturedbylanguagemodeling.Inorder totrainamodelthatunderstandssentencerelationships,wepre-trainforabinarizednextsentencepredictiontaskthatcanbetriviallygeneratedfromanymonolingualcorpus.Speciﬁcally, when choosing the sentences A and B for each pretrainingexample,50%ofthetimeBistheactual nextsentencethatfollowsA(labeledasIsNext), and 50% of the time it is a random sentence from thecorpus(labeledasNotNext). Asweshow inFigure1,Cisusedfornextsentenceprediction(NSP).5Despiteitssimplicity,wedemonstrate in Section 5.1 that pre-training towards this taskisverybeneﬁcialtobothQAandNLI.6"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 4,
+   "text": "5The ﬁnal model achieves 97%-98% accuracy on NSP. 6The vector C is not a meaningful sentence representation without ﬁne-tuning, since it was trained with NSP."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "[CLS] he likes play ##ing [SEP] my dog is cute [SEP] Input"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "E[CLS] Ehe Elikes Eplay E##ing E[SEP] Emy Edog Eis Ecute E[SEP] Token Embeddings"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "EA EB EB EB EB EB EA EA EA EA EA Segment Embeddings"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "Figure 2:BERT input representation.The input embeddings are the sum of the token embeddings, the segmentation embeddings and the position embeddings."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "The NSP task is closely related to representationlearning objectives used in Jernite et al. (2017) and LogeswaranandLee(2018).However,inprior work, only sentence embeddings are transferred to down-streamtasks,whereBERTtransfersallparameters to initialize end-task model parameters."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "Pre-trainingdataThepre-trainingprocedure largely follows the existing literature on language model pre-training. For the pre-training corpus we usetheBooksCorpus(800Mwords)(Zhuetal., 2015)andEnglishWikipedia(2,500Mwords). ForWikipediaweextractonlythetextpassages andignorelists,tables,andheaders.Itiscriticaltouseadocument-levelcorpusratherthana shufﬂed sentence-level corpussuchas theBillion Word Benchmark (Chelba et al., 2013) in order to extract long contiguous sequences."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "Fine-tuningisstraightforwardsincetheselfattentionmechanismintheTransformerallowsBERTtomodelmanydownstreamtasks— whether they involve single text or text pairs—by swappingouttheappropriateinputsandoutputs. Forapplicationsinvolvingtextpairs,acommon patternistoindependentlyencodetextpairsbeforeapplyingbidirectionalcrossattention,such asParikhetal.(2016);Seoetal.(2017).BERT instead uses the self-attention mechanism to unify thesetwostages,asencodingaconcatenatedtext pairwithself-attentioneffectivelyincludesbidirectional cross attention between two sentences."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "Foreachtask,wesimplypluginthetaskspeciﬁcinputsandoutputsintoBERTandﬁnetunealltheparametersend-to-end. Attheinput,sentenceAandsentenceBfrompre-training areanalogousto(1)sentencepairsinparaphrasing, (2) hypothesis-premise pairs in entailment, (3) question-passage pairs in question answering, and"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "(4)adegeneratetext-∅pairintextclassiﬁcation or sequence tagging.At the output, the token representations are fed into an output layer for tokenleveltasks,suchassequencetaggingorquestion answering,andthe[CLS]representationisfed into an output layer for classiﬁcation,such as entailment or sentiment analysis."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "Comparedtopre-training,ﬁne-tuningisrelativelyinexpensive.Alloftheresultsinthepapercanbereplicatedinatmost1houronasingle Cloud TPU, or a few hours on a GPU, starting fromtheexactsamepre-trainedmodel.7Wedescribethetask-speciﬁcdetailsinthecorresponding subsections of Section 4.More details can be found in Appendix A.5."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "Inthissection,wepresentBERTﬁne-tuningresults on 11 NLP tasks."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "The General Language Understanding Evaluation (GLUE) benchmark (Wang et al., 2018a) is a collectionofdiversenaturallanguageunderstanding tasks.Detailed descriptions of GLUE datasets are included in Appendix B.1."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "Toﬁne-tuneonGLUE,werepresenttheinput sequence(forsinglesentenceorsentencepairs) asdescribedinSection3,andusetheﬁnalhiddenvectorC∈RHcorrespondingtotheﬁrst input token ([CLS]) as the aggregate representation.The onlynew parameters introduced during ﬁne-tuningareclassiﬁcationlayerweightsW∈ RK×H, where K is the number of labels. We compute a standard classiﬁcation loss with Cand W, i.e., log(softmax(CWT))."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "7For example, the BERT SQuAD model can be trained in around30minutesonasingleCloudTPUtoachieveaDev F1 score of 91.0%."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 5,
+   "text": "8See (10) in https://gluebenchmark.com/faq."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "Table 1:GLUE Test results,scored by the evaluation server (https://gluebenchmark.com/leaderboard). The number below each task denotes the number of training examples.The “Average” column is slightly different than the ofﬁcial GLUE score,since we exclude the problematic WNLI set.8BERT and OpenAI GPT are singlemodel, single task.F1 scores are reported for QQP and MRPC, Spearman correlations are reported for STS-B, and accuracy scores are reported for the other tasks.We exclude entries that use BERT as one of their components."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "Weuseabatchsizeof32andﬁne-tunefor3 epochs over the data for all GLUE tasks.For each task, we selected the best ﬁne-tuning learning rate (among 5e-5, 4e-5, 3e-5, and 2e-5) on the Dev set. Additionally, for BERTLARGEwe found that ﬁnetuning was sometimes unstable on small datasets, so we ran several random restarts and selected the best model on the Dev set.With random restarts, weusethesamepre-trainedcheckpointbutperform different ﬁne-tuning data shufﬂing and classiﬁer layer initialization.9"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "ResultsarepresentedinTable1. Both BERTBASEandBERTLARGEoutperformallsystems on all tasks by a substantial margin, obtaining 4.5%and7.0%respectiveaverageaccuracyimprovement over the prior state of the art.Note that BERTBASEand OpenAI GPT are nearly identical intermsofmodelarchitectureapartfromtheattention masking.For the largest and most widely reported GLUE task, MNLI, BERT obtains a 4.6% absoluteaccuracyimprovement.Ontheofﬁcial GLUE leaderboard10, BERTLARGE obtains a score of 80.5, compared to OpenAI GPT, which obtains 72.8 as of the date of writing. WeﬁndthatBERTLARGEsigniﬁcantlyoutperforms BERTBASE across all tasks, especially those with very little training data.The effect of model size is explored more thoroughly in Section 5.2."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "The Stanford Question Answering Dataset (SQuADv1.1)isacollectionof100kcrowdsourcedquestion/answerpairs(Rajpurkaretal., 2016). Givenaquestionandapassagefrom"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "9The GLUE data set distribution does not include the Test labels,andweonlymadeasingleGLUEevaluationserver submission for each of BERTBASEand BERTLARGE."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "Wikipediacontainingtheanswer,thetaskisto predict the answer text span in the passage."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "AsshowninFigure1,inthequestionanswering task, we represent the input question and passageasasinglepackedsequence,withthequestion using the A embedding and the passage using theBembedding.WeonlyintroduceastartvectorS∈RHandanendvectorE∈RHduring ﬁne-tuning.Theprobabilityofwordibeingthe start of the answer span is computed as a dot product between Tiand Sfollowed by a softmax over all of the words in the paragraph:Pi= eS·Ti P"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "Theanalogousformulaisusedfortheendofthe answer span.The score of a candidate span from position i to position jis deﬁned as S·Ti + E·Tj, andthemaximumscoringspanwherej≥iis used as a prediction.The training objective is the sum of the log-likelihoods of the correct start and endpositions.Weﬁne-tunefor3epochswitha learning rate of 5e-5 and a batch size of 32."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "Table2showstopleaderboardentriesaswell asresultsfromtoppublishedsystems(Seoetal., 2017;ClarkandGardner,2018;Petersetal., 2018a;Huetal.,2018).Thetopresultsfromthe SQuAD leaderboard do not have up-to-date public system descriptions available,11and are allowed to useanypublicdatawhentrainingtheirsystems. Wethereforeusemodestdataaugmentationin our system by ﬁrst ﬁne-tuning on TriviaQA (Joshi et al., 2017) befor ﬁne-tuning on SQuAD."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "Our best performing system outperforms the top leaderboard system by +1.5 F1 in ensembling and +1.3F1asasinglesystem.Infact,oursingle BERTmodeloutperformsthetopensemblesystem in terms of F1 score.Without TriviaQA ﬁne-"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 6,
+   "text": "11QANetisdescribedinYuetal.(2018),butthesystem has improved substantially after publication."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "Table2: SQuAD1.1results.TheBERTensemble is7xsystemswhichusedifferentpre-trainingcheckpoints and ﬁne-tuning seeds."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "Table3:SQuAD2.0results.Weexcludeentriesthat use BERT as one of their components."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "tuningdata,weonlylose0.1-0.4F1,stilloutperforming all existing systems by a wide margin.12"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "TheSQuAD2.0taskextendstheSQuAD1.1 problemdeﬁnitionbyallowingforthepossibility thatnoshortanswerexistsintheprovidedparagraph, making the problem more realistic."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "We use a simple approach to extend the SQuAD v1.1BERTmodelforthistask.Wetreatquestions that do not have an answer as having an answerspanwithstartandendatthe[CLS]token.Theprobabilityspaceforthestartandend answerspanpositionsisextendedtoincludethe positionofthe[CLS]token.Forprediction,we compare the score of the no-answer span:snull= S·C+ E·Cto the score of the best non-null span"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "12The TriviaQA data we used consists of paragraphs from TriviaQA-Wiki formed of the ﬁrst 400 tokens in documents, that contain at least one of the provided possible answers."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "Table 4:SWAG Dev and Test accuracies.†Human performance is measured with 100 samples, as reported in the SWAG paper."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "ˆ si,j= maxj≥iS·Ti + E·Tj.We predict a non-null answerwhenˆ si,j>snull+ τ,wherethethresholdτisselectedonthedevsettomaximizeF1. We did not use TriviaQA data for this model.We ﬁne-tuned for 2 epochs with a learning rate of 5e-5 and a batch size of 48."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "Theresultscomparedtopriorleaderboardentriesandtoppublishedwork(Sunetal.,2018; Wang et al., 2018b) are shown in Table 3, excludingsystemsthatuseBERTasoneoftheircomponents.We observe a +5.1 F1 improvement over the previous best system."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "TheSituationsWithAdversarialGenerations (SWAG) dataset contains 113k sentence-pair completion examples that evaluate grounded commonsense inference (Zellers et al., 2018).Given a sentence, the task is to choose the most plausible continuation among four choices."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "Whenﬁne-tuningontheSWAGdataset,we constructfourinputsequences,eachcontaining the concatenation of the given sentence (sentence A)andapossiblecontinuation(sentenceB).The only task-speciﬁc parameters introduced is a vector whose dot product with the [CLS] token representationCdenotesascoreforeachchoice which is normalized with a softmax layer."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "Weﬁne-tunethemodelfor3epochswitha learningrateof2e-5andabatchsizeof16.ResultsarepresentedinTable4.BERTLARGEoutperforms the authors’ baseline ESIM+ELMo system by +27.1% and OpenAI GPT by 8.3%."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 7,
+   "text": "Inthissection,weperformablationexperiments over a number of facets of BERT in order to better understandtheirrelativeimportance.Additional"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "Table 5:Ablation over the pre-training tasks using the BERTBASEarchitecture.“NoNSP”istrainedwithout the next sentence prediction task.“LTR & No NSP” is trained as a left-to-right LM without the next sentence prediction, like OpenAI GPT. “+ BiLSTM” adds a randomlyinitializedBiLSTMontopofthe“LTR+No NSP” model during ﬁne-tuning."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "ablation studies can be found in Appendix C."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "WedemonstratetheimportanceofthedeepbidirectionalityofBERTbyevaluatingtwopretrainingobjectivesusingexactlythesamepretrainingdata,ﬁne-tuningscheme,andhyperparameters as BERTBASE:"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "NoNSP:Abidirectionalmodelwhichistrained usingthe“maskedLM”(MLM)butwithoutthe “next sentence prediction” (NSP) task. LTR & No NSP: A left-context-only model which istrainedusingastandardLeft-to-Right(LTR) LM, rather than an MLM. The left-only constraint was also applied at ﬁne-tuning, because removing itintroducedapre-train/ﬁne-tunemismatchthat degraded downstream performance.Additionally, thismodelwaspre-trainedwithouttheNSPtask. ThisisdirectlycomparabletoOpenAIGPT,but usingourlargertrainingdataset,ourinputrepresentation, and our ﬁne-tuning scheme."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "We ﬁrst examine the impact brought by the NSP task. InTable5,weshowthatremovingNSP hurtsperformancesigniﬁcantlyonQNLI,MNLI, andSQuAD1.1.Next,weevaluatetheimpact oftrainingbidirectionalrepresentationsbycomparing “No NSP” to “LTR & No NSP”. The LTR model performs worse than the MLM model on all tasks, with large drops on MRPC and SQuAD."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "ForSQuADitisintuitivelyclearthataLTR modelwillperformpoorlyattokenpredictions, sincethetoken-levelhiddenstateshavenorightsidecontext.Inordertomakeagoodfaithattempt at strengthening the LTR system, we added a randomly initialized BiLSTM on top.This does signiﬁcantlyimproveresultsonSQuAD,butthe"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "resultsarestillfarworsethanthoseofthepretrainedbidirectionalmodels.TheBiLSTMhurts performance on the GLUE tasks."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "Werecognizethatitwouldalsobepossibleto train separate LTR and RTL models and represent eachtokenastheconcatenationofthetwomodels,asELModoes.However:(a)thisistwiceas expensive as a single bidirectional model; (b) this isnon-intuitivefortaskslikeQA,sincetheRTL modelwouldnotbeabletoconditiontheanswer on the question; (c) this it is strictly less powerful thanadeepbidirectionalmodel,sinceitcanuse both left and right context at every layer."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "In this section, we explore the effect of model size on ﬁne-tuning task accuracy.We trained a number of BERT models with a differing number of layers, hidden units, and attention heads, while otherwise using the same hyperparameters and training procedure as described previously."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "ResultsonselectedGLUEtasksareshownin Table6.Inthistable,wereporttheaverageDev Set accuracy from 5 random restarts of ﬁne-tuning. Wecanseethatlargermodelsleadtoastrictaccuracy improvement across all four datasets, even forMRPCwhichonlyhas3,600labeledtrainingexamples,andissubstantiallydifferentfrom thepre-trainingtasks.Itisalsoperhapssurprisingthatweareabletoachievesuchsigniﬁcant improvementsontopofmodelswhicharealready quite large relative to the existing literature. Forexample,thelargestTransformerexploredin Vaswanietal.(2017)is(L=6,H=1024,A=16) with100Mparametersfortheencoder,andthe largest Transformer we have found in the literature is(L=64,H=512,A=2)with235Mparameters (Al-Rfouetal.,2018).Bycontrast,BERTBASE contains110MparametersandBERTLARGEcontains 340M parameters."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 8,
+   "text": "Ithaslongbeenknownthatincreasingthe modelsizewillleadtocontinualimprovements onlarge-scaletaskssuchasmachinetranslation andlanguagemodeling,whichisdemonstrated bytheLMperplexityofheld-outtrainingdata showninTable6. However,webelievethat thisistheﬁrstworktodemonstrateconvincinglythatscalingtoextrememodelsizesalso leadstolargeimprovementsonverysmallscale tasks,providedthatthemodelhasbeensufﬁciently pre-trained.Peters et al. (2018b) presented"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 9,
+   "text": "mixedresultsonthedownstreamtaskimpactof increasingthepre-trainedbi-LMsizefromtwo tofourlayersandMelamudetal.(2016)mentionedinpassingthatincreasinghiddendimensionsizefrom200to600helped,butincreasing furtherto1,000didnotbringfurtherimprovements.Bothofthesepriorworksusedafeaturebasedapproach—wehypothesizethatwhenthe modelisﬁne-tuneddirectlyonthedownstream tasksandusesonlyaverysmallnumberofrandomlyinitializedadditionalparameters,thetaskspeciﬁcmodelscanbeneﬁtfromthelarger,more expressivepre-trainedrepresentationsevenwhen downstream task data is very small."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 9,
+   "text": "All of the BERT results presented so far have used theﬁne-tuningapproach,whereasimpleclassiﬁcation layer is added to the pre-trained model, and allparametersarejointlyﬁne-tunedonadownstream task. However, the feature-based approach, whereﬁxedfeaturesareextractedfromthepretrainedmodel,hascertainadvantages.First,not alltaskscanbeeasilyrepresentedbyaTransformer encoder architecture, and therefore require atask-speciﬁcmodelarchitecturetobeadded. Second,therearemajorcomputationalbeneﬁts to pre-compute an expensive representation of the training data once and then run many experiments with cheaper models on top of this representation."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 9,
+   "text": "In this section, we compare the two approaches byapplyingBERTtotheCoNLL-2003Named EntityRecognition(NER)task(TjongKimSang and De Meulder, 2003).In the input to BERT, we useacase-preservingWordPiecemodel,andwe includethemaximaldocumentcontextprovided bythedata.Followingstandardpractice,weformulate this as a tagging task but do not use a CRF"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 9,
+   "text": "Table6: AblationoverBERTmodelsize.#L=the number of layers; #H = hidden size; #A = number of attention heads. “LM (ppl)” is the masked LM perplexity of held-out training data."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 9,
+   "text": "Embeddings 91.0 - Second-to-Last Hidden 95.6 - Last Hidden 94.9 - Weighted Sum Last Four Hidden 95.9 - Concat Last Four Hidden 96.1 - Weighted Sum All 12 Layers 95.5 -"
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 9,
+   "text": "Table7:CoNLL-2003NamedEntityRecognitionresults.HyperparameterswereselectedusingtheDev set. The reported Dev and Test scores are averaged over 5 random restarts using those hyperparameters."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 9,
+   "text": "layerintheoutput.Weusetherepresentationof theﬁrstsub-tokenastheinputtothetoken-level classiﬁer over the NER label set."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 9,
+   "text": "To ablate the ﬁne-tuning approach, we apply the feature-basedapproachbyextractingtheactivations from one or more layers without ﬁne-tuning anyparametersofBERT.Thesecontextualembeddingsareusedasinputtoarandomlyinitializedtwo-layer768-dimensionalBiLSTMbefore the classiﬁcation layer."
+  },
+  {
+   "section": "Background",
+   "heading": "Related Work",
+   "page": 9,
+   "text": "ResultsarepresentedinTable7.BERTLARGE performs competitively with state-of-the-art methods. The best performing method concatenates the token representations from the top four hidden layersofthepre-trainedTransformer,whichisonly 0.3F1behindﬁne-tuningtheentiremodel.This demonstrates that BERT is effective for both ﬁnetuning and feature-based approaches."
+  },
+  {
+   "section": "Conclusion",
+   "heading": "Conclusion",
+   "page": 9,
+   "text": "Recentempiricalimprovementsduetotransfer learning with language models have demonstrated thatrich,unsupervisedpre-trainingisanintegral part of many language understanding systems.In particular,theseresultsenableevenlow-resource tasks to beneﬁt from deep unidirectional architectures.Ourmajorcontributionisfurthergeneralizing these ﬁndings to deep bidirectional architectures, allowing the same pre-trained model to successfully tackle a broad set of NLP tasks."
+  }
+ ]
+}

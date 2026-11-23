@@ -1,0 +1,435 @@
+{
+ "paper_id": "FLAN",
+ "arxiv_id": "2109.01652",
+ "title": "Finetuned Language Models Are Zero-Shot Learners",
+ "year": 2021,
+ "pages": 46,
+ "paragraphs": [
+  {
+   "section": "Abstract",
+   "heading": "Abstract",
+   "page": 1,
+   "text": "This paper explores a simple method for improving the zero-shot learning abilities of language models. We show that instruction tuning -- finetuning language models on a collection of tasks described via instructions -- substantially improves zero-shot performance on unseen tasks. We take a 137B parameter pretrained language model and instruction-tune it on over 60 NLP tasks verbalized via natural language instruction templates. We evaluate this instruction-tuned model, which we call FLAN, on unseen task types. FLAN substantially improves the performance of its unmodified counterpart and surpasses zero-shot 175B GPT-3 on 20 of 25 tasks that we evaluate. FLAN even outperforms few-shot GPT-3 by a large margin on ANLI, RTE, BoolQ, AI2-ARC, OpenbookQA, and StoryCloze. Ablation studies reveal that number of finetuning datasets, model scale, and natural language instructions are key to the success of instruction tuning."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "Language models (LMs) at scale, such as GPT-3 (Brown et al., 2020), have been shown to perform few-shotlearningremarkablywell.Theyarelesssuccessfulatzero-shotlearning,however.For example, GPT-3’s zero-shot performance is much worse than few-shot performance on tasks such as reading comprehension, question answering, and natural language inference.One potential reason is that, without few-shot exemplars, it is harder for models to perform well on prompts that are not similar to the format of the pretraining data."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "In this paper, we explore a simple method to improve the zero-shot performance of large language models, which would expand their reach to a broader audience.We leverage the intuition that NLP tasks can be described via natural language instructions, such as “Is the sentiment of this movie review positive or negative?”or “Translate ‘how are you’ into Chinese.”We take a pretrained language model of 137B parameters and perform instruction tuning—ﬁnetuning the model on a mixture of more than 60 NLP datasets expressed via natural language instructions.We refer to this resulting model as FLAN, for Finetuned Language Net."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "To evaluate the zero-shot performance of FLAN on unseen tasks, we group NLP datasets into clusters based on their task types and hold out each cluster for evaluation while instruction tuning FLAN onallotherclusters.Forexample,asshowninFigure1,toevaluateFLAN’sabilitytoperform natural language inference,we instruction tune the model on a range of other NLP tasks such as commonsense reasoning, translation, and sentiment analysis.As this setup ensures that FLAN has not seen any natural language inference tasks in instruction tuning, we then evaluate its ability to perform zero-shot natural language inference."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "OurevaluationsshowthatFLANsubstantiallyimprovesthezero-shotperformanceofthebase 137B-parameter model.FLAN’s zero-shot also outperforms 175B-parameter GPT-3’s zero-shot on 20 of 25 datasets that we evaluate, and even outperforms GPT-3’s few-shot by a large margin on ANLI, RTE, BoolQ, AI2-ARC, OpenbookQA, and StoryCloze.In ablation studies, we ﬁnd that increasing the number of task clusters in instruction tuning improves performance on unseen tasks and that the beneﬁts of instruction tuning emerge only with sufﬁcient model scale."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "Instructiontuningisasimplemethodthat,asdepictedinFigure2,combinesappealingaspects ofboththepretrain–ﬁnetuneandpromptingparadigmsbyusingsupervisionviaﬁnetuningto improvelanguagemodel’sresponsestoinference-timetextinteractions.Ourempiricalresults demonstrate promising abilities of language models to perform tasks described purely via instructions. SourcecodeforloadingtheinstructiontuningdatasetusedforFLANispubliclyavailableat https://github.com/google-research/flan."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "•Typically requires many task-specific examples •One specialized model for each task"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "Inference on unseen task Model learns to perform many tasks via natural language instructions"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "Improve performance via few-shot prompting or prompt engineering"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "Figure 2:Comparing instruction tuning with pretrain–ﬁnetune and prompting."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "2 FLAN:INSTRUCTION TUNING IMPROVES ZERO-SHOT LEARNING"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 2,
+   "text": "The motivation of instruction tuning is to improve the ability of language models to respond to NLP instructions.The idea is that by using supervision to teach an LM to perform tasks described via instructions, the LM will learn to follow instructions and do so even for unseen tasks.To evaluate performance on unseen tasks, we group datasets into clusters by task type and hold out each task cluster for evaluation while instruction tuning on all remaining clusters."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 3,
+   "text": "As creating an instruction tuning dataset with many tasks from scratch would be resource-intensive, wetransformexistingdatasetsfromtheresearchcommunityintoaninstructionalformat.We aggregate 62 text datasets that are publicly available on Tensorﬂow Datasets, including both language understanding and language generation tasks, into a single mixture.Figure 3 shows these datasets— each dataset is categorized into one of twelve task clusters, for which datasets in a given cluster are of the same task type.Descriptions, sizes, and examples of each dataset are shown in Appendix G."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 3,
+   "text": "Figure 3:Datasets and task clusters used in this paper (NLU tasks in blue; NLG tasks in teal)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 3,
+   "text": "For each dataset, we manually compose ten unique templates that use natural language instructions to describe the task for that dataset.While most of the ten templates describe the original task, to increase diversity, for each dataset we also include up to three templates that “turned the task around,” (e.g.,forsentimentclassiﬁcationweincludetemplatesaskingtogenerateamoviereview).We then instruction tune a pretrained language model on the mixture of all datasets, with examples in each dataset formatted via a randomly selected instruction template for that dataset.Figure 4 shows multiple instruction templates for a natural language inference dataset."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 3,
+   "text": "Russian cosmonaut Valery Polyakov set the record for the longest continuous amount of time spent in space, a staggering 438 days, between 1994 and 1995."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 3,
+   "text": "Read the following and determine if the hypothesis can be inferred from the premise:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 3,
+   "text": "Based on the paragraph above, can we conclude that <hypothesis>?"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 3,
+   "text": "Russians hold the record for the longest stay in space."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 3,
+   "text": "Figure 4:Multiple instruction templates describing a natural language inference task."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 3,
+   "text": "We are interested in how FLAN performs on tasks not seen in instruction tuning, and so it is crucial to deﬁne what counts as an unseen task.Whereas some prior work deﬁnes unseen tasks by disallowing thesamedatasettoappearintraining,weuseamoreconservativedeﬁnitionthatleveragesthe taskclustersfromFigure3.Inthiswork,weonlyconsiderdatasetDunseenatevaluationtime ifnodatasetsfromanytaskclustersthatDbelongstowereseenduringinstructiontuning.For instance, if D is an entailment task, then no entailment datasets appeared in instruction tuning, and we instruction-tuned on all other clusters.1Hence, to evaluate zero-shot FLAN on c task clusters, we instruction tune c models, where each model holds out a different task cluster for evaluation."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 3,
+   "text": "1Whenevaluatingontheread.comp.withcommonsensecluster,bothread.comp.andcommonsense reasoning were dropped from instruction tuning.Conversely, the read. comp. with commonsense cluster was not used for instruction tuning when evaluating on read. comp. or commonsense reasoning.We also drop the paraphrase cluster from instruction tuning when evaluating on NLI tasks and vice-versa."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 4,
+   "text": "The output space for a given task is either one of several classes (classiﬁcation) or free text (generation). As FLAN is an instruction-tuned version of a decoder-only language model, it naturally responds in free text, and so no further modiﬁcations are needed for generation tasks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 4,
+   "text": "For classiﬁcation tasks, prior work (Brown et al., 2020) used a rank classiﬁcation approach where, forexample,onlytwooutputs(“yes”and“no”)areconsideredandthehigherprobabilityoneis taken as the model’s prediction.Though this procedure is logically sound, it is imperfect in that the probability mass for answers may have an undesired distribution among ways of saying each answer (e.g., a large number of alternative ways of saying “yes” may lower the probability mass assigned to “yes”).Therefore, we include an options sufﬁx, in which we append the token OPTIONS to the end of a classiﬁcation task along with a list of the output classes for that task.This makes the model aware of which choices are desired when responding to classiﬁcation tasks.Example use of options is shown in the NLI and commonsense examples in Figure 1."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 4,
+   "text": "Model architecture and pretraining.In our experiments, we use LaMDA-PT, a dense left-to-right, decoder-only transformer language model of 137B parameters (Thoppilan et al., 2022).This model is pretrained on a collection of web documents (including those with computer code), dialog data, and Wikipedia, tokenized into 2.49T BPE tokens with a 32k vocabulary using the SentencePiece library (Kudo & Richardson, 2018).Around 10% of the pretraining data was non-English.Note that LaMDA-PT only has language model pretraining (c.f.LaMDA, which was ﬁnetuned for dialog)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 4,
+   "text": "Instruction tuning procedure.FLAN is the instruction-tuned version of LaMDA-PT. Our instructiontuningpipelinemixesalldatasetsandrandomlysamplesfromeachdataset.Tobalancethe different sizes of datasets, we limit the number of training examples per dataset to 30k and follow the examples-proportional mixing scheme (Raffel et al., 2020) with a mixing rate maximum of 3k.2 We ﬁnetune all models for 30k gradient steps with a batch size of 8,192 tokens using the Adafactor Optimizer (Shazeer & Stern, 2018) with a learning rate of 3e-5.The input and target sequence lengths used in ﬁnetuning are 1024 and 256, respectively.We use packing (Raffel et al., 2020) to combine multiple training examples into a single sequence, separating inputs from targets using a special EOS token.This instruction tuning takes around 60 hours on a TPUv3 with 128 cores.For all evaluations, we report results on the ﬁnal checkpoint trained for 30k steps."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 4,
+   "text": "We evaluate FLAN on natural language inference, reading comprehension, closed-book QA, translation, commonsense reasoning, coreference resolution, and struct-to-text.As described in §2.2, we evaluateonunseentasksbygroupingdatasetsintotaskclustersandholdingouteachclusterfor evaluation while instruction tuning on all remaining clusters (i.e., each evaluation task cluster uses a different checkpoint).For each dataset,we evaluate the mean of performance on all templates, which proxies the expected performance given a typical natural language instruction.As a dev set is sometimes available for manual prompt engineering (Brown et al., 2020), for each dataset we also obtain the test set performance using the template with the best dev set performance."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 4,
+   "text": "Forcomparison,wereportzeroandfew-shotresultsforLaMDA-PTusingthesamepromptsas GPT-3(asLaMDA-PTisnotsuitablefornaturalinstructionswithoutinstructiontuning).This baseline provides the most direct ablation of how much instruction tuning helps.Instruction tuning signiﬁcantly improves LaMDA-PT on most datasets."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 4,
+   "text": "We also show the zero-shot performances of GPT-3 175B (Brown et al., 2020) and GLaM 64B/64E (Du et al., 2021), as reported in their respective papers.With the best dev template, zero-shot FLAN outperforms zero-shot GPT-3 on 20 of 25 datasets and even surpasses GPT-3’s few-shot performance on 10 datasets.With the best dev-template, zero-shot FLAN outperforms zero-shot GLaM on 13 of 19 available datasets and one-shot GLaM on 11 of 19 datasets."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 4,
+   "text": "2In this mixing scheme, a mixing rate maximum of 3,000 means that a dataset does not receive additional sampling weight for examples in excess of 3,000."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 5,
+   "text": "Overall, we observe that instruction tuning is very effective on tasks naturally verbalized as instructions (e.g., NLI, QA, translation, struct-to-text) and is less effective on tasks directly formulated as language modeling, where instructions would be largely redundant (e.g., commonsense reasoning and coreference resolution tasks that are formatted as ﬁnishing an incomplete sentence or paragraph). Results on natural language inference, reading comprehension, closed-book QA, and translation are summarized in Figure 5 and described below."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 5,
+   "text": "GPT-3 175B GLaM 64B/64E Supervised model"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 5,
+   "text": "Figure 5:Zero-shot performance of FLAN compared to LaMDA-PT 137B, GPT-3 175B, and GLaM 64B/64E on natural language inference, reading comprehension, closed-book QA, and translation. Performance of FLAN is the mean of up to 10 instructional templates per task.Supervised models were either T5, BERT, or translation models (speciﬁed in Table 2 and Table 1 in the Appendix)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 5,
+   "text": "Natural language inference (NLI). On ﬁve NLI datasets, where a model must determine whether a hypothesis is true given some premise, FLAN outperforms all baselines by a large margin.As noted by Brown et al. (2020), perhaps one reason why GPT-3 struggles with NLI is that NLI examples are unlikely to have appeared naturally in an unsupervised training set and are thus awkwardly phrased asacontinuationofasentence.ForFLAN,wephraseNLIasthemorenaturalquestion“Does <premise>meanthat<hypothesis>?”, achieving much higher performance."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 5,
+   "text": "Reading comprehension.On reading comprehension, where models are asked to answer a question about a provided passage, FLAN outperforms baselines for MultiRC (Khashabi et al., 2018) and OBQA (Mihaylov et al., 2018).On BoolQ (Clark et al., 2019a), FLAN outperforms GPT-3 by a large margin, though LaMDA-PT already achieves high performance on BoolQ."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 5,
+   "text": "Closed-bookQA. For closed-book QA, which asks models to answer questions about the world without access to speciﬁc information containing the answer, FLAN outperforms GPT-3 on all four datasets.Compared to GLaM, FLAN has better performance on ARC-e and ARC-c (Clark et al., 2018), and slightly lower performance on NQ (Lee et al., 2019; Kwiatkowski et al., 2019) and TQA (Joshi et al., 2017)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 5,
+   "text": "Translation.Similar to GPT-3, the training data for LaMDA-PT is around 90% English and includes some text in other languages that was not speciﬁcally used to train the model to perform machine translation.WealsoevaluateFLAN’sperformanceonmachinetranslationforthethreedatasets evaluated in the GPT-3 paper:French–English from WMT’14 (Bojar et al., 2014),and German–"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 6,
+   "text": "English and Romanian–English from WMT’16 (Bojar et al., 2016).Compared with GPT-3, FLAN outperforms zero-shot GPT-3 for all six evaluations,though it underperforms few-shot GPT-3 in most cases.Similar to GPT-3, FLAN shows strong results for translating into English and compares favorably against supervised translation baselines.Translating from English into other languages, however, was relatively weaker, as might be expected given that FLAN uses an English sentencepiece tokenizer and that the majority of pretraining data is English."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 6,
+   "text": "Additional tasks.Although we see strong results for the above task clusters, one limitation with instruction tuning is that it does not improve performance for many language modeling tasks (e.g., commonsense reasoning or coreference resolution tasks formulated as sentence completions).For seven commonsense reasoning and coreference resolution tasks (see Table 2 in the Appendix), FLAN only outperforms LaMDA-PT on three of the seven tasks.This negative result indicates that when the downstream task is the same as the original language modeling pre-training objective (i.e., in cases where instructions are largely redundant), instruction tuning is not useful. Finally, we report results for sentiment analysis, paraphrase detection, and struct-to-text, as well as additional datasets for which GPT-3 results are not available, in Table 2 and Table 1 in the Appendix.Generally, zero-shot FLAN outperforms zero-shot LaMDA-PT and is comparable with or better than few-shot LaMDA-PT."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 6,
+   "text": "As the core question of our paper asks how instruction tuning improves a model’s zero-shot performance on unseen tasks, in this ﬁrst ablation we examine how performance is affected by the number of clusters and tasks used in instruction tuning.For this setup, we hold out NLI, closed-book QA, and commonsense reasoning as evaluation clusters, and use the seven remaining clusters for instruction tuning.3We show results for one to seven instruction tuning clusters, where clusters are added in decreasing order of number of tasks per cluster."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 6,
+   "text": "Figure 6 shows these results.As expected, we observe that average performance across the three held-out clusters improves as we add additional clusters and tasks to instruction tuning (with the exceptionofthesentimentanalysiscluster),conﬁrmingthebeneﬁtsofourproposedinstruction tuning approach on zero-shot performance on novel tasks.It is further interesting to see that, for the seven clusters we test, the performance does not appear to saturate, implying that performance may further improve with even more clusters added to instruction tuning.Of note, this ablation does not allow us to draw conclusions about which instruction tuning cluster contributes the most to each evaluation cluster, although we see minimal added value from the sentiment analysis cluster."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 6,
+   "text": "Figure 6:Adding additional task clusters to instruction tuning improves zero-shot performance on held-out task clusters.The evaluation tasks are the following.Commonsense:CoPA, HellaSwag, PiQA, and StoryCloze.NLI: ANLI R1–R3, QNLI, RTE, SNLI, and WNLI. Closed-book QA: ARC easy, ARC challenge, Natural Questions, and TriviaQA."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 6,
+   "text": "3We do not use the paraphrase or reading comprehension with commonsense clusters for instruction tuning in this ablation because they are too similar to NLI and commmonsense reasoning, respectively."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 7,
+   "text": "As Brown et al. (2020) shows that zero and few-shot capabilities of language models substantially improve for larger models, we next explore how the beneﬁts of instruction tuning are affected by model scale.Using the same cluster split as in the previous ablation study, we evaluate the effect of instruction tuning on models of size 422M, 2B, 8B, 68B, and 137B parameters."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 7,
+   "text": "Figure7showstheseresults.Weseethat for the two models on the order of 100B parameters, instruction tuning substantially improves performance on held-out tasks, as is expectedgiventhepriorresultsinourpaper.The behavior on held-out tasks for the 8B and smaller models, however, is thoughtprovoking—instruction tuning actually hurts performance on held-out tasks.One potential explanation for this result could be that for small-scale models, learning the ∼40 tasks used during instruction tuning ﬁlls the entire model capacity, causing these models to perform worse on new tasks.Under this potential explanation, for the larger scale models, instruction tuning ﬁlls up some model capacity but also teaches these models how to follow instructions, allowing them to generalize to new tasks with the remaining capacity."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 7,
+   "text": "Figure7: Whereasinstructiontuninghelpslarge models generalize to new tasks, for small models it actually hurts generalization to unseen tasks, potentially because all model capacity is used to learn the mixture of instruction tuning tasks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 7,
+   "text": "Inaﬁnalablationstudy,weexploretheroleofinstructions during ﬁnetuning, as one possibility is that performance gains come entirely from multi-task ﬁnetuning and the model could perform just as well without instructions.We hence consider two ﬁnetuning setups without instructions.In a no template setup, only inputs and outputs were given to the model (e.g., for translation the input would be “The dog runs.”and the output would be “Le chien court.”).In a dataset name setup, each input is prepended with the name of the task and dataset (e.g., for translation to French, the input would be “[Translation:WMT’14 to French] The dog runs.”)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 7,
+   "text": "FT: instruction Eval: instruction (FLAN)"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 7,
+   "text": "Figure 8:Ablation study result using models with instructions removed from ﬁnetuning (FT)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 7,
+   "text": "WecomparethesetwoablationstoFLAN’sﬁnetuningprocedure,whichusednaturalinstructions(e.g., “PleasetranslatethissentencetoFrench:‘Thedog"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 7,
+   "text": "runs.’”).We perform evaluations for four held-out clustersfromFigure5.Forthenotemplatesetup,weusedtheFLANinstructionsduringzero-shot inference (because if we used no template, the model would not know what task to perform).For models ﬁnetuned on dataset name only, we report zero-shot performance for FLAN instructions as well as using the dataset name.Figure 8 shows the results—both ablation conﬁgurations performed substantiallyworsethanFLAN,indicatingthattrainingwithinstructionsiscrucialforzero-shot performance on unseen tasks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 7,
+   "text": "So far, we have focused on instruction tuning in the zero-shot setting.Here, we study how instruction tuningcanbeusedwhenfew-shotexemplarsareavailableatinferencetime.Theformatforthe few-shotsettingbuildsonthezero-shotformat.Forsomeinputxandoutputy,letinstruct(x) denotethezero-shotinstructions.Then,givenkfew-shotexemplars(xi, yi)k"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 7,
+   "text": "i=1andanewinput x, the instruction format for the few-shot setting is “instruct(x1) ⊕y1 ⊕instruct(x2) ⊕y2 ⊕. . . ⊕"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 8,
+   "text": "instruct(xk)⊕yk ⊕instruct(x)”, where ⊕denotes string concatenation with a delimiter token inserted in between.At both training and inference time, exemplars are randomly drawn from the training set, and the number of exemplars is capped at 16 and such that the total sequence length is less than 960 tokens.Our experiment uses the same task splits and evaluation procedure as §3, such that few-shot exemplars for an unseen task are only used at inference time."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 8,
+   "text": "As shown in Figure 9, few-shot exemplars improve the performance on all task clusters, compared with zero-shot FLAN. Exemplars are especially effective for tasks with large/complex output spaces, such as struct to text, translation, and closed-book QA, potentially because exemplars help the model betterunderstandtheoutputformat.Inaddition,foralltaskclusters,standarddeviationamong templates is lower for few-shot FLAN, indicating reduced sensitivity to prompt engineering."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 8,
+   "text": "NLI Read. Comp.Closed-Book QACommonsense Coreference Translation"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 8,
+   "text": "Figure9: Addingfew-shotexemplarstoFLANisacomplementarymethodforimprovingthe performanceofinstruction-tunedmodels.Theorangebarsindicatestandarddeviationamong templates, averaged at the dataset level for each task cluster."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 8,
+   "text": "4.5 INSTRUCTION TUNING FACILITATES PROMPT TUNING"
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 8,
+   "text": "Aswe’veseenthatinstructiontuningimprovestheabilityof amodeltorespondtoinstructions,itfollowsthat,ifFLANis indeed more amenable to performing NLP tasks, then it should also achieve better performance when performing inference using softprompts,representedbyprependedcontinuousvariables optimizedviaprompttuning(Li&Liang,2021;Lesteretal., 2021).As further analysis, we train continuous prompts for each of the SuperGLUE (Wang et al., 2019a) tasks in accordance with the cluster splits from §2.2 such that when prompt-tuning on task T , no tasks in the same cluster as Twere seen during instruction tuning.Our prompt tuning setup follows the procedure of Lester et al. (2021) except that we use a prompt length of 10,weight decay of 1e-4, and did not use dropout on the attention scores; we found in preliminary experiments that these changes improved the performance of LaMDA-PT."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 8,
+   "text": "Figure10: Instruction-tuned models respond better to continuous inputs from prompt tuning. When prompt tuning on a given dataset,notasksfromthesame cluster as that dataset were seen during instruction tuning.Performanceshownistheaverageon the SuperGLUE dev set."
+  },
+  {
+   "section": "Introduction",
+   "heading": "INTRODUCTION",
+   "page": 8,
+   "text": "Figure 10 shows the results of these prompt tuning experiments for both using a fully-supervised training set and in a low-resource settingwithonly32trainingexamples.Weseethatinallscenarios, prompt tuning works better with FLAN than LaMDA-PT. In many cases, especially for the low-resourcesetting,prompttuningonFLANevenachievesmorethan10%improvementover prompt tuning on the LaMDA-PT. This result exempliﬁes in another way how instruction tuning can result in a checkpoint that is more desirable for performing NLP tasks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "RELATED WORK",
+   "page": 8,
+   "text": "Our work relates to several broad research areas including zero-shot learning, prompting, multi-task learning, and language models for NLP applications (Radford et al., 2019; Raffel et al., 2020; Brown et al., 2020; Efrat & Levy, 2020; Aghajanyan et al., 2021; Li & Liang, 2021, inter alia).We describe prior work for these broad areas in an extended related work section (Appendix D), and here we describe two subareas narrower in scope that perhaps relate most closely to our work."
+  },
+  {
+   "section": "Introduction",
+   "heading": "RELATED WORK",
+   "page": 9,
+   "text": "The way we ask a model to respond to instructions is similar to QA-based task formulation (Kumar et al., 2016; McCann et al., 2018), which aims to unify NLP tasks by casting them as QA over a context.Though these methods are very similar to ours, they mostly focus on multi-task learning instead of zero-shot learning, and—as noted by Liu et al. (2021)—they are generally not motivated by using existing knowledge in pretrained LMs.Moreover, our work supercedes recent work such as Chai et al. (2020) and Zhong et al. (2021) in terms of both model scale and scope of tasks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "RELATED WORK",
+   "page": 9,
+   "text": "Thesuccessoflanguagemodelshasledtonascentresearchontheabilityofmodelstofollow instructions.Most recently, Mishra et al. (2021) ﬁnetune 140M parameter BART on instructions with few-shot exemplars, and evaluate its few-shot abilities on unseen tasks—this is similar to our few-shot instruction tuning result from §4.4.This promising result (as well as one from Ye et al. (2021), which does not emphasize instructions as much) suggests that ﬁnetuning on a collection of tasks improves few-shot performance on unseen tasks,even at a smaller model scale.Sanh et al. (2021) ﬁnetune T5 in a setup similar to ours, ﬁnding that zero-shot learning can be improved in a model of 11B parameters.At a model scale similar to ours, OpenAI’s InstructGPT models are trained via both ﬁnetuning and reinforcement learning to produce outputs that are more preferred by human raters (Ouyang et al., 2022)."
+  },
+  {
+   "section": "Discussion",
+   "heading": "DISCUSSION",
+   "page": 9,
+   "text": "Ourpaperhasexploredasimplequestioninzero-shotprompting:doesﬁnetuningamodelona collection of tasks phrased as instructions improve its performance on unseen tasks? We operationalize thisquestionviainstructiontuning,asimplemethodthatcombinesappealingaspectsofboth thepretrain–ﬁnetuneandpromptingparadigms.Ourinstruction-tunedmodel,FLAN,improves performance against an untuned model and surpasses zero-shot GPT-3 on the majority of tasks that we evaluate on.Ablation studies reveal that performance on unseen tasks improves with the number of instruction tuning task clusters, and, interestingly, that performance improvements from instruction tuning emerge only with sufﬁcient model scale.Moreover, instruction tuning can be combined with other prompting methods such as few-shot prompting and prompt tuning."
+  },
+  {
+   "section": "Discussion",
+   "heading": "DISCUSSION",
+   "page": 9,
+   "text": "The diverse capabilities of language models at scale have drawn attention to the tradeoffs between specialist models (one model per task) and generalist models (one model for many tasks; Arivazhagan et al., 2019; Pratap et al., 2020), for which our study has potential implications.Although one might expect labeled data to have the most natural role in improving specialist models, instruction tuning demonstrates how labeled data can be used to help large language models perform many, unseen tasks.In other words, the positive effect of instruction tuning on cross-task generalization shows that task-speciﬁc training is complementary to general language modeling and motivates further research on generalist models."
+  },
+  {
+   "section": "Discussion",
+   "heading": "DISCUSSION",
+   "page": 9,
+   "text": "As for limitations of our study, there is a degree of subjectivity in assigning tasks to clusters (though we try to use accepted categorizations in the literature), and we only explore the use of relatively short instructions of typically a single sentence (c.f.detailed instructions given to crowd-workers). Alimitationforourevaluationisthatindividualexamplesmighthaveappearedinthemodels’ pretraining data, which includes web documents, though in post-hoc analysis (Appendix C) we do not ﬁnd any evidence that data overlap substantially impacted the results.Finally, the scale of FLAN 137B makes it costly to serve.Future work on instruction tuning could include gathering/generating even more task clusters for ﬁnetuning, cross-lingual experiments, using FLAN to generate data for training downstream classiﬁers, and using ﬁnetuning to improve model behavior with respect to bias and fairness (Solaiman & Dennison, 2021)."
+  },
+  {
+   "section": "Conclusion",
+   "heading": "CONCLUSIONS",
+   "page": 9,
+   "text": "This paper has explored a simple method for improving the ability of language models at scale to perform zero-shot tasks based purely on instructions.Our instruction-tuned model, FLAN, compares favorablyagainstGPT-3andsignalsthepotentialabilityforlanguagemodelsatscaletofollow instructions.We hope that our paper will spur further research on instructions-based NLP, zero-shot learning, and using labeled data to improve large language models."
+  },
+  {
+   "section": "Conclusion",
+   "heading": "CONCLUSIONS",
+   "page": 10,
+   "text": "This work uses language models, for which the risks and potential harms are discussed in Bender & Koller (2020), Brown et al. (2020), Bender et al. (2021), Patterson et al., (2021), and others.As our contribution in this paper is not a pretrained language model itself but rather an empirical study of how instruction tuning affects the zero-shot performance of a language model on unseen tasks, we additionally highlight two relevant ethical considerations.First, labeled datasets such as those we use for ﬁnetuning can contain undesirable biases, and these biases can be propagated into zero-shot applications of the model on downstream tasks.And second, instruction-tuned models can potentially require less data and expertise to use; such lower barriers to access could increase both the beneﬁts and associated risks of such models."
+  },
+  {
+   "section": "Conclusion",
+   "heading": "CONCLUSIONS",
+   "page": 10,
+   "text": "We use the same pretrained language models as Austin et al. (2021).The energy cost and carbon footprintforthepretrainedmodelswere451MWhand26tCO2e,respectively.Theadditional instruction tuning gradient-steps for ﬁnetuning FLAN is less than 2% of the number of pretraining steps, and so the estimated additional energy cost is comparatively smaller."
+  },
+  {
+   "section": "Conclusion",
+   "heading": "CONCLUSIONS",
+   "page": 10,
+   "text": "Maarten Bosma conceived the original idea and implemented the ﬁrst version of FLAN. Vincent Zhao prototyped the training and evaluation pipelines, as well as rank classiﬁcation.Kelvin Guu proposed and implemented the idea of task clusters and evaluation using inter-cluster splits.Jason Wei, Maarten Bosma, Vincent Zhao, and Adams Wei Yu implemented the NLP tasks.Jason Wei, Vincent Zhao, and Adams Wei Yu conducted and managed most of the experiments.Jason Wei designed and ran the ablation studies.Jason Wei, Maarten Bosma, and Quoc V. Le wrote most of the paper.Jason Wei, Maarten Bosma, and Nan Du obtained the zero and few-shot baselines.Vincent Zhao and Kelvin Guu designed, implemented, and conducted the few-shot FLAN experiments.Maarten Bosma and Jason Wei ran the data contamination analysis.Brian Lester ran the prompt tuning experiments.Quoc V. Le and Andrew M. Dai advised, provided high-level guidance, and helped edit the paper."
+  }
+ ]
+}

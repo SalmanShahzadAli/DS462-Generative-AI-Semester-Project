@@ -1,0 +1,669 @@
+{
+ "paper_id": "FlashAttention",
+ "arxiv_id": "2205.14135",
+ "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+ "year": 2022,
+ "pages": 34,
+ "paragraphs": [
+  {
+   "section": "Abstract",
+   "heading": "Abstract",
+   "page": 1,
+   "text": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length. Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup. We argue that a missing principle is making attention algorithms IO-aware -- accounting for reads and writes between levels of GPU memory. We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM. We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes. We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method. FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq. length 512) compared to the MLPerf 1.1 training speed record, 3$\\times$ speedup on GPT-2 (seq. length 1K), and 2.4$\\times$ speedup on long-range arena (seq. length 1K-4K). FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq. length 16K, 61.4% accuracy) and Path-256 (seq. length 64K, 63.1% accuracy)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Transformermodels[82]haveemergedasthemostwidelyusedarchitectureinapplicationssuchasnatural languageprocessingandimageclassiﬁcation.Transformershavegrownlarger[5]anddeeper[83],but equippingthemwithlongercontextremainsdiﬃcult[80],sincetheself-attentionmoduleattheirheart hastimeandmemorycomplexityquadraticinsequencelength.Animportantquestioniswhethermaking attentionfasterandmorememory-eﬃcientcanhelpTransformermodelsaddresstheirruntimeandmemory challengesforlongsequences."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Manyapproximateattentionmethodshaveaimedtoreducethecomputeandmemoryrequirementsof attention.Thesemethodsrangefromsparse-approximation[51,74]tolow-rankapproximation[12,50,84], andtheircombinations[3,9,92].Althoughthesemethodsreducethecomputerequirementstolinearor near-linearinsequencelength,manyofthemdonotdisplaywall-clockspeedupagainststandardattention andhavenotgainedwideadoption.OnemainreasonisthattheyfocusonFLOPreduction(whichmaynot correlatewithwall-clockspeed)andtendtoignoreoverheadsfrommemoryaccess(IO)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Inthispaper,wearguethatamissingprincipleismakingattentionalgorithmsIO-aware[1]—thatis, carefullyaccountingforreadsandwritestodiﬀerentlevelsoffastandslowmemory(e.g.,betweenfastGPU on-chipSRAMandrelativelyslowGPUhighbandwidthmemory,orHBM[45],Figure1left).Onmodern"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Memory Hierarchy with Bandwidth & Memory Size"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Figure1:Left:FlashAttentionusestilingtopreventmaterializationofthelarge𝑁× 𝑁attentionmatrix (dottedbox)on(relatively)slowGPUHBM.Intheouterloop(redarrows),FlashAttentionloopsthrough"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "blocksoftheKandVmatricesandloadsthemtofaston-chipSRAM.Ineachblock,FlashAttention loopsoverblocksofQmatrix(bluearrows),loadingthemtoSRAM,andwritingtheoutputoftheattention computationbacktoHBM.Right:SpeedupoverthePyTorchimplementationofattentiononGPT-2. FlashAttentiondoesnotreadandwritethelarge𝑁× 𝑁attentionmatrixtoHBM,resultinginan7.6× speedupontheattentioncomputation."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "GPUs,computespeedhasout-pacedmemoryspeed[61,62,63],andmostoperationsinTransformersare bottleneckedbymemoryaccesses[43].IO-awarealgorithmshavebeencriticalforsimilarmemory-bound operations,whenreadingandwritingdatacanaccountforalargeportionoftheruntime—suchasdatabase joins[71],imageprocessing[70],numericallinearalgebra[4],andmore[40,85].However,commonPython interfacestodeeplearningsuchasPyTorchandTensorﬂowdonotallowﬁne-grainedcontrolofmemory access."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "WeproposeFlashAttention,anewattentionalgorithmthatcomputesexactattentionwithfarfewer memoryaccesses.OurmaingoalistoavoidreadingandwritingtheattentionmatrixtoandfromHBM. Thisrequires(i)computingthesoftmaxreductionwithoutaccesstothewholeinput(ii)notstoringthelarge intermediateattentionmatrixforthebackwardpass.Weapplytwowell-establishedtechniquestoaddress thesechallenges.(i)Werestructuretheattentioncomputationtosplittheinputintoblocksandmakeseveral passesoverinputblocks,thusincrementallyperformingthesoftmaxreduction(alsoknownastiling).(ii)We storethesoftmaxnormalizationfactorfromtheforwardpasstoquicklyrecomputeattentionon-chipinthe backwardpass,whichisfasterthanthestandardapproachofreadingtheintermediateattentionmatrixfrom HBM.WeimplementFlashAttentioninCUDAtoachieveﬁne-grainedcontrolovermemoryaccessand fusealltheattentionoperationsintooneGPUkernel.EvenwiththeincreasedFLOPsduetorecomputation, ouralgorithmbothrunsfaster(upto7.6xonGPT-2[67],Figure1right)anduseslessmemory—linear insequencelength—thanstandardattention,thankstothemassivelyreducedamountofHBMaccess."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "WeanalyzetheIOcomplexity[1]ofFlashAttention,provingthatitrequires𝑂(𝑁2𝑑2𝑀−1)HBM accesseswhere𝑑istheheaddimensionand𝑀isthesizeofSRAM,ascomparedtoΩ(𝑁𝑑+ 𝑁2)ofstandard attention.Fortypicalvaluesof𝑑and𝑀,FlashAttentionrequiresmanytimesfewerHBMaccesses comparedtostandardattention(upto9×fewer,asshowninFig.2).Moreover,weprovidealowerbound, showingthatnoexactattentionalgorithmcanasymptoticallyimproveonthenumberofHBMaccessesover allSRAMsizes."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "WealsoshowthatFlashAttentioncanserveasausefulprimitiveforrealizingthepotentialof approximateattentionalgorithmsbyovercomingtheirissueswithmemoryaccessoverhead.Asaproofof concept,weimplementblock-sparseFlashAttention,asparseattentionalgorithmthatis2-4×fasterthan evenFlashAttention,scalinguptosequencelengthof64k.Weprovethatblock-sparseFlashAttention hasbetterIOcomplexitythanFlashAttentionbyafactorproportionaltothesparsityratio.Wediscuss furtherextensionstootheroperations(attentiononmulti-GPU,kernelregression,block-sparsematrix"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "multiply)inSection5.Weopen-sourceFlashAttentiontomakeiteasiertobuildonthisprimitive.1"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "WeempiricallyvalidatethatFlashAttentionspeedsupmodeltrainingandimprovesmodelqualityby modelinglongercontext.WealsobenchmarktheruntimeandmemoryfootprintofFlashAttentionand block-sparseFlashAttentioncomparedtopriorattentionimplementations. •FasterModelTraining.FlashAttentiontrainsTransformermodelsfasterinwall-clocktime.We trainBERT-large(seq.length512)15%fasterthanthetrainingspeedrecordinMLPerf1.1[58],GPT2 (seq.length1K)3×fasterthanbaselineimplementationsfromHuggingFace[87]andMegatron-LM[77],"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "andlong-rangearena(seq.length1K-4K)2.4×fasterthanbaselines."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "•HigherQualityModels.FlashAttentionscalesTransformerstolongersequences,whichimproves theirqualityandenablesnewcapabilities.Weobservea0.7improvementinperplexityonGPT-2and 6.4pointsofliftfrommodelinglongersequencesonlong-documentclassiﬁcation[13].FlashAttention enables the ﬁrst Transformer that can achieve better-than-chance performance on the Path-X [80] challenge, solelyfromusingalongersequencelength(16K).Block-sparseFlashAttentionenablesaTransformer toscaletoevenlongersequences(64K),resultingintheﬁrstmodelthatcanachievebetter-than-chance performanceonPath-256."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "•BenchmarkingAttention.FlashAttentionisupto3×fasterthanthestandardattentionimplementationacrosscommonsequencelengthsfrom128to2Kandscalesupto64K.Uptosequencelengthof512, FlashAttentionisbothfasterandmorememory-eﬃcientthananyexistingattentionmethod,whereas forsequencelengthbeyond1K,someapproximateattentionmethods(e.g.,Linformer)starttobecome faster.Ontheotherhand,block-sparseFlashAttentionisfasterthanallexistingapproximateattention methodsthatweknowof."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 3,
+   "text": "Weprovidesomebackgroundontheperformancecharacteristicsofcommondeeplearningoperationson"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 3,
+   "text": "modernhardware(GPUs).Wealsodescribethestandardimplementationofattention."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 3,
+   "text": "WefocushereonGPUs.Performanceonotherhardwareacceleratorsaresimilar[46,48]."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 3,
+   "text": "GPUMemoryHierarchy.TheGPUmemoryhierarchy(Fig.1left)comprisesmultipleformsof memoryofdiﬀerentsizesandspeeds,withsmallermemorybeingfaster.Asanexample,theA100GPU has40-80GBofhighbandwidthmemory(HBM)withbandwidth1.5-2.0TB/sand192KBofon-chipSRAM pereachof108streamingmultiprocessorswithbandwidthestimatedaround19TB/s[44,45].Theon-chip SRAMisanorderofmagnitudefasterthanHBMbutmanyordersofmagnitudesmallerinsize.Ascompute hasgottenfasterrelativetomemoryspeed[61,62,63],operationsareincreasinglybottleneckedbymemory (HBM)accesses.ThusexploitingfastSRAMbecomesmoreimportant."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 3,
+   "text": "ExecutionModel.GPUshaveamassivenumberofthreadstoexecuteanoperation(calledakernel). EachkernelloadsinputsfromHBMtoregistersandSRAM,computes,thenwritesoutputstoHBM."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 3,
+   "text": "Performancecharacteristics.Dependingonthebalanceofcomputationandmemoryaccesses,operationscanbeclassiﬁedaseithercompute-boundormemory-bound.Thisiscommonlymeasuredbythe arithmeticintensity[85],whichisthenumberofarithmeticoperationsperbyteofmemoryaccess."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 3,
+   "text": "1.Compute-bound:thetimetakenbytheoperationisdeterminedbyhowmanyarithmeticoperationsthere are,whiletimeaccessingHBMismuchsmaller.Typicalexamplesarematrixmultiplywithlargeinner dimension,andconvolutionwithlargenumberofchannels."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 3,
+   "text": "2.Memory-bound:thetimetakenbytheoperationisdeterminedbythenumberofmemoryaccesses,while timespentincomputationismuchsmaller.Examplesincludemostotheroperations:elementwise(e.g., activation,dropout),andreduction(e.g.,sum,softmax,batchnorm,layernorm)."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 3,
+   "text": "Kernelfusion.Themostcommonapproachtoacceleratememory-boundoperationsiskernelfusion:if therearemultipleoperationsappliedtothesameinput,theinputcanbeloadedoncefromHBM,insteadof multipletimesforeachoperation.Compilerscanautomaticallyfusemanyelementwiseoperations[53,65,75]."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 3,
+   "text": "1FlashAttentioncodeisavailableathttps://github.com/HazyResearch/flash-attention"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "However,inthecontextofmodeltraining,theintermediatevaluesstillneedtobewrittentoHBMtosave forthebackwardpass,reducingtheeﬀectivenessofnaivekernelfusion."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "GiveninputsequencesQ, K, V∈R𝑁×𝑑where𝑁isthesequencelengthand𝑑istheheaddimension,wewant tocomputetheattentionoutputO ∈R𝑁×𝑑:"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "Standard attention implementations materialize the matrices S and P to HBM, which takes 𝑂(𝑁2)memory. Often𝑁≫𝑑(e.g.,forGPT2,𝑁= 1024and𝑑= 64).Wedescribethestandardattentionimplementation inAlgorithm0.Assomeormostoftheoperationsarememory-bound(e.g.,softmax),thelargenumberof memoryaccessestranslatestoslowwall-clocktime."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "Thisproblemisexacerbatedbyotherelementwiseoperationsappliedtotheattentionmatrix,suchas maskingappliedtoSordropoutappliedtoP.Asaresult,therehavebeenmanyattemptstofuseseveral elementwiseoperations,suchasfusingmaskingwithsoftmax[77]."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "InSection3.2,wewillshowthatthestandardattentionimplementationperformsHBMaccessesquadratic inthesequencelength𝑁.WealsocomparethenumberofFLOPsandnumberofHBMaccessesofstandard attentionandofourmethod(FlashAttention)."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "Algorithm0StandardAttentionImplementation"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "1:LoadQ, KbyblocksfromHBM,computeS = QK⊤,writeStoHBM. 2:ReadSfromHBM,computeP = softmax(S),writePtoHBM. 3:LoadPandVbyblocksfromHBM,computeO = PV,writeOtoHBM."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "3 FlashAttention:Algorithm,Analysis,andExtensions"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "We show how to compute exact attention with fewer HBM reads/writes and without storing large intermediate"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "matricesforthebackwardpass.Thisyieldsanattentionalgorithmthatisbothmemoryeﬃcientandfasterin wall-clocktime.WeanalyzeitsIOcomplexity,showingthatourmethodrequiresmuchfewerHBMaccesses comparedtostandardattention.WefurthershowthatFlashAttentioncanserveasausefulprimitiveby extendingittohandleblock-sparseattention."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "Wefocushereontheforwardpassforeaseofexposition;AppendixBcontainsdetailsforthebackward."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "3.1 AnEﬃcientAttentionAlgorithmWithTilingandRecomputation"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "GiventheinputsQ, K, V∈R𝑁×𝑑inHBM,weaimtocomputetheattentionoutputO ∈R𝑁×𝑑andwriteitto HBM.OurgoalistoreducetheamountofHBMaccesses(tosub-quadraticin𝑁)."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "Weapplytwoestablishedtechniques(tiling,recomputation)toovercomethetechnicalchallengeof computingexactattentioninsub-quadraticHBMaccesses.WedescribethisinAlgorithm1.Themainidea isthatwesplittheinputsQ, K, Vintoblocks,loadthemfromslowHBMtofastSRAM,thencomputethe attentionoutputwithrespecttothoseblocks.Byscalingtheoutputofeachblockbytherightnormalization factorbeforeaddingthemup,wegetthecorrectresultattheend."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 4,
+   "text": "Tiling.Wecomputeattentionbyblocks.SoftmaxcouplescolumnsofK,sowedecomposethelarge softmaxwithscaling[51,60,66]. Fornumericalstability,thesoftmaxofvector𝑥∈R𝐵iscomputedas:"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "Forvectors𝑥(1), 𝑥(2)∈R𝐵,wecandecomposethesoftmaxoftheconcatenated𝑥="
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "Thereforeifwekeeptrackofsomeextrastatistics(𝑚(𝑥), ℓ(𝑥)),wecancomputesoftmaxoneblockatatime.2"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "WethussplittheinputsQ, K, Vintoblocks(Algorithm1line3),computethesoftmaxvaluesalongwith"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "extrastatistics(Algorithm1line10),andcombinetheresults(Algorithm1line12)."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "Recomputation.Oneofourgoalsistonotstore𝑂(𝑁2)intermediatevaluesforthebackwardpass.The backwardpasstypicallyrequiresthematricesS, P ∈R𝑁×𝑁tocomputethegradientswithrespecttoQ, K, V. However,bystoringtheoutputOandthesoftmaxnormalizationstatistics(𝑚, ℓ),wecanrecomputethe attentionmatrixSandPeasilyinthebackwardpassfromblocksofQ, K, VinSRAM.Thiscanbeseenasa formofselectivegradientcheckpointing[10,34].Whilegradientcheckpointinghasbeensuggestedtoreduce themaximumamountofmemoryrequired[66],allimplementations(thatweknowoﬀ)havetotradespeed formemory.Incontrast,evenwithmoreFLOPs,ourrecomputationspeedsupthebackwardpassdueto reducedHBMaccesses(Fig.2).ThefullbackwardpassdescriptionisinAppendixB."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "Implementationdetails: Kernelfusion. Tilingenablesustoimplementouralgorithminone CUDAkernel,loadinginputfromHBM,performingallthecomputationsteps(matrixmultiply,softmax, optionallymaskinganddropout,matrixmultiply),thenwritetheresultbacktoHBM(maskinganddropout inAppendixB).ThisavoidsrepeatedlyreadingandwritingofinputsandoutputsfromandtoHBM."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "Require:MatricesQ, K, V∈R𝑁×𝑑inHBM,on-chipSRAMofsize𝑀."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "blocksQ1, . . . , Q𝑇𝑟ofsize𝐵𝑟× 𝑑each,anddivideK, Vinto𝑇𝑐="
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "blocks K1, . . . , K𝑇𝑐andV1, . . . , V𝑇𝑐,ofsize𝐵𝑐× 𝑑each. 4:DivideOinto 𝑇𝑟blocksO𝑖, . . . , O𝑇𝑟ofsize𝐵𝑟× 𝑑each,divideℓinto 𝑇𝑟blocksℓ𝑖, . . . , ℓ𝑇𝑟ofsize𝐵𝑟each, divide𝑚into 𝑇𝑟blocks𝑚1, . . . , 𝑚𝑇𝑟ofsize𝐵𝑟each."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "5:for1≤𝑗≤𝑇𝑐do 6: LoadK 𝑗, V𝑗fromHBMtoon-chipSRAM. 7: for1≤𝑖≤𝑇𝑟do 8: LoadQ𝑖, O𝑖, ℓ𝑖, 𝑚𝑖fromHBMtoon-chipSRAM. 9: Onchip,computeS𝑖𝑗= Q𝑖K𝑇"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "10: Onchip,compute˜𝑚𝑖𝑗=rowmax(S𝑖𝑗)∈R𝐵𝑟,˜P𝑖𝑗=exp(S𝑖𝑗−˜𝑚𝑖𝑗)∈R𝐵𝑟×𝐵𝑐(pointwise),˜ℓ𝑖𝑗= rowsum(˜P𝑖𝑗)∈R𝐵𝑟."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "WeshowFlashAttention’scorrectness,runtime,andmemoryrequirement(proofinAppendixC)."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "Theorem1.Algorithm1returnsO = softmax(QK⊤)Vwith𝑂(𝑁2𝑑)FLOPsandrequires𝑂(𝑁)additional memorybeyondinputsandoutput."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "3.2 Analysis:IOComplexityofFlashAttention"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "We analyze the IO complexity ofFlashAttention,showing signiﬁcant reduction in HBM accesses compared"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "tostandardattention.Wealsoprovidealowerbound,provingthatnoexactattentionalgorithmcan"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 5,
+   "text": "2Thisstyleofaggregationiscalledalgebraicaggregation[33]."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "Figure2: Left:Forward+backwardruntimeofstandardattentionandFlashAttentionforGPT-2medium (seq.length1024,headdim.64,16heads,batchsize64)onA100GPU.HBMaccessistheprimaryfactoraﬀecting"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "runtime.Middle:ForwardruntimeofFlashAttention(seq.length1024,headdim.64,16heads,batchsize64)on A100GPU.FewerHBMaccessesresultinfasterruntime,uptoapoint.Right:Theruntime(forseq.length4K)of block-sparseFlashAttentionisfasterthanFlashAttentionbyafactorproportionaltothesparsity."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "asymptoticallyimproveonHBMaccessesoverallSRAMsizes.ProofsareinAppendixC."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "Theorem 2.Let𝑁be the sequence length,𝑑be the head dimension, and𝑀be size of SRAM with𝑑≤𝑀≤𝑁𝑑. Standardattention(Algorithm0)requiresΘ(𝑁𝑑+ 𝑁2)HBMaccesses,whileFlashAttention(Algorithm1) requiresΘ(𝑁2𝑑2𝑀−1)HBMaccesses."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "Fortypicalvaluesof𝑑(64-128)and𝑀(around100KB),𝑑2ismanytimessmallerthan𝑀,andthus FlashAttentionrequiresmanytimesfewerHBMaccessesthanstandardimplementation.Thisleadsto bothfasterexecutionandlowermemoryfootprint,whichwevalidateinSection4.3."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "The main idea of the proof is that given the SRAM size of𝑀, we can load blocks of K, Vof size Θ(𝑀)each (Algorithm 1 line 6).For each block of K and V, we iterate over all blocks of Q (Algorithm 1 line 8) to compute"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "theintermediatevalues,resultinginΘ(𝑁𝑑𝑀−1)passesoverQ.EachpassloadsΘ(𝑁𝑑)elements,which amountstoΘ(𝑁2𝑑2𝑀−1)HBMaccesses.Wesimilarlyprovethatthebackwardpassofstandardattention requiresΘ(𝑁𝑑+ 𝑁2)HBMaccesseswhilethebackwardpassofFlashAttentionrequiresΘ(𝑁2𝑑2𝑀−1) HBMaccesses(AppendixB)."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "Weprovealower-bound:onecannotasymptoticallyimproveonthenumberofHBMaccessesforall valuesof𝑀(theSRAMsize)whencomputingexactattention."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "Proposition3.Let𝑁bethesequencelength,𝑑betheheaddimension,and𝑀besizeofSRAMwith 𝑑≤𝑀≤𝑁𝑑.Theredoesnotexistanalgorithmtocomputeexactattentionwith𝑜(𝑁2𝑑2𝑀−1)HBMaccesses forall𝑀intherange[𝑑, 𝑁𝑑]."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "Theproofreliesonthefactthatfor𝑀=Θ(𝑁𝑑)anyalgorithmmustperformΩ(𝑁2𝑑2𝑀−1)=Ω(𝑁𝑑) HBMaccesses.Thistypeoflowerboundoverasubrangeof𝑀iscommoninthestreamingalgorithms literature[88].Weleaveprovingparameterizedcomplexity[27]lowerboundsintermsof𝑀asexcitingfuture work."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "WevalidatethatthenumberofHBMaccessesisthemaindeterminingfactorofattentionrun-time. InFig.2(left),weseethateventhoughFlashAttentionhashigherFLOPcountcomparedtostandard attention(duetorecomputationinthebackwardpass),ithasmuchfewerHBMaccesses,resultinginmuch fasterruntime.InFig.2(middle),wevarytheblocksize𝐵𝑐ofFlashAttention,whichresultsindiﬀerent amountsofHBMaccesses,andmeasuretheruntimeoftheforwardpass.Asblocksizeincreases,thenumber ofHBMaccessesdecreases(aswemakefewerpassesovertheinput),andruntimedecreases.Forlargeenough blocksize(beyond256),theruntimeisthenbottleneckedbyotherfactors(e.g.,arithmeticoperations). Moreover,largerblocksizewillnotﬁtintothesmallSRAMsize."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "3.3 Extension:Block-SparseFlashAttention"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "WeextendFlashAttentiontoapproximateattention:weproposeblock-sparseFlashAttention,whose"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "IOcomplexityissmallerthanFlashAttentionbyafactorproportionaltothesparsity."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "GiveninputsQ, K, V∈R𝑁×𝑑andamaskmatrix˜M ∈{0, 1}𝑁×𝑁,wewanttocompute:"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 6,
+   "text": "where(S ⊙𝟙˜M)𝑘𝑙= S𝑘𝑙if˜M𝑘𝑙= 1and−∞ifM𝑘𝑙= 0.Werequire˜Mtohaveblockform:forsomeblocksizes"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "GivenapredeﬁnedblocksparsitymaskM∈{0, 1}𝑁/𝐵𝑟×𝑁/𝐵𝑐wecaneasilyadaptAlgorithm1toonly computethenonzeroblocksoftheattentionmatrix.ThealgorithmisidenticaltoAlgorithm1,exceptwe skipzeroblocks.WereproducethealgorithmdescriptioninAlgorithm5inAppendixB."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "WealsoanalyzetheIOcomplexityofblock-sparseFlashAttention."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "Proposition4.Let𝑁bethesequencelength,𝑑betheheaddimension,and𝑀besizeofSRAMwith 𝑑≤𝑀≤𝑁𝑑.Block-sparseFlashAttention(Algorithm5)requiresΘ(𝑁𝑑+ 𝑁2𝑑2𝑀−1𝑠)HBMaccesses where𝑠isthefractionofnonzeroblocksintheblock-sparsitymask."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "Weseethatapplyingblock-sparsityyieldsadirectimprovementbythesparsitytothelargerterminthe IOcomplexity.Forlargesequencelengths𝑁,𝑠isoftensetto𝑁−1/2[11]or𝑁−1log 𝑁[3,17,92],resulting inΘ(𝑁"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "𝑁)orΘ(𝑁log 𝑁)IOcomplexity.Fordownstreamexperiments,weusetheﬁxedbutterﬂysparsity pattern[17],whichhasbeenshowntobeabletoapproximatearbitrarysparsity[16]."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "InFig.2(right),wevalidatethatasthesparsityincreases,theruntimeofblock-sparseFlashAttention improvesproportionally.OntheLRAbenchmark,block-sparseFlashAttentionachieves2.8×speedup, whileperformingonparwithstandardattention(Section4)."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "WeevaluatetheimpactofusingFlashAttentiontotrainTransformermodels.Wevalidatetwoclaims"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "abouttrainingtimeandmodelaccuracy,andreportattentionruntimeandmemorybenchmarks. •TrainingSpeed.FlashAttention outperforms the MLPerf 1.1 [58] speed record for BERT by 15%,and speedsupGPT-2upto3×overHuggingFace[87]and1.8×overMegatron[77]overstandardTransformers. FlashAttentionspeedsupthelong-rangearena(LRA)benchmark2.4×."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "•Quality.FlashAttentionscalesTransformerstolongersequences,yieldinghigherquality.FlashAttentiontrainsGPT-2withcontextlength4KfasterthanMegatrontrainsGPT-2withcontextlength 1K,whileachieving0.7betterperplexity.Modelinglongersequencesyields6.4pointsofliftontwolongdocumentclassiﬁcationtasks.Finally,FlashAttentionyieldstheﬁrstTransformerthatcanachieve better-than-randomperformanceonthechallengingPath-Xtask(sequencelength16K),andblock-sparse FlashAttentionyieldstheﬁrstsequencemodelthatweknowofthatcanachievebetter-than-random performanceonPath-256(sequencelength64K)."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "•BenchmarkingAttention.WemeasuretheruntimeandmemoryperformanceofFlashAttention andblock-sparseFlashAttentionbasedonsequencelength.Weconﬁrmthatthememoryfootprint ofFlashAttentionscaleslinearlywithseq.lengthandisupto3×fasterthanstandardattentionfor commonseq.lengths(upto2K).Weconﬁrmthatruntimeofblock-sparseFlashAttentionscaleslinearly inseq.lengthandisfasterthanallexistingapproximateattentionbaselines. AdditionalexperimentdetailsareinAppendixE."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "BERT. FlashAttentionyieldsthefastestsingle-nodeBERTtrainingspeedthatweknowof.Wetraina BERT-large[22]modelwithFlashAttentiononWikipedia.Table1comparesourtrainingtimetothe implementationfromNvidiathatsetthetrainingspeedrecordforMLPerf1.1[58].Ourimplementationis 15%faster. Table1:TrainingtimeofBERT-large,startingfromthesameinitializationprovidedbytheMLPerfbenchmark,to reachthetargetaccuracyof72.0%onmaskedlanguagemodeling.Averagedover10runson8×A100GPUs."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "BERTImplementation Trainingtime(minutes) NvidiaMLPerf1.1[58] 20.0±1.5 FlashAttention(ours) 17.4±1.4"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 7,
+   "text": "GPT-2. FlashAttention yields faster training times for GPT-2 [67] on the large OpenWebtext dataset [32] thanthewidelyusedHuggingFace[87]andMegatron-LM[77]implementations.Table2showsupto3×endto-endspeedupcomparedtoHuggingfaceand1.7×speedupcomparedtoMegatron-LM.FlashAttention"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 8,
+   "text": "achievesthesameperplexityastheothertwoimplementations,aswedonotchangethemodeldeﬁnition. Appendix E includes plots of the validation perplexity throughout training, conﬁrming that FlashAttention isasnumericallystableasthebaselinesandproducesthesametraining/validationcurves. Table2:GPT-2smallandmediumusingFlashAttentionachieveupto3×speedupcomparedtoHuggingface implementationandupto1.7×comparedtoMegatron-LM.Trainingtimereportedon8×A100sGPUs."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 8,
+   "text": "Long-rangeArena. WecomparevanillaTransformer(witheitherstandardimplementationorFlashAttention)onthelong-rangearena(LRA[80])benchmark.Wemeasureaccuracy,throughput,andtraining timeofallmodels.Eachtaskhasadiﬀerentsequencelengthvaryingbetween1024and4096.Wefollowthe implementation and experimental setting in Tay et al. [80]and Xiong et al. [90].3Table 3 shows that FlashAttentionachievesup2.4×speed-upcomparedtostandardattention.Block-sparseFlashAttentionis fasterthanalloftheapproximateattentionmethodsthatwehavetested. Table3:Theperformanceofstandardattention,FlashAttention,block-sparseFlashAttention,andapproximate attentionbaselinesontheLong-Range-Arenabenchmarks."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 8,
+   "text": "LanguageModelingwithLongContext. Theruntimeandmemory-eﬃciencyofFlashAttention allowustoincreasethecontextlengthofGPT-2by4×whilestillrunningfasterthantheoptimized implementationfromMegatron-LM.Table4showsthatthatGPT-2withFlashAttentionandcontext length4Kisstill30%fasterthanGPT-2fromMegatronwithcontextlength1K,whileachieving0.7better perplexity. Table4:GPT-2smallwithFlashAttention,with4×largercontextlengthcomparedtoMegatron-LM,isstill30% fasterwhileachieving0.7betterperplexity.Trainingtimeon8×A100GPUsisreported."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 8,
+   "text": "Modelimplementations Contextlength OpenWebText(ppl) Trainingtime(speedup) GPT-2small-Megatron-LM 1k 18.2 4.7days(1.0×) GPT-2small-FlashAttention 1k 18.2 2.7days(1.7×) GPT-2small-FlashAttention 2k 17.6 3.0days(1.6×) GPT-2small-FlashAttention 4k 17.5 3.6days(1.3×)"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 8,
+   "text": "LongDocumentClassiﬁcation. TrainingTransformerswithlongersequenceswithFlashAttention improvesperformanceontheMIMIC-III[47]andECtHR[6,7]datasets.MIMIC-IIIcontainsintensivecare unitpatientdischargesummaries,eachannotatedwithmultiplelabels.ECtHRcontainslegalcasesfromthe"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 8,
+   "text": "3LRAaccuracyresultsareknowntobehighlydependentonthetuningprocedure[90].Ourreproducedbaselinesperform betterthanasreportedintheoriginalcomparison[80]."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "FlashAttention Block-Sparse FlashAttention"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "Figure3:Left:runtimeofforwardpass+backwardpass.Right:attentionmemoryusage."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "EuropeanCourtofHumanRights,eachofwhichismappedtoarticlesoftheConventionofHumanRights thatwereallegedlyviolaged.Bothofthesedatasetscontainverylongtextdocuments;theaveragenumberof tokensinMIMICis2,395tokens,andthelongestdocumentcontains14,562tokens,whiletheaverageand longestnumbersinECtHRare2,197and49,392,respectively.Weevaluateliftfromincreasingthesequence lengthofapretrainedRoBERTamodel[56](werepeatthepositionalembeddings,asinBeltagyetal.[3])."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "Table5showsthatsequencelength16Koutperformslength512by4.3pointsonMIMIC,andthatlength 8Koutperformslength512by8.5pointsonECtHR.Thediscrepanciesmaybeduetosubtledistribution shifts:MIMIC-IIIcontainsspecializedmedicaltextandthusmaybemoresusceptibletoadistributionshift inthedocumentlength,whereasECtHRcontainsgenerallanguage."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "Table6: WereporttheﬁrstTransformer modelthatcanachievenon-randomperformanceonPath-XandPath-256."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "Table5:LongDocumentperformance(micro𝐹1)atdiﬀerentsequencelengthsusing FlashAttention."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "Path-XandPath-256. ThePath-XandPath-256benchmarksarechallengingtasksfromthelong-range arenabenchmarkdesignedtotestlongcontext.Thetaskistoclassifywhethertwopointsinablackand white128×128(or256×256)imagehaveapathconnectingthem,andtheimagesarefedtothetransformer onepixelatatime.Inpriorwork,alltransformermodelshaveeitherrunoutofmemory,oronlyachieved randomperformance[80].Therehasbeenasearchforalternativearchitecturesthatcanmodelsuchlong context[37].WepresentheretheﬁrstresultofTransformermodelsbeingabletosolvePath-XandPath-256 (Table6).WepretrainatransformeronPath-64,andthentransfertoPath-Xbyspatiallyinterpolating"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "thepositionalembeddings.FlashAttentionachieves61.4accuracyonPath-X.Additionally,block-sparse FlashAttentionenablestheTransformerstoscaletosequencelength64K,achieving63.1accuracy4on Path-256."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "WevarysequencelengthandmeasureruntimeandmemoryusageofFlashAttentionandblock-sparse"
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "FlashAttentionagainstvariousattentionbaselinesononeA100GPUwith40GBHBM,withdropoutand apaddingmask.Wecompareagainstreferenceimplementationsforexactattention,approximateattention, andsparseattention.Wereportasubsetofbaselinesinthemainbody;AppendixEcontainsmorebaselines andfulldetails."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 9,
+   "text": "4Path-256requireslongersequencesbuthasrelativelyshorterpathsthanPath-X,soitiseasiertoobtainahigheraccuracy."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 10,
+   "text": "Runtime. Figure3(left)reportstheruntimeinmillisecondsoftheforward+backwardpassofFlashAttentionandblock-sparseFlashAttentioncomparedtothebaselinesinexact,approximate,andsparse attention(exactnumbersinAppendixE).Runtimegrowsquadraticallywithsequencelength,butFlashAttentionrunssigniﬁcantlyfasterthanexactattentionbaselines,upto3×fasterthanthePyTorch implementation.Theruntimesofmanyapproximate/sparseattentionmechanismsgrowlinearlywithsequencelength,butFlashAttentionstillrunsfasterthanapproximateandsparseattentionforshort sequencesduetofewermemoryaccesses.Theapproximateattentionruntimesbegintocrossoverwith FlashAttentionatsequencesbetween512and1024.Ontheotherhand,block-sparseFlashAttention isfasterthanallimplementationsofexact,sparse,andapproximateattentionthatweknowof,acrossall sequencelengths."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 10,
+   "text": "MemoryFootprint. Figure3(right)showsthememoryfootprintofFlashAttentionandblock-sparse FlashAttention compared to various exact, approximate, and sparse attention baselines.FlashAttention andblock-sparseFlashAttentionhavethesamememoryfootprint,whichgrowslinearlywithsequence length.FlashAttentionisupto20×morememoryeﬃcientthanexactattentionbaselines,andismore memory-eﬃcientthantheapproximateattentionbaselines.AllotheralgorithmsexceptforLinformerrun outofmemoryonanA100GPUbefore64K,andFlashAttentionisstill2×moreeﬃcientthanLinformer."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 10,
+   "text": "Wediscusslimitationsofourapproachandfuturedirections.RelatedworkisgiveninAppendixA."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 10,
+   "text": "CompilingtoCUDA. Our current approach to building IO-aware implementations of attention requires writinganewCUDAkernelforeachnewattentionimplementation.Thisrequireswritingtheattention algorithminaconsiderablylower-levellanguagethanPyTorch,andrequiressigniﬁcantengineeringeﬀort. ImplementationsmayalsonotbetransferrableacrossGPUarchitectures.Theselimitationssuggestthe needforamethodthatsupportswritingattentionalgorithmsinahigh-levellanguage(e.g.,PyTorch),and compilingtoIO-awareimplementationsinCUDA—similartoeﬀortssuchasHalideinimageprocessing[70]."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 10,
+   "text": "IO-AwareDeepLearning.WebelievethattheIO-awareapproachcanextendbeyondattention. Attentionisthemostmemory-intensivecomputationinTransformers,buteverylayerinadeepnetwork touchesGPUHBM.WehopeourworkinspiresIO-awareimplementationsofadditionalmodules.Wediscuss thesepotentialextensionsinAppendixD."
+  },
+  {
+   "section": "Background",
+   "heading": "Background",
+   "page": 10,
+   "text": "Multi-GPUIO-AwareMethods.OurIO-awareimplementationofattentionisoptimalwithinconstantsforcomputingattentiononasingleGPU.However,theattentioncomputationmaybeparallelizable acrossmultipleGPUs[72].UsingmultipleGPUsaddsanadditionallayertoIOanalysis—accountingfor datatransferbetweenGPUs.Wehopeourworkinspiresfutureworkinthisdirection."
+  }
+ ]
+}

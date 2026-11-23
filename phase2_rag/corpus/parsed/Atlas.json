@@ -1,0 +1,891 @@
+{
+ "paper_id": "Atlas",
+ "arxiv_id": "2208.03299",
+ "title": "Atlas: Few-shot Learning with Retrieval Augmented Language Models",
+ "year": 2022,
+ "pages": 33,
+ "paragraphs": [
+  {
+   "section": "Abstract",
+   "heading": "Abstract",
+   "page": 1,
+   "text": "Large language models have shown impressive few-shot results on a wide range of tasks. However, when knowledge is key for such results, as is the case for tasks such as question answering and fact checking, massive parameter counts to store knowledge seem to be needed. Retrieval augmented models are known to excel at knowledge intensive tasks without the need for as many parameters, but it is unclear whether they work in few-shot settings. In this work we present Atlas, a carefully designed and pre-trained retrieval augmented language model able to learn knowledge intensive tasks with very few training examples. We perform evaluations on a wide range of tasks, including MMLU, KILT and NaturalQuestions, and study the impact of the content of the document index, showing that it can easily be updated. Notably, Atlas reaches over 42% accuracy on Natural Questions using only 64 examples, outperforming a 540B parameters model by 3% despite having 50x fewer parameters."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Large language models (LLMs) are impressive few-shot learners (Brown et al., 2020; Rae et al., 2021; Hoﬀmann etal.,2022;Chowdheryetal.,2022).Theyareabletolearnnewtaskswithveryfewexamplesoreven frominstructionsalone.Forthisgeneralisationabilitytoemerge,thekeyingredientsarescalingboththe parametercountofthemodel,andthesizeofthetrainingdata.Largelanguagemodelsowethisimprovement tobothalargercomputationalbudget,enablingmorecomplexreasoning,andtheabilitytomemorizemore informationrelatedtodownstreamtasksfromthelargertrainingdata.Whileitisintuitivetoassumethat increasedreasoningabilitiesleadtobettergeneralisation,andhencefew-shotlearning,thesameisnottrue forin-parametermemorisation.Speciﬁcally,itisuncleartowhatextenteﬀectivefew-shotlearningrequires vastknowledgeintheparametersofthemodel."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Inthispaper,weinvestigatewhetherfew-shotlearningrequiresmodelstostorealargeamountofinformation intheirparameters,andifmemorisationcanbedecoupledfromgeneralisation.Todoso,weleveragethefact thatmemorycanbeoutsourcedandreplacedbyanexternalnon-parametricknowledgesourcebyemploying aretrieval-augmentedarchitecture.Thesemodelsemployanon-parametricmemory,e.g.aneuralretriever overalarge,external,potentiallynon-staticknowledgesourcetoenhanceaparametriclanguagemodel.In additiontotheirmemorisationabilities,sucharchitecturesareattractiveduetoanumberofotherestablished advantagesintermsofadaptability,interpretabilityandeﬃciency(Guuetal.,2020;Lewisetal.,2020; Yogatamaetal.,2021;Borgeaudetal.,2021,interalia).However,retrieval-augmentedmodelshaveyetto"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Bermuda Triangle is in the <MASK> of the Atlantic Ocean."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Fact checking: Bermuda Triangle is in the western"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Question answering: Where is the Bermuda Triangle?"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Western part of the North Atlantic Ocean"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Figure1:WeintroduceAtlas,aretrieval-augmentedlanguagemodelthatexhibitsstrongfew-shotperformanceonknowledgetasks,andusesretrievalduringbothpre-trainingandﬁne-tuning."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "demonstratecompellingfew-shotlearningcapabilities.Inthisworkweaddressthisgap,andpresentAtlas, aretrieval-augmentedlanguagemodelcapableofstrongfew-shotlearning,despitehavinglowerparameter countsthanotherpowerfulrecentfew-shotlearners."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Atlasretrievesrelevantdocumentsbasedonthecurrentcontextbyusingageneral-purposedenseretriever usingadual-encoderarchitecture,basedontheContriever(Izacardetal.,2022).Theretrieveddocuments areprocessed,alongwiththecurrentcontext,byasequence-to-sequencemodelusingtheFusion-in-Decoder architecture(Izacard&Grave,2020)thatgeneratesthecorrespondingoutput.Westudytheimpactof diﬀerenttechniquestotrainAtlasonitsfew-shotperformanceonarangeofdownstreamtasks,including questionansweringandfactchecking.Weﬁndthatjointlypre-trainingthecomponentsiscrucialforfew-shot performance,andwecarefullyevaluateanumberofexistingandnovelpre-trainingtasksandschemesfor thispurpose.Atlasachievesstrongdownstreamperformanceinbothfew-shotandresource-richsettings. Forexample,withonly11Bparameters,Atlasachievesanaccuracyof42.4%onNaturalQuestionsusing 64trainingexamples(45.1%withaWikipedia-onlyindex),outperformingPaLM(Chowdheryetal.,2022), a540Bparametermodelbyalmost3points,and64.0%inafull-datasetsettingwithaWikipediaindex, establishinganewstateoftheartby8points."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Insummarywemakethefollowingcontributions:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "•Athoroughstudyonhowtodesignandtrainretrieval-augmentedlanguagemodels,withafocuson downstreamfew-shotlearningandsampleeﬃciency."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "•Theﬁndingsofthisstudyleadtoaretrieval-augmentedlanguagemodel,calledAtlas,thatexhibits few-shotabilitiesthatemergeatlowerscalethanstandardLLM."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "•Weprovideanexplorationofﬁne-tuningstrategiestoeﬃcientlyadaptboththeretrieverandthe languagemodeltothetaskathand."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "•Thoroughdownstreamexperimentsinfew-shotsettings,demonstratingstate-of-the-artresultson few-shotNaturalQuestions(+2.8%),TriviaQA(+3.3%),FEVER(+5.1%),andresultsonparor strongerthanmodelswith15×moreparametersonMMLU."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "•Experimentsinvestigatingfull-datasetﬁnetuning,settingnewstate-of-the-artresultsinNaturalQuestions(+8.1%),TriviaQA(+9.3%)and5KILTTasks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "•ExperimentsdemonstratingtheupdatabilityandinterpretabilitycharacteristicsofAtlas."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "•Experimentsdemonstratingthatacompressedindexusingproductquantisationachievescomparable performanceasanuncompressedindexwhileresultingina5xmemoryreduction."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Ourcode,pretrainedAtlascheckpoints,andvarioussupportingdataareavailableat https://github.com/ facebookresearch/atlas"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "FactChecking BermudaTriangleisinthewesternpartoftheHimalayas."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "Question Answering whoisplayingthehalftimeshowatsuperbowl2016 Coldplay"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "EntityLinking NTFS-3G is an open source <E>cross-platform</E> implementationoftheMicrosoftWindowsNTFSﬁle systemwithread-writesupport."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "Figure2:ExamplesofqueryandoutputpairsfordiﬀerenttasksfromKILT."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "Ourapproachfollowsthetext-to-textframework(Raﬀeletal.,2019).Thismeansthatallthetasksare framedasfollows:thesystemgetsatextqueryasinput,andgeneratesatextoutput.Forexample,inthecase ofquestionanswering,thequerycorrespondstothequestionandthemodelneedstogeneratetheanswer. Inthecaseofclassiﬁcationtasks,thequerycorrespondstothetextualinput,andthemodelgeneratesthe lexicalizedclasslabel,i.e.thewordcorrespondingtothelabel.Wegivemoreexamplesofdownstreamtasks, fromtheKILTbenchmarkinFigure2.Asmanynaturallanguageprocessingtasksrequireknowledge,our goalistoenhancestandardtext-to-textmodelswithretrieval,which,aswehypothesiseintheintroduction, maybecrucialtoendowmodelswithfew-shotcapabilities."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "Ourmodelisbasedontwosub-models:theretrieverandthelanguagemodel.Whenperformingatask, fromquestionansweringtogeneratingWikipediaarticles,ourmodelstartsbyretrievingthetop-krelevant documentsfromalargecorpusoftextwiththeretriever.Then,thesedocumentsarefedtothelanguage model,alongwiththequery,whichinturnsgeneratestheoutput.Boththeretrieverandthelanguagemodel arebasedonpre-trainedtransformernetworks,whichwedescribeinmoredetailbelow."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "Retriever. OurretrievermoduleisbasedontheContriever(Izacardetal.,2022),aninformationretrieval techniquebasedoncontinuousdenseembeddings.TheContrieverusesadual-encoderarchitecture,wherethe queryanddocumentsareembeddedindependentlybyatransformerencoder(Huangetal.,2013;Karpukhin etal.,2020).Averagepoolingisappliedovertheoutputsofthelastlayertoobtainonevectorrepresentation perqueryordocument.Asimilarityscorebetweenthequeryandeachdocumentisthenobtainedby computingthedotproductbetweentheircorrespondingembeddings.TheContrievermodelispre-trained usingtheMoCocontrastiveloss(Heetal.,2020),andusesunsuperviseddataonly.Asshowninthefollowing section,anadvantageofdenseretrieversisthatbothqueryanddocumentencoderscanbetrainedwithout documentannotation,usingstandardtechniquessuchasgradientdescentanddistillation."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 3,
+   "text": "Languagemodel. Forthelanguagemodel,werelyontheT5sequence-to-sequencearchitecture(Raﬀel etal.,2019).WerelyontheFusion-in-Decodermodiﬁcationofsequence-to-sequencemodels,andprocess eachdocumentindependentlyintheencoder(Izacard&Grave,2020).Wethenconcatenatetheoutputsof theencodercorrespondingtothediﬀerentdocuments,andperformcross-attentionoverthissinglesequence inthedecoder.FollowingIzacard&Grave(2020),weconcatenatethequerytoeachdocumentintheencoder. Anotherwaytoprocesstheretrieveddocumentsinthelanguagemodelwouldbetoconcatenatethequery andallthedocuments,andtousethislongsequenceasinputofthemodel.Unfortunately,thisapproach doesnotscalewiththenumberofdocuments,sincetheself-attentionintheencoderresultsinaquadratic complexitywithrespecttothenumberofdocuments."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 4,
+   "text": "Inthissection,wediscussfourdiﬀerentlossfunctionstotraintheretrieverjointlywiththelanguagemodel. We consider loss functions that leverage the language model to provide supervisorysignalto train the retriever."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 4,
+   "text": "Inotherwords,ifthelanguagemodelﬁndsadocumentusefulwhengeneratingtheoutput,theretriever objectiveshouldencouragetheretrievertoranksaiddocumenthigher.Thisallowsustotrainmodels usingonlyqueryandoutputpairsfromthetaskofinterest,withoutrelyingondocumentannotations.For example,inthecaseoffactchecking,amodelonlyrequirespairsofclaimsandcorrespondingverdictsbutno documentscontainingtheevidencetobackuptheverdict.Inpractice,wecanapplythisapproachonany task,includingself-supervisedpre-training.Asshownintheexperimentalsection,pre-trainingiscriticalfor obtainingmodelsthatexhibitfew-shotlearningabilities."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 4,
+   "text": "AttentionDistillation(ADist). Theﬁrstlossthatweconsiderisbasedontheattentionscoresofthe languagemodel,andisheavilyinspiredbyIzacard&Grave(2021).Themainideaisthatthecross-attention scoresbetweentheinputdocumentsandtheoutput,canbeusedasaproxyoftheimportanceofeachinput documentwhengeneratingtheoutput.Inparticular,Izacard&Grave(2021)showedthatthesescorescan beaggregatedacrossattentionheads,layersandtokensforagivendocumenttoobtainasinglescoreforeach document.Then,thesescorescanbedistilledintotheretrieverbyminimizingtheKL-divergencewiththe probabilitydistributionpretroverthetop-Kdocuments{dk}1,...,Kobtainedfromtheretriever:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 4,
+   "text": "wheresisthedot-productbetweenthequeryanddocumentsvectorsand θisatemperaturehyper-parameter."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 4,
+   "text": "Intheoriginalpaper,itwasproposedtousethepre-softmaxscoresfromthedecodercross-attentions,and averageacrossheads,layersandtokens.Here,weproposeanalternativewhichgivesslightlystrongerresults, whichreliesonthefollowingobservation.Intheattentionmechanism,asdeﬁnedby"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 4,
+   "text": "thecontributiontotheoutputyofaparticulartokenncannotbeevaluatedfromtheattentionscoreαn alone,butshouldalsotakethenormofthevalue vnintoaccount.Hence,weusethequantity αn∥vn∥2asthe measureofrelevancefortoken n.FollowingIzacard&Grave(2021),weaveragethesescoresoverallattention heads,layers,andtokenstoobtainascoreforeachdocument.WeapplytheSoftmaxoperatoroverthe resultingscores,toobtainadistributionpattn(dk)overthetop-Kretrieveddocuments.Wethenminimize theKL-divergencebetweenpattn(dk),andthedistributionpretrfromtheretrieverdeﬁnedinEquation1:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 4,
+   "text": "Here,thislossisonlyusedtooptimizetheparametersoftheretriever,andnotthelanguagemodel.When usingrecentdeeplearningframeworks,thisisachievedbyapplyingaStopGradientoperatoronpattn."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 4,
+   "text": "End-to-endtrainingofMulti-DocumentReaderandRetriever(EMDR2). Next,weconsiderthe methodintroducedbySachanetal.(2021),whichisinspiredbytheexpectation-maximizationalgorithm, treatingretrieveddocumentsaslatentvariables.Givenaqueryq,thecorrespondingoutputaandtheset DKoftop-Kretrieveddocumentswiththecurrentretriever,theEMDR2losstotraintheretrieveris"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 4,
+   "text": "wherepretrisagaintheprobabilityoverthetop-Kdocumentsobtainedwiththeretriever,asdeﬁnedby Equation1.Again,onlytheparametersoftheretrieverareupdatedbyapplyingaStopGradientoperator"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 5,
+   "text": "aroundplm.Oneshouldnotethattheprobabilitydistributionoverdocumentsthatmaximizesthisloss functionisanindicatorofthedocumentcorrespondingtothehighestprobabilityoftheoutputaccordingto thelanguagemodel.Finally,inpractice,theEMDR2lossfunctionisappliedatthetokenlevel,andnotat thesequencelevel."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 5,
+   "text": "PerplexityDistillation(PDist). Third,wediscussasimplerlossfunctionwhichislooselyinspiredby theobjectivesfromtheattentiondistillationandEMDR2methods(Izacard&Grave,2021;Sachanetal., 2021).Moreprecisely,wewanttotraintheretrievertopredicthowmucheachdocumentwouldimprove thelanguagemodelperplexityoftheoutput,giventhequery.Tothisend,weminimizetheKL-divergence betweenthedocumentsdistributionoftheretriever(Eqn.1),andthedocumentsposteriordistribution accordingtothelanguagemodel,usingauniformprior:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 5,
+   "text": "Leave-one-outPerplexityDistillation(LOOP). Finally,weproposeanobjectivebasedonhowmuch worsethepredictionofthelanguagemodelgets,whenremovingoneofthetop-kretrieveddocuments.To"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 5,
+   "text": "doso,wecomputethelogprobabilityoftheoutputforeachsubsetofk-1documents,andusethenegative valueasrelevancescoreforeachdocument.Followingthepreviouslossfunction,weusethesoftmaxoperator toobtainaprobabilitydistributionoverdocuments:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 5,
+   "text": "Asbefore,wethenminimizetheKL-divergencebetweenthisdistribution,andtheoneobtainedwithretriever. ThislossismoreexpensivetocomputethanPDistandEMDR,but,likeADist,employsthelanguagemodel morecloselytothewayitistrainedi.e.theLMistrainedtobeconditionedonasetofKdocuments.For LOOP, the language model is conditioned on (K −1) documents,rather than a single document as in EMDR2"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 5,
+   "text": "Foralllosses,wecanalsouseatemperaturehyper-parameterwhencomputingthetargetorretriever distributionstocontrolthedistribution’speakinessof,whichmightbeimportantforsometasksorlosses. Indeed,forPDistandLOOP,theperplexityoftheoutputmaynotvarymuchwhenconditioningondiﬀerent documents,especiallyinthecaseoflongoutputs."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 5,
+   "text": "Inthissection,wedescribepretexttasksthatcanbeusedtojointlypre-traintheretrieverandthelanguage modelusingonlyunsuperviseddata."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 5,
+   "text": "Preﬁxlanguagemodeling. First, we consider a standard language modeling task as potential pre-training objective.To cast language modeling in the text-to-text framework, we consider a chunk of Nwords, and split thischunkintwosub-sequencesofequallengthN/2.Then,theﬁrstsub-sequenceisusedasthequery,and thesecondcorrespondstotheoutput.Wethusretrieverelevantdocumentsbyusingtheﬁrstsub-sequenceof N/2tokens,togeneratetheoutput."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 5,
+   "text": "Maskedlanguagemodeling. Second,weconsidermaskedlanguagemodeling,asformulatedbyRaﬀel etal.(2019).Again,startingfromachunkofNwords,wesamplekspansofaveragelength3tokens,leading toamaskingratioof15%.Wethenreplaceeachspanbyadiﬀerentspecialtoken.Themodelisthentrained togeneratethemaskedspans,eachspanbeginningwiththespecialsentinelmasktokenthatwasinsertedin theinputsequence.Weretrievedocumentsusingthemaskedquery,butreplacethespecialmasktokenswith amasktokensupportedbytheretrievervocabulary."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 6,
+   "text": "Titletosectiongeneration. Finally,weconsideramoreabstractivegenerationtask,generatingsections fromWikipediaarticles,giventhearticleandsectiontitle.Here,thequerycorrespondstothetitleofthe article,togetherwiththetitleofthesection,andtheoutputcorrespondstothetextofthesection.We excludesections“Seealso”,“References”,“Furtherreading”and“Externallinks”."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 6,
+   "text": "Retrievalisfacilitatedbyusingadocumentindex,whichisapre-computedcollectionofthedocument embeddingsforallthedocumentsintheretrievalcorpus.Whenjointlytrainingtheretrieverandlanguage model,theindexneedstobeupdatedregularly,otherwise,theembeddingsofthedocumentsstoredin theindexbecomestalerelativetotheupdatedretriever. Thismeansthatweneedtorecomputethe embeddingsforthefullcollectionofdocumentsregularlyduringtrainingtokeeptheindexfresh,which canbecomputationallyexpensiveforlargeindices.Thisisparticularlytrueatﬁne-tuningtime,wherethe numberoftrainingexamplescouldbesmallrelativetothenumberofdocumentsintheindex.Training theretrievercouldthusaddanimportantcomputationaloverheadcomparedtostandardlanguagemodel ﬁnetuning.Inthissection,weanalysestrategiesthatmightmakethisprocessmoreeﬃcient,alleviatingthe needtore-computetheembeddingsofallthedocumentstoooften."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 6,
+   "text": "Fullindexupdate. Let us start by analysing the overhead due to updating the index,compared to using a ﬁxedretriever.Tocomparethecomputationtimeofdiﬀerentmodels,wewillmakethefollowingassumption: the time required to perform a forward pass on a document with a model of Pparameters is O(P).While this computation model may seem naive,the main assumption is that document sizes are constant.1Since we split longdocumentsintopassageswithsimilarnumberofwords,andusepaddingwhenprocessingdocuments ofdiﬀerentsizes,thisassumptionisreasonableinpractice.LetKbethenumberofdocumentsthatare retrievedandprocessedbythelanguagemodel,Plmbethenumberofparametersofthelanguagemodeland Bthebatchsize.Eachtrainingstephasacomplexityof4 × B × K × Plm.2"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 6,
+   "text": "Next,let Nbethenumberofdocumentsintheindex,and Pretrbethenumberofparametersoftheretriever. Then,re-computingthefullindexhasacomplexityofN× Pretr.IfwerefreshtheindexeveryRtraining steps,weobtainthefollowingoverhead:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 6,
+   "text": "IfweusetheBERT-basearchitectureforourretrieverandT5-XLforourlanguagemodel,wegetPretr"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 6,
+   "text": "Ifweuseanindexcontaining37Mdocuments(thesizeofourWikipediaindex),trainwithabatchsizeof64 with20retrieveddocumentsandrefreshtheindexevery1000steps,thisresultsinanoverheadof∼30%."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 6,
+   "text": "Re-ranking. AsecondstrategyistoretrievealargernumberofdocumentsLwiththeretriever,andto re-embedandrerankthesedocumentswiththeup-to-dateretriever,andpasstheresultingtop-Ktothe languagemodel.Inthatcase,theoverheadofrerankingthetop-LdocumentsisequaltoB × L × Pretr. Sinceweperformthisoperationateverytimestep,theoverheadisequalto"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 6,
+   "text": "Usingthesameassumptionasbefore,weﬁnallygetthattheoverheadisoftheorderof L 100×K.Ifwere-rank 10xmoredocumentsthanwhatthelanguagemodelprocesses(i.e.,L = 10 × K),wegetanoverheadof10%. However,notethatifmanyupdatesareperformedontheretriever,theindexmightstillneedtobefully"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 6,
+   "text": "1SeeHoﬀmannetal.(2022)formoredetailsaboutthecomputationoftheFLOPScorrespondingtotheforwardandbackward passesoftransformernetworks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 6,
+   "text": "2Thereisafactor4toaccountforthebackwardpassandactivationcheckpointing."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 7,
+   "text": "updated,asthetruetop-kdocumentsmaynotberetrievedinthetop-Lresultsfromthestaleindex.In practice,itispossibletotrackthepositionsofthetop-Kre-rankeddocumentsinthetop-L,andestimate whentheindexneedstobeupdated."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 7,
+   "text": "Query-side ﬁne-tuning. Finally, the last strategy is to decouple the encoding of the queries and documents. Inthiscase,weﬁxtheparameterscorrespondingtothedocumentencoder,andonlytraintheparameters correspondingtothequeryencoder.Thus,theembeddingsofdocumentsareﬁxed,andwedonotneedto refreshtheindex,andthusthereisnocomputationaloverhead.Aswewillseeinpractice,theimpactof ﬁxingthedocumentsencodervariesgreatlyfordiﬀerenttaskswhenalargetrainingdatasetisavailable.For mostofthefew-shotsettingsthatweconsider,query-sideﬁnetuningdoesnothavelargeperformanceimpact, andsometimesevenslightlyimprovesperformance."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 7,
+   "text": "3.1 Retrievalinnaturallanguageprocessing"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 7,
+   "text": "Retrievalforknowledgeintensivetasks. Previous work has shown that retrieval improves performance across a variety of tasks such as question answering (Voorhees et al., 1999; Chen et al., 2017; Kwiatkowski et al., 2019),factchecking(Thorneetal.,2018),dialogue(Dinanetal.,2019)orcitationrecommendation(Petroni et al., 2022).Historically,this information retrieval step was implemented using term-matching methods,such asTF-IDForBM25(Jones,1972;Robertsonetal.,1995).Foropen-domainquestionanswering(Voorhees etal.,1999),documentsareoftenretrievedfromWikipedia(Chenetal.,2017).Recently,denseretrievers basedonneuralnetworkshavebecomepopular.Theseusuallyfollowadual-encoderarchitecture(Yihetal., 2011;Huangetal.,2013;Shenetal.,2014),wherequeriesandpassagesareencodedindependentlyasvectors, andrelevanceiscomputedusingtheinnerproductorEuclideandistance.Popularsupervisedretrievers includeDPR(Karpukhinetal.,2020),whichistrainedtodiscriminatetherelevantpassageamongnegative passages,andextensionssuchasANCE(Xiongetal.,2020)whichimprovedthehardnegativesmining process.WereferthereadertoYatesetal.(2021)forasurveyofdenseretrievaltechniques."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 7,
+   "text": "After retrieval, the relevant documents are processed to produce the ﬁnal output.In open-domain QA, models canextractaspanoftextfromretrieveddocumentsastheanswer(Chenetal.,2017;Clark&Gardner,2018; Wangetal.,2019;Karpukhinetal.,2020),amethodinspiredbyreadingcomprehension(Richardson,2013;"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 7,
+   "text": "Rajpurkaretal.,2016).Recently,generatingtheanswerasfree-formtext,usingaseq2seqmodelconditioned onretrieveddocumentshavebecomeprevalent(Lewisetal.,2020;Izacard&Grave,2020;Minetal.,2020). Thesearchitectureshavealsobeenshowntoreducehallucinationindialogueagents(Shusteretal.,2021)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 7,
+   "text": "Retrievertraining. Theneedforexpensivequery-documentannotationsfortrainingtheretrievercanbe bypassed,by leveraging signals from the language model,or using unsupervised learning.REALM (Guu et al., 2020)andRAG(Lewisetal.,2020)jointlytraintheretrieverandlanguagemodelbymodellingdocumentsas latentvariable,andminimizingtheobjectivewithgradientdescent.REALMpre-trainsend-to-endwithan MLMapproachbutusesanextractiveBERT-stylemodel(Devlinetal.,2019).Guuetal.(2020)alsoexplore aquery-sideﬁnetuningatﬁnetuningtimetoavoidindexrefreshes,whichisalsoexploredinthecontextof phrase-basedretrievalbyLeeetal.(2021b).Izacard&Grave(2020)proposedtousecross-attentionscores assupervisionwithknowledgedistillation.Sachanetal.(2021)performjointtrainingofthereaderandthe retrieverbyleveragingtheperplexityoftheoutputgeneratedbythereader.Sachanetal.(2021)andLee et al. (2021a) both employ salient span masking to pre-train retrievers, leveraging the perplexity and attention scoresfromthelanguagemodel.TheinverseclozetaskwasproposedbyLeeetal.(2019)topre-traindense retrieversinanunsupervisedway.Paranjapeetal.(2021)proposeamethodtotrainretrieval-augmented generatorsusingasecond“informed”retrieverwithaccesstotheoutput,whichthetest-timeretrievercanbe distilledfrom,andHofstätteretal.(2022)recentlyproposedatrainingsetﬁltering/weightingapproachto trainstrongerretrieval-augmentedgenerators.Izacardetal.(2022)exploreddiﬀerentcontrastivelearning methodstotrainretrievers,whileRametal.(2022)usedrecurringspanswithinadocumenttocreate pseudo-positivequery-documentpairs."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 8,
+   "text": "Retrieval-augmentedlanguagemodels. Continuouscachemodels(Graveetal.,2017b)deﬁnesa probabilitydistributionoverrecenttokens,bycomputingthesimilaritybetweenpreviousandcurrent representationsoftokens.Thisdistributionistheninterpolatedwiththedistributionofthelanguagemodel, to improve predictions.Later, the amount of tokens used to compute this distribution was extended to a much larger memory by leveraging approximate nearest neighbors search (Grave et al., 2017a).The related kNN-LM model(Khandelwaletal.,2020)replacedLSTMsbytransformernetworks,andscaledthememorytobillions oftokens,leadingtostrongperformanceimprovements.Morerecently,RETRO(Borgeaudetal.,2021) extendedthesebyscalingtheretrievalmemorytotrillionsoftokens,andchangingthemodelarchitectureto takeretrieveddocumentsasinput."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 8,
+   "text": "Retrieval-AugmentationwithSearchEngines. Recently,diﬀerentworkshaveproposedtotrainlarge language models to interact with a search engine, by generating text queries, and using the retrieved documents asadditionalcontext(Nakanoetal.,2021;Thoppilanetal.,2022;Shusteretal.,2022).Inthecontext offew-shotquestionanswering,Lazaridouetal.(2022)usedthequestiontoperformasearchquery,and retrieveddocumentsareaddedtothepromptofalargelanguagemodelperformingin-contextlearning."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 8,
+   "text": "Few-shotlearning,thetaskoflearningfromveryfewexamples,hasbeenstudiedfordecades(Thrun&Pratt, 1998;Fink,2005;Vinyalsetal.,2016),buthasrecentlyseenanexplosionofinterestinNLPwiththearrival oflargepre-trainedmodels,whichexhibitemergentfew-shotlearningabilities(Weietal.,2022)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 8,
+   "text": "In-contextLearningwithlargeLanguagemodels. Providinglanguagemodelswithnaturallanguage descriptionsoftasks,asproposedbyRadfordetal.(2019)hasledtosigniﬁcantdevelopmentsinfew-shot learning.GPT-3(Brownetal.,2020)demonstratedtheabilityoflargelanguagemodelstoperformfew-shot predictions,wherethemodelisgivenadescriptionofthetaskinnaturallanguagewithfewexamples.Scaling modelsize,dataandcomputeiscrucialtoenablethislearningability,leadingtothefurtherdevelopmentof largemodels(Lieberetal.,2021;Raeetal.,2021;Smithetal.,2022;Chowdheryetal.,2022;Smithetal., 2022).Hoﬀmannetal.(2022)revisitedthescalinglawfromKaplanetal.(2020),suggestingthattrainingon moredatawithasmallermodelmaybemoreeﬀective,resultinginChinchilla,a70Bparametermodelwith improvedparametereﬃciency."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 8,
+   "text": "Few-shotﬁnetuningandprompt-basedlearning. Theabovemodelsperformfew-shotlearningwith in-contextinstructionswithouttrainingtheparametersofthelanguagemodel.Few-shotlearningcanalso beaccomplishedbycombiningtextualtemplates(“prompts”)andvariousformsofmodelﬁnetuning,either fullyupdatingamodel’sparameters,e.g.forclassiﬁcation(Schick&Schütze,2021a;Schick&Schutze,2021; Gaoetal.,2021;Tametal.,2021)orgeneration(Schick&Schütze,2021b).Promptsthemselvescanbe optimized,forexamplebysearch(Jiangetal.,2020;Shinetal.,2020)orbyonlyupdatingpartsofthe model(Loganetal.,2021),orlearning“soft-prompts”(Lesteretal.,2021;Li&Liang,2021).Duetoits simplicity,inthisworkweeitheremploysimplepromptsorsimplyfeedininputswithoutpreprocessing,and performfull-modelﬁnetuning,amethodsimilartoLeScao&Rush(2021)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 8,
+   "text": "Inthissection,wereportempiricalevaluationsofourlanguagemodelsonfew-shotlearning.Westartby introducingourexperimentalsetup,describingourevaluationbenchmarksinsection4.1,andgivingthe trainingdetailsofourmodelsinsection4.2.Then,weperformanablationstudytocomparethediﬀerent technicalchoicesleadingtoourmainmodel.Weﬁnallyevaluatethismodel,calledAtlas,ondiﬀerent naturallanguageunderstandingtasksinfew-shotandfulldatasetsettings."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 8,
+   "text": "Toevaluateourretrieval-augmentedlanguagemodelsweconsiderthefollowingbenchmarks,whichinclude diﬀerenttasks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 9,
+   "text": "Knowledge-IntensiveLanguageTasks(KILT). First,we use the KILT evaluation suite (Petroni et al., 2020),containing11datasetscorrespondingto5tasks:factchecking,questionanswering,dialoggeneration, entitylinkingandslot-ﬁlling.Thesediﬀerenttasksrequireknowledgeabouttheworldtobesolved,whichcan be found in Wikipedia.We evaluate our model on the following tasks and datasets included in KILT: question answering:NaturalQuestions(Kwiatkowskietal.,2019),TriviaQA(Joshietal.,2017)andHotpotQA(Yang etal.,2018);slotﬁlling:ZeroShotRE(Levyetal.,2017)andT-REx(Elsaharetal.,2018);entitylinking: AIDACoNLL-YAGO(Hoﬀartetal.,2011);dialogue:WizardofWikipedia(Dinanetal.,2019);andfact checking:FEVER (Thorne et al., 2018).The KILT versions of these datasets diﬀer from their original versions, asinstancesrequiringknowledgenotpresentintheAugust2019Wikipediadumphavebeenremoved."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 9,
+   "text": "Massively-MultitaskLanguageUnderstanding(MMLU). Oursecondmainevaluationbenchmark isMMLU(Hendrycksetal.,2021),whichcontains57multi-choicequestionansweringdatasets(referred toasdomains),sourcedfromrealexaminationsdesignedforhumans.Thesecoveraverybroadrangeof topics,e.g.highschoolmathematics,professionallaw,logicalfallaciesandclinicalknowledgeandcanbe broadlycategorizedinfoursubsets:humanities,socialsciences,STEMand“other”.Wefocusonfew-shot learning,andtheauthorsofthebenchmarkssuggesttouse5trainingexamplesperdomain.Beyondthe 5-shotsetting,Wealsoconsiderthreeadditionalsettings.Theﬁrstisazero-shotsetting,withnotraining dataatall.Thesecond,whichwecallmulti-taskfew-shot,iswherewetrainasinglemodelonthe6-shot datafromalltasks,henceleadingtoatrainingsetof285examples.Thelast,whichwecalltransferlearning, leveragesadditionaltrainingexamplesfromothermultiple-choiceQAtasksprovidedbytheMMLUauthors, namelyMCTest(Richardson,2013),RACE(Laietal.,2017),ARC(Clarketal.,2018)andOBQA(Mihaylov etal.,2018)leadingtoatrainingsetof95kexamples."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 9,
+   "text": "Additionalbenchmarks. Additionally,wereportresultsontheoriginalopen-domainversionsofthe popularNaturalQuestions(Kwiatkowskietal.,2019),andTriviaQA(Joshietal.,2017)datasets.Wealso evaluateourmodelontheoriginalversionofFEVER(Thorneetal.,2018),whichpresentsfactcheckingasa three-wayclassiﬁcationproblemfortextualclaims(either“Supported”:thetextissupportedbyevidencein Wikipedia,“refuted”:theclaimisnotconsistentwithevidenceinWikipedia,or“notenoughinfo”,where"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 9,
+   "text": "there is insuﬃcient evidence to make a judgement).We also perform experiments to assess temporal sensitivity ofourmodels.Here,weconstructadatasetfromTempLAMA(Dhingraetal.,2022),consistingofasetof time-sensitiveclozequestionsonarangeoftopics,wheretheanswerchangesfrom2017to2020.Weassess theaccuracyofourmodelswhensuppliedwithaindexfrom2017vs2020toassesstowhatdegreemodels faithfullyreﬂectthecontentoftheindexsuppliedtothemattesttime,andhoweﬀectiveupdatingtheindex isasacontinuallearningormodelupdateabilitymethod."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 9,
+   "text": "Wenowdescribetheprocedureforpre-trainingandﬁne-tuningourmodels.Wefocusonthesettingusedfor"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 9,
+   "text": "the ablation studies performed in Section 4.3 and Section 4.4.We give more details about the hyperparameters usedforourﬁnalmodellater."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 9,
+   "text": "Pre-training. Forthepre-training,weinitializetheretrievermoduleusingtheunsupervisedContriever model,whichusestheBERT-basearchitecture.WeinitializethelanguagemodelwiththeT5pre-trained weight.AstheoriginalT5pre-trainedmodelincludedsuperviseddatainthetrainingset,weusetheversion 1.1modelswhichweretrainedonunlabeledtextonly.Speciﬁcally,weinitializefromtheT5-lm-adapt variantsduetotheirimprovedstability."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 9,
+   "text": "FortheablationstudiesperformedinSection4.3andSection4.4,weuseT5-XLwhichcontains3Bweights. Wepre-trainallourmodelsfor10,000iterations,usingAdamWwithabatchsizeof64andalearningrateof 10−4forthereaderand10−5fortheretrieverwithlineardecayand1,000warmupsteps.Werefreshthe indexevery1,000steps.Thismeansthattheindexisrecomputed10timesduringthepre-training,leading toanoverheadofaround30%,comparedtotrainingwithaﬁxedretriever.Wesetthenumberofretrieved documentsto20.Wedetailthehyperparametersusedforthetrainingofourﬁnalmodelatthebeginningof Section4.5."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 10,
+   "text": "Table1:Retrieverlossablation.Wecomparediﬀerentlossfunctionstopre-traintheretrieverjointly withthelanguagemodel.WeusethepreﬁxMLMtask,andtheDecember2021Wikipediadumpforboth theindexandpre-trainingdata.Fine-tuningisperformedwithquery-sideﬁne-tuningandthelossusedfor pre-training.Bestresultisbold,secondhighestunderlined."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 10,
+   "text": "Fine-tuning. Whenperformingadownstreamtask,eitherinafew-shotsettingorwithalargetrainingset, weemployﬁne-tuningtoadaptourmodelstothesetasks.Forthefew-shotKILTablationexperiments,we performaﬁxednumberofﬁne-tuningiterations,insteadofusingearly-stopping.Moreprecisely,wedecided touse50iterationsforthe64-shotsettingand200iterationsinthe1024-shotsetting.Inbothcases,weuse abatchsizeof32examples,alearningrateof4 × 10−5withlineardecayand5warmupstepsforboththe readerandtheretriever."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 10,
+   "text": "Unlabeleddatasets. Finally,wediscusstheunlabeledtextdatasetsthatweusetotrainourmodels, whichformtheretrievalindex.First,weconsidertheDec.20,2021Wikipediadump,forwhichwekeep thelistsandinfoboxes,whicharelinearizedbyaddingasemi-colonseparatorbetweentheentries.Wesplit articlesbysection,andsplitlongsectionsintopassagesofequalsizesandcontaininglessthan200words. Thisleadstoatotalof37Mpassages,containing78wordsinaverage.Wealsousedocumentsfromthe 2020-10commoncrawldump,preprocessedwiththeCCNetpipeline(Wenzeketal.,2020).Weperform additionaldocumentﬁltering,inasimilarfashiontoGopher(Raeetal.,2021).Moreprecisely,weﬁlter documentsbasedondocumentlength,averagewordlength,ratioofalphanumericcharactersandnumber ofrepeatedtokens.Thisleadstoatotalof350Mpassages.Thesamepassagesareusedfortheindexand modelpre-training.Duringpre-training,weensurethepassagewearetrainingonisﬁlteredoutfromthe retrieveddocuments,topreventthemodelfromsimplyretrievingthepassageitisde-nosing/generating,and triviallyusingittosolvethepre-trainingtask."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 10,
+   "text": "Westartourablationstudybycomparingdiﬀerentpre-trainingtasks,andobjectivefunctionstojointlytrain"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 10,
+   "text": "theretrieverandthelanguagemodel.Ourgoalhereistoanswerthefollowingresearchquestions:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 10,
+   "text": "(RQ1)Doesjointlypre-trainingthewholemodelleadtobetterfew-shotperformance?"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 10,
+   "text": "(RQ2)Whatisthebestobjectivefunctionfortheretriever,andthebestpretexttask?"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 10,
+   "text": "Westartbycomparingthetrainingobjectivesoftheretriever,introducedinSection2.2,bypre-training"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 10,
+   "text": "modelsusingthemaskedlanguagemodellingtask.Weevaluatethesemodelsonasubsetofthe64-shot and1024-shotKILTbenchmark:NaturalQuestions,FEVERandWizardofWikipedia,alongwithtwo baselines:a‘closed-book”(i.e.non-augmentedT5)baseline,pre-trainedonthesamedata,andinitialized fromContrieverandT5-lm-adapt.WereportresultsinTable1.First,wenotethepoorperformanceof theclosed-bookbaseline,indicatingtheimportanceofaugmentation.Next,weobservethatpre-training ourmodelwithretrievalisimportanttoobtaingoodperformanceonfew-shottasks.Indeed,allmodels thatincluderetrievalduringpre-trainingstronglyoutperformthebaselinewithoutjointpre-training.Next,"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 11,
+   "text": "Table2:Pretexttaskablation.Wecomparediﬀerentpretexttasks,usedtojointlypre-trainourmodels. ExamplesarerandomlysampledfromthetrainingsetoftheKILTversionofthedataset.Wereportthe exactmatchonNaturalQuestions,theF1scoreonWizardofWikipediaandtheaccuracyonFEVER."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 11,
+   "text": "Table3:Indexcontentablation.Inthistable,wereportresultsformodelswherethecontentoftheindex waschangedbetweenthepre-trainingandtheﬁne-tuning."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 11,
+   "text": "Index Trainingdata NQ WoW FEVER Avg. NQ WoW FEVER Avg."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 11,
+   "text": "wecompareamodelthatwaspre-trainedwithaﬁxedretriever,andmodelsusingthevariousretriever trainingobjectives.OntheMLMvalidationmetriccorrespondingtothepre-trainingobjective,weobserve thatjointlytrainingtheretrieverleadstostrongimprovements.Thiseﬀecttendstobelessmarkedon 64-shotdownstreamtasks,andalmostnon-existentfor1024-shot.Webelievethatthisisevidencethatthe biggestimpactofpre-trainingisonthelanguagemodel,whichlearnstouseandaggregateinformationfrom theretrieveddocuments.Lastly,wedonotobservesigniﬁcantsystematicdiﬀerencesbetweenthediﬀerent retrievertrainingobjectives.WethusdecideadoptusePerplexityDistillationforsubsequentexperiments,as ittendstobemorestablethanEMDR2orADist,andmorecomputationallyeﬃcientthanLOOP."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 11,
+   "text": "Next,wecomparethediﬀerentself-supervisedpretexttasksintroducedinSection2.3inTable2.Herewe observesimilarresultsforallthreetasks,withasmalladvantageformaskedlanguagemodelling.Thus,in whatfollows,weadoptmaskedlanguagemodellingforpre-training."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 11,
+   "text": "Finally,weconsiderdiﬀerentcombinationsofdatasources—Wikipediaandcommoncrawl—fortheindex andtrainingdataduringpre-training.Inallcases,weusetheWikipedia2021dumpastheindexwhen performingfew-shotﬁne-tuning.WereportresultsinTable3.First,weobservethatusingaWikipedia-based indexleadstobetterdownstreamperformance.Therecouldbetwoexplanationsforthis:ﬁrst,asweuse Wikipediaforthefew-shottasks,themodelmightbebetteradaptedwhentrainedusingthesamedata. AnotherexplanationmightbethatWikipediaisahigher-qualityanddensersourceofknowledgethan commoncrawl.Second,whenusingacommoncrawlindex,weobservethatpre-trainingonWikipediadata leadstolowerperformancethanusingcommoncrawldata.Webelievethattheprimaryreasonisthatthe distributionmismatchbetweenthetwodomainsleadstogenerally-lessrelevantretrieveddocuments.Inturn, thisprobablymeansthatthepre-trainingislesseﬃcient,becausethelanguagemodeldoesnotleverageas muchinformationfromthedocuments.Inthefollowing,wethusdecidetocombinethedatafromboth domainsforboththeindexandthepre-trainingdata."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 11,
+   "text": "Inthissection,weperformanablationstudyonhowtoapplyourmodelsondownstreamtasks,whichrelies onﬁne-tuning.Inparticular,wewanttoinvestigatethefollowingresearchquestion:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 11,
+   "text": "(RQ3)Howtoeﬃcientlyﬁne-tuneAtlasontaskswithlimitedtrainingdata?"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 12,
+   "text": "Table4:Retrieverﬁne-tuningablation.Here,wecomparediﬀerentstrategiestoﬁne-tunetheretriever inafew-shotsetting."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 12,
+   "text": "Table5:PerformanceonMMLUasafunctionofmodelsize."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 12,
+   "text": "Toanswerthisquestion,wecomparethediﬀerentstrategiestoﬁne-tunetheretrievermodule,describedin Section2.4.WereportresultsinTable4.First,asforpre-training,weobservethatkeepingtheretriever ﬁxedduringﬁne-tuningleadstoasigniﬁcantperformancedrops,forboth64-and1024-shotsettings.Second, there-rankingstrategy(row2)leadstoverysimilarresultstofullyupdatingtheindex(row1),while beingsigniﬁcantlymoreeﬃcient.Lastly,ﬁne-tuningonlythequeryencoderalsoleadstostrongresults:in particular,inthe64-shotsetup,thisisslightlystrongerthanperformingfullﬁne-tuning,whichweattribute totherebeinglessopportunityforover-ﬁtting.Ontheotherhand,onthe1024-shotsetting,performingafull ﬁne-tuningleadstostrongerresults,especiallyonNaturalQuestions.Inthefollowing,wethususequery-side ﬁne-tuningforexperimentswithsmallnumbersofexamples,andstandardﬁne-tuningforlargerdatasets."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 12,
+   "text": "Inthissection,weapplytheﬁndingsfromtheablationsoftheprevioussectionstotrainafamilyof Atlasmodels,rangingfrom770Mto11Bparameters.Morespeciﬁcally,weusethePerplexityDistillation objectivefunction,alongwiththemaskedlanguagemodellingpretexttask.Wepre-trainthesemodelsusinga mixofWikipediaandCommonCrawldata,forboththetrainingdataandcontentoftheindex.Weretrieve 20documents,andupdatetheindexevery2,500stepsandperformre-rankingofthetop-100documents.We pre-trainmodelsfor10,000iterationsusingAdamWwithabatchsizeof128."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 12,
+   "text": "Asmentionedinsection4.1,weconsiderfoursettingforMMLU:1)azero-shotsettingwherewedirectly applythepretrainedmodelwithnofew-shotﬁnetuning2)a5-shotsetting,whereweﬁnetuneamodelusing 5trainingexamplesforeachofthe57domains3)a5-shotmultitasksetting,where,ratherthanﬁnetuninga modelindependentlyforeachdomain,wetrainasinglemodeltoperformalltasksand4)asettingwith accesstoanumberofauxiliarydatasets,with95Ktotaltrainingexamples.Wetrainthemodelstogenerate thelettercorrespondingtothecorrectansweroption(‘A’,‘B’,‘C’or‘D’),andpicktheanswerwiththemost likelyofthe4lettersattesttime.FulltechnicaldetailscanbefoundinappendixA.1."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 12,
+   "text": "PerformancevsParameters. WestartbycomparingAtlastoclosed-bookmodelsofdiﬀerentsizes for5-shot,5-shotmultitaskandthefullsetting,andreportresultsinTable5. Acrossthesesettings, Atlasoutperformstheclosed-bookbaselinesbybetween6.6and15.6points,demonstratingconsistentutility ofretrievalforfew-shotlanguageunderstandingacross57domains.Theclosed-bookT5strugglestoperform"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 13,
+   "text": "Table6:Standardvsde-biasedinferenceforMMLUTheseresultsarereportedforAtlas-11B,using cyclicpermutationsforde-biasing,whichincreasesinferencecostsbyafactorof4×."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 13,
+   "text": "Zero-shot 5-shot 5-shot(multi-task) Full/Transfer"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 13,
+   "text": "signiﬁcantlybetterthanrandom(25%)infew-shotsettingswith770Mparameters,whereastheequivalent Atlasachievesaround40%,signiﬁcantlybetterthanrandom,despiteitssmallsize.Allmodelsimprove withmoredata,butinterestingly,the770Mmodelsdonotbeneﬁtasmuchfromfew-shotmultitasklearning comparedtolargermodels(forclosed-book,itactuallyloses3points)suggestingsmallermodelsstruggleto graspthesynergiesbetweenthetasksinthefew-shotsetting.Largermodelsexploitthemulti-tasksetting well,withAtlasimprovingmorethanclosed-book.Forexample,Atlas-11Bimprovesby13points(43.4→ 56.4),butequivalentclosed-bookonlyimprovesby7(36.1→43.5).Finally,onthetransferlearningsetting, allmodelsimprove,buttherelativegapsbetweenclosed-bookatAtlasmodelsremainsimilar."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 13,
+   "text": "De-biasing. Whenﬁnetuning,wepermutewhichansweroptionappearswithwhichanswerlettertoreduce over-ﬁttingandencourageauniformprioroveranswerletters.However,themodelmaystillexhibitabias towardssomeletters,especiallyinfew-shotsettings,sowealsoincludeasecond‘de-biased’inferencemodein additionthestandardinferenceusedabove.Here,werun4forwardpasses,oneforeachcyclicpermutation oftheanswerletter-answeroptionassignmentinthequestion,e.g.theansweroptionassignedtoletter‘A’ becomes‘B’,whatwas‘B’becomes‘C’etc.3Wethensumthe4probabilitiestoobtaintheﬁnalprediction, whichreducesspuriousbiastowardsoneoftheanswerletters(furtherdetailsinappendixA.1).Theresults areshowninTable6.Weﬁndthatinzero-shotand5-shotsettings,de-biasingisveryeﬀective,improving resultsby10.3and4.5pointsrespectively.Whenmoretrainingdataisavailable,theneedforde-biasing decreases,leadingtoonly0.2pointimprovementinthemulti-taskandfulldatasettings."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 13,
+   "text": "Comparisontopublishedworks Next,wecompareourAtlas-11Bresultswithde-biasingtorecently reportedresultswithstate-of-the-artlargelanguagemodelssuchasGPT-3orChinchilla,whichrequired signiﬁcantlymoreamountofcomputationtotrain.WereportresultsinTable7.WeﬁndthatAtlasisable to perform signiﬁcantly better than random in zero-shot, and in conjunction with de-biased inference, achieves zero-shotscoresthatexceed5-shotresultsreportedwithGPT3intheliterature(47.1%vs43.9%)(Hendrycks etal.,2021).Forthe5-shotsetting,AtlasoutperformsGPT-3by4%,whileusing15×lessparameters,and 10×lesspre-trainingcompute.4Whenmultitask-trainingonthecombined5-shotdata,Atlasimprovesto 56.6%closetothe5-shotperformanceofGopher(60.0%).Finally,onthefulldatasetting,wherewetrainon auxiliarydatarecommendedbytheMMLUauthors,Atlasreachesanoverallaccuracyof65.6%,closeto thestate-of-the-art.Interestingly,inthissetup,AtlassigniﬁcantlyoutperformsGPT-3,whileonthe5-shot setting,theirperformanceissimilar."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 13,
+   "text": "4.5.2 Open-domainQuestionAnsweringResults"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 13,
+   "text": "NextweevaluateAtlasontwoopen-domainquestionansweringbenchmarks:NaturalQuestionsand TriviaQA. We compare to prior work,both in a few-shot setting using 64 examples,and using the full training set,andreportresultsinTable8.Onthesebenchmarks,whichrequirehigh-degreeofmemorisation,we clearlyseethebeneﬁtsofretrieval-augmentation.Atlas-11Bobtainsstate-of-the-artresultson64-shot question answering,for both NaturalQuestions and TriviaQA. In particular,it outperforms signiﬁcantly larger models,suchasPaLM,ormodelsthatrequiredsigniﬁcantlymoretrainingcomputesuchasChinchilla.When usingthefulltrainingset,Atlasalsoobtainsstate-of-the-artresults,forexampleimprovingtheaccuracy onNaturalQuestionsfrom55.9%to60.4%.ThisresultisobtainedusinganindexcomprisedofCCNetand"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 13,
+   "text": "3Exploringallansweroptionpermutationswouldinvolve24forwardpasses,whichimprovesresultsbyanadditional∼1% overthe4cyclicpermutations,butrequiresmuchmorecompute,soweexcludeithere,seeAppendixA.1"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 13,
+   "text": "4Atlas’spre-trainingcomputeisdominatedbytheT5pre-training.Thecomputationalrequirementsfortheretrievalaugmentedpre-trainisordersofmagnitudelower"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 14,
+   "text": "Table7:Comparisontostate-of-the-artonMMLU.∗Forthe5-shotsetting,Atlasusesﬁne-tuning, whilepreviousworksusein-contextlearning.TheAtlasmodelusesde-biasedinference.TrainFLOPSrefers tototaltheamountofcomputationnecessarytotrainthemodel,includingpre-trainingand/orﬁne-tuning."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 14,
+   "text": "Setting Model Params TrainFLOPS All Hum. Soc.Sci. STEM Other"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 14,
+   "text": "Table8:Comparisontostate-of-the-artonquestionanswering.WereportresultsonNaturalQuestions,andonTriviaQAforboththeﬁlteredset,commonlyusedforopen-domainquestionanswering andtheunﬁlteredhiddensetforwhichevaluationisaccessibleonline:https://competitions.codalab.org/ competitions/17208.For the 64-shot setting, our model uses ﬁne-tuning, while the other models use prompting."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 14,
+   "text": "Model 64-shot Full 64-shot Full 64-shot Full"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 14,
+   "text": "theDecember2021Wikipediacorpora,ourdefaultsettingfortheindex.Insection5.2weconsiderusing indexescomposedofWikipediacorpusarchivedatdiﬀerentdates,anddemonstrateanadditional+3.6% onNaturalQuestionswhenusinganindexwhichistemporallymatchedtoNaturalQuestions.Wereport performanceasafunctionofmodelsizeaswellasdetailedhyperparametersinAppendixA.2."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 14,
+   "text": "Atlasalsocomparesfavorablytorecentworkexploringretrieval-augmentedfew-shotquestionanswering withverylargemodels.Lazaridouetal.(2022)exploreNaturalQuestionsina15-shotsetupusingGopher, augmentingquestionswith50passagesretrievedusingGoogleSearch.Thismethodconsistsofgenerating 4candidateanswersfromeachretrievedpassages,andthenre-rankingusingeitherascoreinspiredby RAG(Lewisetal.,2020)oramoreexpensiveapproach.Thismethod(notshowninourtables)achieves exactmatchscoresof32.7%(RAG)and38.4%(Ensemble),requiring50(RAG)or450(Ensemble)forward passesofGopher-280Bpertest-timequestion.Atlas,usingthesame15trainingexamplesand50passages achieves38.7EM,despitehaving25×fewerparameters,andrequiringcomparativelynegligiblecompute."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 14,
+   "text": "Wereportresultsontheoriginal3-classFEVERfactcheckingtestsetinTable9.Weconsidera64-shot"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 14,
+   "text": "setting,withtrainingexamplesuniformlysampledfromthefulltrainingset.Unlikethedevelopmentand testsets,thetrainsetisimbalanced,withmorepositivelabelsthannegative,posingachallengeforfew-shot"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 15,
+   "text": "Table9:Comparisontostate-of-the-artonFEVER.WereportaccuracyonFEVERtestset,for whichevaluationisavailablehere:https://competitions.codalab.org/competitions/18814.Forthefew-shot settings,ourmodelusesﬁne-tuningwhileothermodelsuseprompting. †usesanindexcomposedofthe FEVERWikipediacorpus."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 15,
+   "text": "Table10:DownstreamresultsontheKILThiddentestsets Downstreammetricsareaccuracy(AIDA CoNLL-YAGO,FEVER,T-REx,zero-shotRE),exactmatch(NaturalQuestions,HotpotQA,TriviaQA),or F1(WizardofWikipedia)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 15,
+   "text": "Model AIDA FEV T-REx zsRE NQ HoPo TQA WoW acc acc acc acc em em em f1"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 15,
+   "text": "learning.Inthissetting,weachieveanaccuracyof64.3%.Wealsoreporta15-shotsetting,with5examples uniformlysampledfromeachclasstocomparewithpublishedresultsfromGopher(Raeetal.,2021),where Atlasscores56.2%,outperformingGopherby5.1points.Lastlyweﬁne-tuneourmodelonthefulltraining set,and achieve a score of 78%,within 1.5% of the ProoFVer,which uses a specialized architecture,a retriever trainedwithsentence-levelannotations,andissuppliedwiththeWikipediacorpusreleasedwithFEVER, whereasAtlasretrievesfromCCNetandtheDecember2021Wikipediadump.IfwegiveAtlasanindex comprisedoftheFEVERWikipediacorpus,wesetanewstate-of-the-artof80.1%"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 15,
+   "text": "FinallyweevaluateAtlasonKILT,abenchmarkcomposedofseveraldiﬀerentknowledgeintensivetasks, whichwasdescribedinsection4.1.WereportresultsontestsetsinTable10forwhichevaluationisavailable online5.TheKILTversionsofdatasetsareﬁltered,andthusresultsfordatasetswehaveevaluatedelsewhere arenotdirectlycomparableonKILT(i.e.FEVER,NQandTQA).Weconsiderbotha64-shotsettingand afullﬁne-tuningsetting,inbothcaseswetrainAtlasindividuallyoneachdataset.Moredetailsonthe hyperparametersanddevelopmentsetresultsarereportedinAppendixA.3.For64-shot,wegreatlyexceed randomperformance,andareevencompetitivewithsomefully-ﬁnetunedmodelsontheleaderboard,suchas forFEVER,whereour64-shotAtlasisonly2-2.5pointsbehindSphere,SEALandRe2G,andoutperforms SphereandSEALonzero-shotRE.Inthefulldatasetsetting,Atlasiswithin3%tothestate-of-the-artfor 3datasets,andsetsthestate-of-the-artintheremainingﬁvedatasets."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 15,
+   "text": "5https://eval.ai/web/challenges/challenge-page/689"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 16,
+   "text": "Answer frequency in retrieved docs (interval)"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 16,
+   "text": "Figure3:MMLURetrievalAnalysis.Left:Fractionofsourcesoftop30retrievedpassagesforMMLU fromCCNet,Wikipediapassagesandinfoboxesforthe5-shotmultitaskAtlas.Center:Howoftenthetext ofthecorrectMMLUansweroptionappearsinretrievedpassages,asafunctionofthenumberofretrieved passages.Right:MMLUaccuracyasafunctionofansweroccurrencefrequencyinretrievedpassagesset"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 16,
+   "text": "Anadvantageofsemi-parametricmodelslikeAtlasistheabilitytoinspectretrieveditemstoaidinterpretability.TobetterunderstandhowwellAtlasretrieves,andhowitusesretrievedpassages,weexamine theretrievedpassagesformulti-taskfew-shotMMLU.AsshownintheleftpanelofFigure3,themodel retrievesthemajorityofitspassagesfromCCNet(85%onaverage).Wikipediamakesupabout15%of retrievedpassages,whichishigherthanwewouldexpectunderauniformprior,givenWikipediaonlymakes upabout10%oftheindex.ThefractionofWikipediaretrievalvariesbetweenMMLUdomains,withthe modelusingWikipediatoagreaterextentforSTEMdomains,andleastforsocialsciences.Thedomain makingthegreatestuseofWikipediais“abstractalgebra”(73%),andtheleastis“moralscenarios”(3%). WealsonotethattheMMLU-ﬁnetunedAtlasdoesnotmakesigniﬁcantuseofWikipediainfoboxpassages."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 16,
+   "text": "Wecanalsoanalysethecontentofpassagestoassesshowtheymayusefulforaccomplishingthedownstream"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 16,
+   "text": "task.ThemiddlepanelofFigure3showshowoftenretrieveddocumentscontainthetextofthecorrect answeroption.Therebeingatleastonementionofthecorrectanswerchoicein30%oftestquestionsinthe top25passages.6TherightpanelshowsthattheaccuracyonMMLUincreaseswhenthecorrectanswer optiontextoccursmorefrequentlyinretrievedpassages,risingfrom55%forquestionswhentheanswer optiondoesnotappear,to77%forquestionsmentionedmorethan15times."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 16,
+   "text": "Ahumananalysisofretrieveddocumentsrevealedthatdocumentsarehelpfulforansweringquestionsina numberofdiﬀerentways.Manualinspectionofasampleof50correctly-answeredquestionsrevealedthat 44%containedatleastpartiallyusefulbackgroundinformation.Thesearedocumentsthatwouldimprovethe likelihoodofanon-experthumanansweringcorrectly,suchascontextualcluessurroundingaquotationfrom aquestion,orhelpfulnumericalﬁguresforquantity-basedquestions,whichhelptonarrowdowntheanswer optionstoasmallerrange.Inafurther26%ofcases,apassagecontainedallthenecessaryinformationto answerthequestion,statedinastraightforwardway.Ifreadcompetently,suchpassagesmakethequestion simpletoanswer,andoftenincludeinformationsuchascanonicaldeﬁnitions,ortheexactnumericalanswer requestedinthequestion.28%ofretrievalsetsdidnotcontainobviousinformationwhichwouldmakethe questioneasier.Finally,2%containedtheverbatimquestioninapassage,togetherwithitsanswer."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 16,
+   "text": "GiventhatMMLUhasbeencreatedfrompre-existingexams,itispossiblethatthesequestionsappearonthe openweb.Modelstrainedonwebdata(or,inourcase,retrievingfromit)runtheriskofansweringcorrectly notthroughgeneralisation,butbyverbatimmemorisation,whichcouldleadtomisleadinglyhighscores.In someverylargelanguagemodels,whichcanverbatimmemorizeandrecalllargepartsoftheirpre-training"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 16,
+   "text": "6Note:Dependingonthequestion,itmaynotbeimportantorusefultoretrievetheexacttextoftheanswerinMMLU,and assuch,ahits@kvalueof30%doesnotimplythatretrievalfailstosurfaceusefulinformationin70%ofcases"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 17,
+   "text": "data(Carlinietal.,2021),eﬀortshavesometimesbeenmadetoﬁlteroccurrencesofdownstreaminstances frompre-trainingdata,butthishasnotbeenperformedforMMLUintheliterature.Inordertoassessthe prevalenceofMMLUleakageinourindex,wemanuallycheckedretrievalresultsforquestionswherethe longestn-gramoverlapbetweenthequestion(withoutansweroptions)andapassagewasatleast75%the lengthofthequestion.Thisresultedinanestimateofleakageof2.8%ofquestionsfromourCC-Netcorpus."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 17,
+   "text": "Abeneﬁtofretrieval-augmentedmodelssuchasAtlasistheeditabilityofitsknowledge(seesection5.2 foradditionalanalysis).Toestimatepure,non-leakedperformance,wecanﬁlteroutanypotentially-leaked passagesfromretrievedresultsandrerunthelanguagemodel. TheMMLUscoredropsslightlywhen controllingforthisleakagefrom56.4to55.8%(-.5%).WenotethatourCC-netcorpusisrelativelysmall comparedtothepre-trainedcorporaofrecentverylargemodels,whicharetrainedonupto1.4trillion tokens(Hoﬀmannetal.,2022),35xthesizeofourindex,makingitlikelythatmodelstrainedoncorpora ofthatsizewouldobservemoreMMLUleakedexamples,butdetectingsuchleakageischallengingin non-retrievalaugmentedmodels."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 17,
+   "text": "Abeneﬁtofretrieval-augmentedmodelsisthattheycanbekeptup-to-datewithoutretraining,byupdating or swapping their index at test time.To assess the eﬀectiveness of this mechanism in Atlas, we ﬁrst construct adatasetoftime-sensitivequestionsderivedfromTempLAMA(Dhingraetal.,2022).TempLAMAisa collectionoftemplatedclozequestionsderivedfromWikidataandWikidatawherethecorrectanswerchanges overtime.Weselectasubsetofquestionsfromthisdatasetwhichhaveadiﬀerentanswerin2017and2020, forexample,Question:TheoWalcottplaysfor___Answer:ArsenalF.C.(2017),EvertonF.C.(2020), andformasmalltrainingsetof248training,112developmentand806testquestions."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 17,
+   "text": "Usingthisdataset,weﬁnetuneclosed-bookT5-XXLandAtlasusingthequestionsandthe2017answers, supplyingAtlaswitha2017Wikipediaindex,andthenmeasureexactmatchaccuracyonthe2017test set.TheresultscanbefoundintheﬁrstrowandﬁrsttwocolumnsofTable11.Weﬁrstobservethat,as expected,AtlasgreatlyoutperformsT5(57.7%c.f.12.1%).Wealsonotethat,asdesired,bothT5and Atlasalmostnevergenerateananswerfrom2020whentrainedwiththe2017answers,scoring2.8%and 1.5%respectively(ﬁrstrow,secondtwocolumnsofTable11).However,asshowninrow2,wecanswapthe Atlasindextoa2020Wikipediaindex,withoutretraining,andﬁndthatAtlasupdatesitspredictions accordingly,with2020accuracyrisingtoasimilarleveltoits2017performance(53.1%),whereasthepurely parametricT5hasnosuchupdateabilitymechanism."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 17,
+   "text": "ThisdemonstratesthatAtlascanbefaithfulandconditionstronglyonitssuppliedindex.Furthermore,this zero-shotupdateabilitymechanismhastheusefulpropertyofstayingup-to-datewithoutrequiringup-to-date annotateddata,orcontinuous,lifelongpre-training,aswouldbemayrequiredforalargeparametric-only model.Rows3and4ofTable11completethepicture,wherethistimewetrainwith2020answers,and demonstrateAtlascanzero-shottransferbackwardsintimeto2017eﬀectivelytoo(50.1%).Interestingly, T5isunableanswerquestionsfrom2020well,evenwhentrainedwith2020answers(3.6%),likelybecauseit waspre-trainedondatapre-dating2020(Dodgeetal.,2021)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 17,
+   "text": "WealsoexaminetemporaleﬀectsforNaturalQuestions.NaturalQuestionsisadatasetcomposedofsearch"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 17,
+   "text": "queriescollectedviatheGooglesearchengineinashortperiodoftime.Thusdatahaveastrongtemporal bias,withalotofquestionsaboutthe2018WorldCupforexample.Moreoversomequestionsareambiguous withoutspeciﬁcationofthetemporalcontext.Forinstance,forthequestion“whendidirelandlastbeat englandattwickenham”,theexpectedansweris2018inNaturalQuestions,whileIrelandalsobeatEnglandat Twickenhamin2022aswellasmanyothertimesbefore.InTable12,wereportresultsobtainedbyﬁnetuning AtlasusingdiﬀerentWikipediadumpsfortheindex.Weobservethatthe2018DecemberWikipediadump, whichisclosetothedateofdatacollection,leadstothebestresultsforbothfew-shotandfullﬁne-tuning. Inparticular,itleadstoanewstate-of-the-artof64EMonNaturalQuestions."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 18,
+   "text": "Table 11:Resultson ourTempLAMA-derived dataset.We report performance for a static, closed-book T5-11B,aswellasAtlas-11Bsuppliedwithatest-timeWikipediaindexfrom2017or2020.Weevaluate modelsﬁnetunedonasmalltrainingsetof248time-sensitivecloze-question-answerpairs,usinganswers eitherfrom2017or2020.Goodmodelsshouldscorehighlywhenthetestsetyearmatchestheyearofthe test-timeindex,andscorelowotherwise."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 18,
+   "text": "TrainSet Test-timeIndex Closed-book Atlas Closed-book Atlas"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 18,
+   "text": "Table 12:Impact of index data temporality on NaturalQuestions.We report exact match performance on NaturalQuestions using diﬀerent Wikipedia dumps in the index.We observe that the dump from December 2018,commonlyusedforNaturalQuestions,leadstothebestresult."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 18,
+   "text": "Maintainingdenseretrievalindicescanbememory-intensive,especiallyasthenumberofindexeditemsis scaled.Inthissection,webrieﬂyanalysethememoryrequirementsofAtlas’sindexinthecaseofa)a Wikipediaindexandb)thecombinedCCandWikipediaindexusedinmostoftheexperimentsabove."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 18,
+   "text": "TherearetwosourcesofmemorypressureforAtlas’sretrievalcomponent–thepassagesthemselves,and thedocumentembeddingindex.Thetokenizedpassages,oncebinarized,require11GBand130GBofstorage fortheWikipediaandcombinedindicesrespectively.Thesepassagesdonotneedtobestoredinexpensive GPURAM,andcouldevenbememory-mappedtodisk,shardedacrossnodesorcompressedifrequired,and thusdonotrepresentalimitinghardwarechallengeinthiscontext.Theembeddingindexitself,however, mustbestoredinGPURAMforfastsearch,andthusitssizeismoresensitive.Intheaboveexperiments, weperformexactsearchoverourindex,whichisachievedbyshardingtheindexoverallthetheavailable GPUs,andcomputingthesearchinparallel.Theindexisstoredatfp16precision,resultinginatotalGPU memoryrequirementof49GBand587GBfortheWikipediaandcombinedindices,respectively."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 18,
+   "text": "ThislargeGPUmemoryrequirementfortheindexlimitsaccessibilityandeaseofdeployment.However, manyindexcompressiontechniquesareavailablefornearestneighboursearch,whichcanoftendramatically reducememoryrequirementsatthecostofsomeretrievalaccuracy.FollowingIzacardetal.(2020),we exploretheeﬀectofProductQuantization(PQ,Jégouetal.,2011),apopularlossycompressiontechnique onAtlas-3B’saccuracyforthe64-shotNQtaskatdiﬀerentcompressionlevels."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 18,
+   "text": "TheresultsareshowninFigure4.Weﬁndthatsubstantialcompressionispossiblebeforetheonsetof signiﬁcantperformancedegradation.Namely,theWikipediaindexcanbecompressedfrom49GBto4GB withnegligibledropinretrievalprecisionandexactmatch.Likewise,thecombinedindexcanbecompressed from587GBto50GBwithoutseriousdegradation,indicatingthatthecombinedindexcouldbeloadedonto asingle80GBGPU."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 19,
+   "text": "Figure 4:IndexCompression:Atlas-3B 64-shot NQ performance (left column:Retrieval Recall@50,right column:QA Exact Match score), as a function of index size, for diﬀerent levels of quantisation.The right-most pointineachplotrepresentstheuncompressedindex.TopRow:Wikipedia+CCIndex.BottomRow: WikipediaIndex."
+  },
+  {
+   "section": "Discussion",
+   "heading": "Discussion",
+   "page": 19,
+   "text": "Inthispaper,weintroduceAtlas,alargeretrieval-augmentedlanguagemodel.Byjointlypre-trainingthe retrievermoduleandthelanguagemodel,weshowthatAtlashasstrongfew-shotlearningcapabilitiesona wide range of knowledge intensive tasks,including NaturalQuestions,TriviaQA, FEVER, 8 KILT tasks and 57 MMLUtasks.Forexample,Atlas-11Breachesmorethan42%accuracyonNaturalQuestionsand84.7%on TriviaQAwhentrainingon64examples,whichisanimprovementofalmost3pointscomparedtoPaLM,a 540Bparametersmodel,whichrequired50xmorepre-trainingcompute.Wealsoprovideddetailedablations and analyses for what factors are important when training such retrieval-augmented models, and demonstrated Atlas’supdateability,interpretabilityandcontrolabilitycapabilities.Lastly,wedemonstratedthatAtlasis alsopowerfulinfull-datasetsettingsobtaininganewstate-of-the-artresultsonNaturalQuestions,TriviaQA, FEVER,and5KILTtasks."
+  }
+ ]
+}

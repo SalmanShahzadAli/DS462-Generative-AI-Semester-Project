@@ -1,0 +1,411 @@
+{
+ "paper_id": "RETRO",
+ "arxiv_id": "2112.04426",
+ "title": "Improving language models by retrieving from trillions of tokens",
+ "year": 2021,
+ "pages": 43,
+ "paragraphs": [
+  {
+   "section": "Abstract",
+   "heading": "Abstract",
+   "page": 1,
+   "text": "We enhance auto-regressive language models by conditioning on document chunks retrieved from a large corpus, based on local similarity with preceding tokens. With a $2$ trillion token database, our Retrieval-Enhanced Transformer (RETRO) obtains comparable performance to GPT-3 and Jurassic-1 on the Pile, despite using 25$\\times$ fewer parameters. After fine-tuning, RETRO performance translates to downstream knowledge-intensive tasks such as question answering. RETRO combines a frozen Bert retriever, a differentiable encoder and a chunked cross-attention mechanism to predict tokens based on an order of magnitude more data than what is typically consumed during training. We typically train RETRO from scratch, yet can also rapidly RETROfit pre-trained transformers with retrieval and still achieve good performance. Our work opens up new avenues for improving language models through explicit memory at unprecedented scale."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training neighbours",
+   "page": 30,
+   "text": "We validate important design choices by evaluating what happens when we do not include them.We"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training neighbours",
+   "page": 30,
+   "text": "use the 247M parameter model for all experiments and we train on a compressed 157 billion token schedule for all ablation experiments.We describe results relative to the default settings presented in the main text and recalled here.We report C4 evaluation loss at the end of the training process, and also compares how the evaluation loss decrease versus the training time, measured relatively to the baseline training time.Results are reported in Fig. 8 and Table 13."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training neighbours",
+   "page": 30,
+   "text": "Usingrelativeencodingsincross-attention. Usingrelativeencodingsincross-attention,asdescribed in §B.1.2, provides a pure improvement both in the number of steps to reach a given performance and computational eﬃciency."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training neighbours",
+   "page": 30,
+   "text": "Conditioningtheencoderonthepreviouschunk. Conditioningtheencoderontheprevious chunk’s intermediate embeddings, as described in §B.1.1, provides a pure improvement both in term of number of steps and computational eﬃciency."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training neighbours",
+   "page": 30,
+   "text": "Sharingembeddings. Sharingembeddingsacrosstheencoderandthedecoderdoesnotaﬀect performance.This motivates us using separate embeddings, as it allows to have a narrower encoder than decoder as we scale up the decoder size."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training neighbours",
+   "page": 30,
+   "text": "Attendingneighboursandtheircontinuation. Retromodelsaretrainedbyattending,fora givenchunk,toboththeneighboursoftheprecedingchunkandtheircontinuationintime.We measurehowtrainingandevaluatingRetromodelsonneighboursonlyandtheircontinuation only aﬀects performance.Overall, attending to neighbours only provides 22% of the performance improvement due to retrieval inRetro, while attending the future of the neighbours gives 56% of"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training neighbours",
+   "page": 31,
+   "text": "0.88 RETRO: distinct embeddings Shared embeddings"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training neighbours",
+   "page": 31,
+   "text": "1.2 RETRO: retrieve [N,F] Neighbours N Continuations F No retrieval"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 31,
+   "text": "Figure 8|Computational eﬃciency for diﬀerent variants.We report the training curves plotting C4evaluationbytesperbitsagainsttime,relativetothetimetakentotrainthebaselineRetro model.Overall, our design choices are optimal in term of computational eﬃciency."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 31,
+   "text": "the performance.Attending to both neighbours and their continuation is the most eﬃcient choice both in term of ﬁnal performance and training eﬃciency."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 31,
+   "text": "Trainingadeeperencoder. AllmodelsinthetextusearelativelysmallRetroencoder.We experimented with a 3× deeper encoder.We found that this resulted in a tiny decrease in loss– 0.15% at the cost of a larger training time (+20%).Overall, using a shallow encoder is the best choice in term of training eﬃciency."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 31,
+   "text": "Training with multiple neighbours. We measure the eﬀect of training on a single retrieved neighbour,aswellastrainingon4neighbours(Retrouses2neighboursintraining).Trainingona single neighbour results in a large decrease in performance, while training on 4 neighbours does not give substantial performance improvement at the end of training, but induces a large computational overhead.Overall, we ﬁnd that using 2 neighbours is the best choice in term of training eﬃciency. Furthermore, evaluation can be done with additional neighbours."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 31,
+   "text": "Frequencyofcross-attention. We measure how the frequency of cross-attention in the decoder aﬀects performance.Overall, attending only once at the top or the bottom layer is a bad choice, while attending once on a mid-depth layer is relatively sound.We choose to have cross-attention every 3 layer as this provides a good trade-oﬀbetween performance and run-time."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 32,
+   "text": "We illustrate the usage ofRetromodels by looking at the perplexity of evaluation samples and by"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 32,
+   "text": "E.1.Inspecting neighbours and perplexities on evaluation data"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 32,
+   "text": "TobuildanintuitionofwhatkindofinformationisleveragedbyRetromodels,wesuggestto haveacloserlookatafewevaluationdocumentsandthecorrespondingretrieveddatainTables 16, 17, 18 and 19.In these tables, the 4 rows corresponds to the ﬁrst 4 chunks of the documents. The left-most column shows the chunk 𝐶𝑢from the document being evaluated, where each token is coloured by the negative cross entropy loss diﬀerence 𝐿Retro[Off] −𝐿Retro, a positive value, coloured in yellow, indicates thatRetroperforms better when it has access to neighbours data.The second columns also shows the evaluated chunk 𝐶𝑢but where each token𝑖is coloured by the length of the longestcommonpreﬁx(LCP)withtheprecedingneighbours,i.e.thelargestinteger𝑗suchthat the preﬁx(𝑥𝑖−𝑗−1, . . . , 𝑥𝑖)also appears inRet(𝐶𝑢−1).Conversely, columns three and four show the ﬁrst two neighbours and their continuation, respectively[𝑁1"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 32,
+   "text": "𝑢]coloured by LCP with subsequentchunk𝐶𝑢+1.LCPcolouringhelpstovisuallyidentifywheretheevaluateddocument overlaps the retrieved data.Note that the ﬁrst chunk,𝐶1, in the second column is not coloured as itdoesnothaveanyprecedingneighbourstocomputeLCPwith.Similarly,wedonotshowthe neighbours of the fourth chunk, as these are not used to condition any of the ﬁrst four chunks."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 32,
+   "text": "Our qualitative analysis exhibits two major behaviors."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 32,
+   "text": "Firstly,weobservethatsometimes,speciﬁcfactsin𝐶𝑢canbeextractedfromthepreceding neighboursRet(𝐶𝑢−1)and that this can correspond to signiﬁcant reduction in loss from theRetro modelforthecorrespondingtokens.Someexamplesofsuchbehaviorincludethejournalname Publishers Weekly in Table 16, the football team name Tyrone in Table 17 or the event dates 25 August to6September2020inTable18.Inthesethreeexamples,theevaluateddataconsistsofrecent Wikipedia articles written in September 2021, after we built our retrieval dataset (see section §A.2). Yet, relevant information to predict this new data was available in the pre-existing retrieval data and theRetromodel seems to be able to correctly leverage it."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 32,
+   "text": "Ontheotherhand,wealsoobservethatsomeoftheevaluationdatacanpartiallyleakinour training and retrieval data, despite the use of deduplication.Retrocan dramatically exploit such leakage.Table 19 illustrates this behavior, where the chunks 𝐶2and 𝐶3largely overlapsRet(𝐶1)and Ret(𝐶2)respectively, up to small formatting diﬀerences, which leads to much lowerRetroloss for all the corresponding tokens.Fig. 6 shows that it is possible to quantify how much of theRetroloss reduction is due to each of these two behaviors, by ﬁltering out evaluation chunks that overlaps with the retrieval set."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 32,
+   "text": "We can follow the same procedure as above on samples generated usingRetromodels, in order to"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 32,
+   "text": "better understand where retrieval data had an inﬂuence on sampling.We show examples of samples obtained using the 7.5BRetromodel in Table 6, 7, 20 and 21."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 32,
+   "text": "To quantify a notion of distance between the source document and the retrieved chunks, we can ask the distance between source articles when retrieving only from Wikipedia.Consonni et al. (2019)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 33,
+   "text": "Figure 9 | Wikipedia link-distance between retrieved articles.For each sequences, chunk combination we compute the link distance between the target and the top-5 neighbours using only Wikipedia. The rank shows the relative neighbour distance, where rank-1 is the ﬁrst neighbour and rank 5 is the ﬁfth.The diﬀerent colours represent link distance.Because we do not retrieve from the same document, 1 is the smallest value.We ﬁnd, on average, the distance between random articles with a path between them is over 5.0"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 33,
+   "text": "providesaWikipedialinkdatasetwhich,foreacharticle,containsalistofneighbouringarticles. Using this,we construct a directed graph and compute the distance from one page to another.In Fig. 9 we compute the link-distance between training sequences and the retrieved neighbours.We ﬁnd that retrieved documents tend to be from articles that are quite close to the article containing the target.Furthermore, we ﬁnd that on average the distance increases with rank, suggesting that our neighbours are both useful and that the order is reasonable.This provides conﬁdence for our larger-scale experiments where document distance is less well deﬁned."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 33,
+   "text": "We report tables corresponding to quantitative ﬁgures of the main text,as well as further ﬁltered"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 33,
+   "text": "We report the performance ofRetroand baseline models, measured in bits-per-bytes on evaluation"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 33,
+   "text": "In Fig. 4, we compareRetroagainst Jurassic-1 (Lieber et al., 2021).The full bits-per-bytes results are reported in Table 15."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 33,
+   "text": "Distributionofleakedchunksinourmainevaluationsets. Weevaluateleakagebetweenthe evaluation sets and the training set by measuring the proportion of evaluation chunks with a certain"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 34,
+   "text": "Table 14|Full results for the main language modelling datasets.First three sets of rows correspond to Fig. 1, last set of rows to Fig. 3."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 34,
+   "text": "overlap𝑟(𝐶).We show histograms in Fig. 10.We can see that 𝐶4 has some slight overlaps between trainandevaluation.Similarly,chunksofWikitext103appearinthetrainingsetdespitehaving removed the actual Wikitext103 evaluation documents from the training set.On the other hand, our Wikipedia September 21 dataset shows almost no leakage (data being original documents that did"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 34,
+   "text": "not exist at training data creation), and neither does Curation Corpus."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 34,
+   "text": "Filtered results on the Pile. We report chunk overlap distribution and ﬁltered performance curves on the Pile in Fig. 12 and Fig. 11, respectively.The qualitative interpretation of the ﬁltered curves is the same:Retromodels exploit leakage more, but the performance improvement they provide remains signiﬁcant even on original chunks that haven’t been observed in the training set."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 35,
+   "text": "Table 15|Full results on The Pile, measured in bits-per-bytes.Jurassic-1 and GPT-3 numbers are taken from Lieber et al. (2021).Gopher numbers are taken from Rae et al. (2021)."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 35,
+   "text": "Subset 7B Baseline (Ours) GPT-3 Jurassic-1 Gopher 7.5BRetro"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 35,
+   "text": "Figure10|DistributionoftheoverlapbetweenevaluationandtrainchunksforC4,Curation Corpus, Wikitext103 and Wikipedia Sept.2021."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 36,
+   "text": "Figure 11|Filtered evaluation losses on the Pile, with baseline Transformers andRetro."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 37,
+   "text": "hackernews nih_exporter opensubtitles openwebtext2"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 37,
+   "text": "philpapers pile_cc pubmed_abstracts pubmed_central"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 37,
+   "text": "Figure 12 | Distribution of the overlap between evaluation and train chunks for the Pile evaluation sets."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 38,
+   "text": "Table 16|Great Circle (novel), from Wikipedia September 21.The article is about a recent novel and chunks 𝐶3and 𝐶4are speciﬁcally about its reception.The name Publishers Weekly of the journal that reviewed the novel appears both in the neighbours[𝑁1"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 38,
+   "text": "3, 𝐹1 3], [𝑁2 3, 𝐹2 3]of chunk 𝐶3and in the subsequent chunk 𝐶4, where the loss for those tokens is signiﬁcantly reduced byRetro."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 38,
+   "text": "Great Circle (novel)Great Circle i Great Circle (novel) Great Circle i The Dutch House (novel)The Dutch H The Dutch House (novel)The Dutch H s a 2021 novel by Maggie Shipstead, s a 2021 novel by Maggie Shipstead, ouse is a 2019 novel by Ann Patchett ouse is a 2019 novel by Ann Patchett published on May 4, 2021, by Alfred published on May 4, 2021, by Alfred . It was published by Harper on Sept . It was published by Harper on Sept A. Knopf.The novel has been shortl A. Knopf.The novel has been shortl ember 24, 2019. It tells the story o ember 24, 2019. It tells the story o isted for the 2021 Booker Prize.Sy isted for the 2021 Booker Prize.Sy f a brother and sister over the cour f a brother and sister over the cour nopsis The novel consists of two pa nopsis The novel consists of two pa se of ﬁve decades.The novel was a se of ﬁve decades.[2]The novel wa rallel narratives about two ﬁctiona rallel narratives about two ﬁctiona ﬁnalist for the 2020 Pulitzer Priz s a ﬁnalist for the 2020 Pulitzer P l women. One is l women. One is e for Fiction.PlotThe Dutch House rize for Fiction.[3]Plot[edit]Th is a mansion located in Elkins Park e Dutch House is a mansion located i , Pennsylvania, a suburb of Philadel n Elkins Park, Pennsylvania, a subur phia. It was built in 1922 by the Va b of Philadelphia. It was built in 1 nHoebeek family, a husband and wife 922 by the VanHoebeek family, a husb originally from the Netherlands who and and wife originally from the Net made their fortune in the tobacco in herlands who made their fortune in t dustry. Cyril Conroy, a self-made re he tobacco industry. Cyril Conroy, a al estate mogul self-"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 38,
+   "text": "about the disappeared 20th-century about the disappeared 20th-century on becoming a ﬁlmmaker. She has fo based closely on her own youthful e aviator Marian Graves, while the oth aviator Marian Graves, while the oth und a subject for her ﬁlm project, xperiences. (She plans the ﬁlm to b er is about the struggling 21st-cent er is about the struggling 21st-cent an obscure African American actress e the ﬁrst of two parts, the second ury Hollywood actress Hadley Baxter, ury Hollywood actress Hadley Baxter, credited only as “the watermelon wom dealing with the aftermath of the f who is attempting to make a ﬁlm ab who is attempting to make a ﬁlm ab an” in old Hollywood ﬁlms, and the irst’s events.) Byrne plays a young out Marian. Hadley’s narrative is to out Marian. Hadley’s narrative is to subsequent ﬁlm recounts her search ﬁlm student named Julie (Hogg’s ava ld in the ﬁrst-person, while Marian ld in the ﬁrst-person, while Marian for this woman even as it covers, in tar), who starts her artistic educat ’s sections are told in the third-pe ’s sections are told in the third-pe the manner of the earlier Dunyement ion with high hopes of making a movi rson rson aries, Dunye’s friendships and her l e about a boy named Tony, living in ove life. InThe Watermelon Woman, D working-class Sunderland, who adores unye makes the ﬁlm she set out to m his mother — “is almost obsessed wi ake in 1990 about African American w th her,” as eager Julie tells her ad omen artists, a ﬁlm that both inven visers. Her idealism is evident from ts an artistic predecessor with whom the start.The advisers are skepti she can identify and also “ﬁnds” C cal, and no wonder; Julie’s family i heryl herself as the artist that she s posh, with a comfortable country e seeks. As Dunye identiﬁes herself state and"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 38,
+   "text": ".Reception Great Circle received .Reception Great Circle received ﬁrst edition hardcoverReception The book also debuted at number tw very favorable reviews, with a cumul very favorable reviews, with a cumul The novel debuted at number one on T o on The New York Times Hardcover No ative \"Rave\" rating at the review ag ative \"Rave\" rating at the review ag he New York Times ﬁction best-selle nﬁction best-sellers list on July 2 gregator website Book Marks, based o gregator website Book Marks, based o r list. As of the week ending Februa 8, 2019.[5] It spent eleven weeks on n 22 book reviews from mainstream li n 22 book reviews from mainstream li ry 20, 2021, the novel has spent 38 the list.[6]Reception[edit]At t terary critics. The novel debuted at terary critics. The novel debuted at weeks on the list.At the review ag he review aggregator website Book Ma number fourteen on The New York Tim number fourteen on The New York Tim gregator website Book Marks, which a rks, which assigns individual rating es Hardcover ﬁction best-seller lis es Hardcover ﬁction best-seller lis ssigns individual ratings to book re s to book reviews from mainstream li t for the week ending May t for the week ending May views from mainstream literary criti terary critics, the book received a cs, the novel received a cumulative cumulative \"Positive\" rating based o \"Rave\" rating based on 38 reviews, w n 29 reviews: 12 \"Rave\" reviews, 6 \" ith only one \"mixed\" review. Publish Positive\" reviews, 9 \"Mixed\" reviews ers Weekly wrote, \"Bennett renders h , and 2 \"Pan\" reviews.[7]Publisher er characters and their struggles wi s Weekly gave the book a mixed revie th great compassion, and explores th w, writing, \"Unfortunately, all thre e complicated state of mind that Ste e lla ﬁnds herself in while passing a s white.\" In its"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 38,
+   "text": "8, 2021. Critics praised the novel 8, 2021. Critics praised the novel for sustaining its length and for Sh for sustaining its length and for Sh ipstead’s research and intricate nov ipstead’s research and intricate nov el structure for perfectly interweav el structure for perfectly interweav ing the parallel narratives, despite ing the parallel narratives, despite the time and circumstances separati the time and circumstances separati ng them.In its starred review, Pub ng them.In its starred review, Pub lishers Weekly wrote, \"Shipstead man lishers Weekly wrote, \"Shipstead man ages to portray both Marian’s and Ha ages to portray both Marian’s and Ha dley’s dley’s"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 39,
+   "text": "Table 17|All-IrelandSeniorFootballChampionshipFinal,from Wikipedia September21.Thename of the team Tyrone appears both in the second neighbours[𝑁2"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 39,
+   "text": "1, 𝐹2 1]of chunk 𝐶1and in the subsequent chunk 𝐶2, where the loss for those tokens is signiﬁcantly reduced byRetro."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 39,
+   "text": "2021 All-Ireland Senior Football Cha 2021 All-Ireland Senior Football Cha 2018 All-Ireland Senior Football Cha 2018 All-Ireland Senior Football Cha mpionship FinalThe 2021 All-Irelan mpionship Final The 2021 All-Irelan mpionship FinalThe 2018 All-Irelan mpionship FinalThe 2018 All-Irelan d Senior Football Championship Final d Senior Football Championship Final d Senior Football Championship Final d Senior Football Championship Final was the 134th ﬁnal of the All-Irel was the 134th ﬁnal of the All-Irel was the 131st ﬁnal of the All-Irel was the 131st ﬁnal of the All-Irel and Senior Football Championship and and Senior Football Championship and and Senior Football Championship and and Senior Football Championship and the culmination of the 2021 All-Ire the culmination of the 2021 All-Ire the culmination of the 2018 All-Ire the culmination of the 2018 All-Ire land Senior Football Championship. T land Senior Football Championship. T land Senior Football Championship in land Senior Football Championship in he match was played at Croke Park in he match was played at Croke Park in Gaelic football. The match was play Gaelic football. The match was play Dublin on 11 September 2021. It was Dublin on 11 September 2021. It was ed at Croke Park in Dublin on 2 Sept ed at Croke Park in Dublin on 2 Sept originally scheduled originally scheduled ember 2018.[3]It was the second ti ember 2018.It was the second time me the teams had met in the ﬁnal; D the teams had met in the ﬁnal; Dubl ublin won the ﬁrst encounter in 199 in won the ﬁrst encounter in 1995. 5.The ﬁnal was shown live in Irel It was the third consecutive year th and on RTÉ Two as part of The Sunday at a team qualiﬁed under the system Game live programme, presented by M of second chances introduced in 200 ichael Lyster from Croke Park, with 1; Tyrone qualiﬁed despite defeat i studio analysis from Joe Brolly, n its provincial championship.Dubl in won the ﬁnal by a margin of six points"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 39,
+   "text": "for 28 August but had to be postpon for 28 August but had to be postpon game 23–23 after extra time, howeve with a last-ditch plan of action – ed by two weeks when the – semi-ﬁna ed by two weeks when the – semi-ﬁna r Ulster progressed under the compet play the Munster/Ulster Semi-Final o l was postponed due to a COVID-19 ou l was postponed due to a COVID-19 ou ition rules as they scored three tir n March 16th, with the winners to pl tbreak. Ulster champions Tyrone took tbreak. Ulster champions Tyrone took es in the match against Leinster’s t ay Connacht in the following day’s F on Connacht champions Mayo, in what on Connacht champions Mayo, in what wo. The semi-ﬁnals took place in mi inal.On March 16th then Munster ha was their ﬁrst ever meeting in a f was their ﬁrst ever meeting in a f d November and saw both the away tea d an easy win over Ulster (9-07 to 0 inal, winning their 4th title after inal, winning their 4th title after ms win, as Ulster beat Glasgow and E -00) but thankfully for the Munster a 2–14 to 0–15 win. Mayo lost a 2–14 to 0–15 win. Mayo lost dinburgh beat Connacht. The ﬁnal wa players, the pitch cut up so badly d s held on Saturday December 20 at Mu uring the game, it was decided to po rrayﬁeld Stadium and saw Ulster bea stpone the following day’s hurling F t Edinburgh 21–27 to win the Celtic inal (until Easter Sunday) with the Cup.2004–05 seasonThe format of football Final going ahead on its ow the competition was changed for the n on St. Patrick’s Day.Less than a second edition of the competition. T week later, on March 23rd, seven he competition was moved to April an d May to run after the conclusion of"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 39,
+   "text": "the Celtic League competition, with only eight"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 39,
+   "text": "their 11th consecutive ﬁnal since their 11th consecutive ﬁnal since 1-16 to 0-15 winners to qualify for which Dublin won by 0-12 to 0-9.D 1989, losing 6 ﬁnals in 9 years, wi 1989, losing 6 ﬁnals in 9 years, wi their 10th league ﬁnal in the past ublin are going for an unprecedented th this latest defeat on an identica th this latest defeat on an identica 13 years.They have won seven of t fourth successive Championship win l scoreline to 2020, when Mayo lost l scoreline to 2020, when Mayo lost heir previous league ﬁnals under Co over Kerry. Prior to their current r to Dublin.Background were aiming to Dublin.Background were aiming dy since 2002, losing the other two un, which started with the 2011 Allto win their fourth title and ﬁrst to win their fourth title and ﬁrst to Waterford (2007 ) and Dublin (201 Ireland ﬁnal, they had only managed All-Ireland since 1951. Since then, All-Ireland since 1951. Since then, 1 ).Despite the defeat there were two consecutive victories over them they had lost ten ﬁnals (1989, 1996 they had lost ten ﬁnals (1989, 1996 some distinct positives from a Galwa on two separate occasions - 1909 an , 1997, 2004, 2006, , 1997, 2004, 2006, y perspective- most notably the soli d ’24, 1976 and ’77.The longest wi d displays of Daithí Burke at centre nning sequence in the rivalry was se -back, Joseph Cooney at wing-back an t by Kerry between 1941 and 1975, wh d Ronan Burke at full-back. Colm Cal en they won each of the six Champion lanan continued his excellent form i ship meetings. Kerry went nine games n goal and also hit a stunning free unbeaten between 1978 and 2009, wit from distance.Indeed it was not th h four victories either side of a dr e Galway defence that was the proble amatic draw at the quarter-ﬁnal sta m ge in Thurles in 2001.Sunday will mark their 11th"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 39,
+   "text": "2012, 2013, 2016, 2017, 2020). app 2012, 2013, 2016, 2017, 2020). app eared in their seventh ﬁnal, winnin eared in their seventh ﬁnal, winnin g on three occasions in 2003, 2005 a g on three occasions in 2003, 2005 a nd 2008.This ﬁnal was the ﬁfth to nd 2008.This ﬁnal was the ﬁfth to be contested by county teams from C be contested by county teams from C onnacht and Ulster, the other ﬁnals onnacht and Ulster, the other ﬁnals were 1925 (Galway beat Cavan), 1943 were 1925 (Galway beat Cavan), 1943 (Roscommon beat Cavan), 1948 (Cavan (Roscommon beat Cavan), 1948 (Cavan beat beat"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 40,
+   "text": "Table18|2020SummerParalympics,fromWikipediaSeptember21.Theoriginaldatesoftheevent, 25Augustto6September2020,appearsbothintheneighbors[𝑁1 1, 𝐹1 1], [𝑁2 1, 𝐹2 1]ofchunk𝐶1andinthe subsequent chunk 𝐶2, where the loss for those tokens is signiﬁcantly reduced byRetro.Interestingly, in this case, the neighbors were written at a time when the event hadn’t yet been postponed."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 40,
+   "text": "2020 Summer ParalympicsThe , brand 2020 Summer Paralympics The , brand pics Games.* The 2020 Summer Paraly 2020 Summer ParalympicsTheare an ed as the Tokyo 2020 Paralympic Game ed as the Tokyo 2020 Paralympic Game mpics are an upcoming major internat upcoming major international multis, was an international multi-sport s, was an international multi-sport ional multi-sport event for athletes sport event for athletes with disabi parasports event held from 24 August parasports event held from 24 August with disabilities governed by the I lities governed by the International to 5 September 2021 in Tokyo, Japan to 5 September 2021 in Tokyo, Japan nternational Paralympic Committee. S Paralympic Committee. Scheduled as . They were the 16th Summer Paralymp . They were the 16th Summer Paralymp cheduled as the 16th Summer Paralymp the 16th Summer Paralympic Games, th ic Games as organized by the Interna ic Games as organized by the Interna ic Games, it is planned to be held i ey are scheduled to be held in Tokyo tional Paralympic Committee (IPC). tional Paralympic Committee (IPC). n Tokyo, Japan from 25 August to 6 S , Japan between 24 August and 5 Sept eptember 2020.3. 2019 BWF Para-Bad ember 2021. Originally due to take p minton World Championships- The 20 lace between 25 August and 6 Septemb 19 BWF Para-Badminton World Champion er 2020. On 24 March 2020, the IOC a ships was held from 20 to 25 August nd the Tokyo Organizing Committee of 2019 in Basel, Switzerland.- Men’s ﬁcially announced that the 2020 Sum event: Gold Medal: Pramod Bhagat in mer Olympics and 2020 Summer Paralym Singles SL3 Event and Pramod Bhagat pics would be postponed to 2021, due and Manoj to the COVID-19 pandemic, marking t he ﬁrst time that the Paralympics h as been postponed. They will still b e publicly marketed as Originally scheduled to take place f Originally scheduled to take place f once submitted.This process was u Olympiad, have now been postponed a rom 25 August to 6 September 2020, i rom 25 August to 6 September 2020, i ndertaken following the postponement nd rescheduled for 23 July to 8 Augu n March 2020 both the 2020 Summer Ol n March 2020 both the 2020 Summer Ol of the Tokyo 2020 Games due to the st 2021 in Tokyo, Japan.The Games ympics and Paralympics were postpone ympics and Paralympics were postpone COVID-19 pandemic, with both the Oly were postponed in March 2020 as a re d by one year due to the COVID-19 pa d by one year due to the COVID-19 pa mpics and Paralympics pushed back a sult of the worldwide Covid-19 pande ndemic, with the rescheduled Games s ndemic, with the rescheduled Games s year.Now, the Tokyo 2020 Olympics mic, although they will still keep t till referred to as Tokyo 2020 for m till referred to as Tokyo 2020 for m are scheduled for July 23 to August he name Tokyo 2020 for marketing and arketing and branding purposes.As arketing and branding purposes.As 8 while the Paralympics are due to f branding purposes.This will be th with the Olympics, the Games were la with the Olympics, the Games were la ollow from August 24 to September 5. e ﬁrst time the Olympic Games have rgely held behind rgely held behind The refund process is separate for been postponed rather than cancelled ticketholders outside of Japan, who . purchased tickets through authorise d ticket resellers (ATR).Each ATR has its own individual refund proced ure.Early ﬁgures from the refund process for the Tokyo 2020 Olympics stated that around 18 per cent closed doors with no outside specta closed doors with no outside specta has been rescheduled to May 1-4 bec Olympic Games, when Tokyo became th tors due to a state of emergency in tors due to a state of emergency in ause of travel restrictions under th e ﬁrst city in Asia to host the Oly the Greater Tokyo Area and other pre the Greater Tokyo Area and other pre e current state of emergency in Toky mpic and Paralympic Games, but unfor fectures. The Games were the second fectures. The Games were the second o and other 10 prefectures across Ja tunately strong winds made it an imp Summer Paralympics hosted by Tokyo s Summer Paralympics hosted by Tokyo s pan.The Tokyo 2020 organizing comm ossible task this time around.Memb ince 1964, and the third Paralympics ince 1964, and the third Paralympics ittee announced that the ﬁrst of 18 ers of the Tokyo Organising Committe held in Japan overall since the 199 held in Japan overall since the 199 test events for the Olympic and Par e of the Olympic and Paralympic Game 8 Winter Paralympics in Nagano. Th 8 Winter Paralympics in Nagano. Th alympic Games will involve wheelchai s (Tokyo 2020), Tokyo Metropolitan G e Games featured e Games featured r rugby, which will be held in Yoyog overnment oﬃcials, Tokyo 2020 Torc i National Stadium from April 3 to 4 h Relay Oﬃcial Ambassadors and rep .The FINA Diving World Cup will fo resentatives from Miyagi Prefecture llow from April 18 to 23 at the Toky joined the arrival ceremony.FLAME o Aquatics Centre, which will also s OF RECOVERYThe Olympic ﬂame will erve as an Olympic qualifying event. now be put on display at various loc The spread of the COVID-19 pandemi ations in the Tohoku region, to high c has slowed down in Tokyo three wee light the message of hope in the are ks after the Japanese capital entere as worst aﬀected by the 2011 Great d a state of emergency on East Japan Earthqu 539 medal events in 22 sports, with 539 medal events in 22 sports, with badminton and taekwondo both making badminton and taekwondo both making their Paralympic debut to replace f their Paralympic debut to replace f ootball 7-a-side and sailing. China ootball 7-a-side and sailing. China topped the medal table for the ﬁfth topped the medal table for the ﬁfth consecutive Paralympics, with 96 go consecutive Paralympics, with 96 go lds and 207 total medals. Great Brit lds and 207 total medals. Great Brit ain ﬁnished secondfor the ninth t ain ﬁnished secondfor the ninth t ime, ime,"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 41,
+   "text": "Table 19|Daniel Radcliﬀe, from Wikitext103Valid, retrieval data from c4.The chunks 𝐶2and 𝐶3are almost entirelyretrievedfromneighbours[𝑁1, 𝐹1]and[𝑁2, 𝐹2]respectively,uptoformattingdiﬀerences,which dramaticallyreducesthelossforthesetokens.Thisexampleillustratesthatwhentrainingdataleaksinto evaluation sets despite deduplication, ourRetromodel can directly exploit this leakage."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 41,
+   "text": "= Daniel Radcliﬀe =Daniel Jacob R = Daniel Radcliﬀe = Daniel Jacob R Daniel Jacob Radcliﬀe (born 23 July Daniel Jacob Radcliﬀe (born 23 July adcliﬀe ( born 23 July 1989 ) is an adcliﬀe ( born 23 July 1989 ) is an 1989) is an English actor who rose 1989) is an English actor who rose English actor who rose to prominenc English actor who rose to prominenc to prominence as the title character to prominence as the title character e as the title character in the Harr e as the title character in the Harr in the Harry Potter ﬁlm series. He in the Harry Potter ﬁlm series. He y Potter ﬁlm series. He made his ac y Potter ﬁlm series. He made his ac made his acting debut at 10 years o made his acting debut at 10 years o ting debut at 10 years of age in BBC ting debut at 10 years of age in BBC f age in BBC One’s 1999 television f f age in BBC One’s 1999 television m One’s 1999 television ﬁlm David Co One’s 1999 television ﬁlm David Co ilm David Copperﬁeld, followed by h ovie David Copperﬁeld, followed by pperﬁeld, followed by his cinematic pperﬁeld, followed by his cinematic is cinematic debut in 2001’s The Tai his ﬁlm debut in 2001’s The Tailor debut debut lor of Panama. At age 11, he was cas of Panama. At age 11, he was cast as t as Harry Potter in the ﬁrst Harry Harry Potter in the ﬁrst Harry Pot Potter ﬁlm, and starred in the ser ter ﬁlm, and starred in the series ies for 10 years until the release o for 10 years until the release of th f the eighth and ﬁnal ﬁlm in 2011. e eighth and ﬁnal ﬁlm in 2011. Rad Radcliﬀe began to branch out to s cliﬀe began to branch out to stage tage acting in 2007, starring in the acting in 2007, starring in the Lond London and New York productions of on and New York productions of Equus Equus, and , and in the"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 41,
+   "text": "in 2001’s The Tailor of Panama. At in 2001’s The Tailor of Panama. At in 2001’s The Tailor of Panama. At of Panama. At age 11, he was cast a age 11, he was cast as Harry Potter age 11, he was cast as Harry Potter age 11, he was cast as Harry Potter s Harry Potter in the ﬁrst Harry Po in the ﬁrst Harry Potter ﬁlm, and in the ﬁrst Harry Potter ﬁlm, and in the ﬁrst Harry Potter ﬁlm, and tter ﬁlm, and starred in the series starred in the series for 10 years u starred in the series for 10 years u starred in the series for 10 years u for 10 years until the release of t ntil the release of the eighth and f ntil the release of the eighth and f ntil the release of the eighth and f he eighth and ﬁnal ﬁlm in 2011.R inal ﬁlm in 2011.Radcliﬀe began inal ﬁlm in 2011.Radcliﬀe began inal ﬁlm in 2011.Radcliﬀe began adcliﬀe began to branch out to stag to branch out to stage acting in 200 to branch out to stage acting in 200 to branch out to stage acting in 200 e acting in 2007, starring in the Lo 7, starring in the London and New 7, starring in the London and New 7, starring in the London and New Yo ndon and New York productions of Equ rk productions of Equus, and in the us, and in the 2011 Broadway revival 2011 Broadway revival of the musical of the musical How to Succeed in Bu How to Succeed in Business Without siness Without Really Trying. He sta Really Trying. He starred in the 201 rred in the 2012 horror ﬁlm The Wom 2 horror ﬁlm The Woman in Black, an an in Black, and played beat poet Al d played beat poet Allen Ginsberg in len Ginsberg in the 2013 independent the 2013 independent ﬁlm Kill Your ﬁlm Kill Your Darlings. He has con Darlings.He has contributed to ma tributed to many charities, includin ny charities g Demelza House Children’s"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 41,
+   "text": "York productions of Equus, and in t York productions of Equus, and in t York productions of Equus, and in t in the 2011 Broadway revival of the he 2011 Broadway revival of the musi he 2011 Broadway revival of the musi he 2011 Broadway revival of the musi musical How to Succeed in Business cal How to Succeed in Business Witho cal How to Succeed in Business Witho cal How to Succeed in Business Witho Without Really Trying. He starred in ut Really Trying. He starred in the ut Really Trying. He starred in the ut Really Trying. He starred in the the 2012 horror ﬁlm The Woman in B 2012 horror ﬁlm The Woman in Black, 2012 horror ﬁlm The Woman in Black, 2012 horror ﬁlm The Woman in Black, lack, and played beat poet Allen Gin and played beat poet Allen Ginsberg and played beat poet Allen Ginsberg and played beat poet Allen Ginsberg sberg in the 2013 independent ﬁlm K in the 2013 independent ﬁlm Kill Y in the 2013 independent ﬁlm Kill Y in the 2013 independent ﬁlm Kill Y ill Your Darlings. He has contribute our <unk>.He has contributed to ma our <unk>.He has contributed to ma our Darlings.He has contributed to d to many charities, including Demel ny charities, ny charities, many charities, including Demelza H za House Children’s Hospice and The ouse Children’s Hospice and The Trev Trevor Project. He also made public or Project. He also made public serv service announcements for the latter ice announcements for the latter. In . In 2011, he was awarded the Trevor 2011, he was awarded the Trevor Pro Project’s \"Hero Award.\" ject’s \"Hero Award.\"Sources disagr ee about Radcliﬀe’s personal wealth ; he was reported to have earned £1 million for the ﬁrst Harry Potter"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 41,
+   "text": "including <unk> Hospice Care for Ch including <unk> Hospice Care for Ch ildren, and The Trevor Project for s ildren, and The Trevor Project for s uicide prevention among LGBTQ youth, uicide prevention among LGBTQ youth, which gave him its Hero Award in 20 which gave him its Hero Award in 20 11.= = Early life = =Radcliﬀe w 11.= = Early life = =Radcliﬀe w as born in West London, England. He as born in West London, England. He is the only child of Alan George Rad is the only child of Alan George Rad cliﬀe, a literary agent, and cliﬀe, a literary agent, and"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 42,
+   "text": "Table 20|Sample-Déclarationdesdroitsdel’homme:Articlepremier.TheRetro[Off]sample has correct syntax and is almost plausible but is hallucinated.TheRetro[On]sample is correctly copied from neighbour data, and robustly re-formated according to our prompt."
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 42,
+   "text": "Article premier - Les hommes Article premier - Les hommes de l’homme et du citoyen.Ar Les hommes naissent et demeur naissent et demeurent libres e naissent et demeurent libres e ticle 1erLes hommes naissent ent libres et égaux en droits. t égaux en droits. Les distinc t égaux en droits. Les distinc et demeurent libres et égaux Les distinctions sociales ne tions sociales ne peuvent être tions sociales ne peuvent être en droits. Les distinctions so peuvent être fondées que sur l fondées que sur l’utilité com fondées que sur l’utilité com ciales ne peuvent être fondées ’utilité commune.Art. 2. mune.Article 2.- Le but de mune.Article 2.- Le but de que sur l’utilité commune.A Le but de toute association po toute association politique e toute association politique e rticle 2Le but de toute asso litique est la conservation de st la conservation des droits st la conservation des droits ciation politique est la conse s droits naturels et imprescri naturels et naturels et rvation des droits naturels et ptibles de l’Homme. Ces droits imprescriptibles de l’homme. sont la liberté, la propriété Ces droits sont la liberté, la , la sûreté, et la résistance propriété, la sûreté, et la r à l’oppression.Art. 3. -Le ésistance à l’oppression.Art principe de toute Souverainet icle 3Le principe de toute s é réside essentiellement dans ouveraineté réside essentielle la Nation. Nul corps, nul indi ment dans la nation. Nul corps vidu ne peut exercer d’autorit , nul individu ne peut exercer é qui n’en émane expressément. d’autorité qui n’en Art"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 42,
+   "text": "imprescriptibles de l’homme, imprescriptibles de l’homme. criptibles del’homme. Ces dro et imprescriptibles de l’homm et par conséquent la garantie Ces droits sont la liberté, la its sont la liberté, la propri e. Ces droits sont la liberté, à chacun des droits suivants propriété, la sûreté et la ré été, la sûretéet la résistanc la propriété, la sûreté et la : Article 3.- La propriété sistance à l’oppression.Arti e à l’oppression.Article 3 résistance à l’oppression.A est un droit inviolable et sa cle 3.- Le principe de toute Le principe de toute souverai rticle 3 - Le principe de tout cré. Toute personne a le droit souveraineté réside essentiel neté résideessentiellement da e souveraineté réside essentie de procéder à sa propre cons lement dans la nation. Nul cor ns la Nation. Nul corps, nul i llement dans la Nation. Nul co ervation. Article 4.- Le ps, nul individu ne peut exerc ndividu nepeut exercer d’auto rps, nul individu ne peut exer er d’autorité qui n rité qui n’en émane expresséme cer d’autorité qui n’en émane nt.Article 4 - La liberté co expressément.Article 4 - La nsiste à pouvoir faire tout ce liberté consiste à pouvoir fai quine nuit pas à autrui : ai re tout ce qui ne nuit pas à a nsi, l’exercice des droits nat utrui : ainsi, l’exercice des urelsde chaque homme n’a de b droits naturels de chaque homm ornes que celles qui assurent e n’a de bornes que celles qui auxautres membres de la socié assurent aux autres membres d té la jouissance de e la société la jouissance de ces mêmes droits. Ces bornes"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 42,
+   "text": "but de toute association est ’en émane expressément.Artic mane expressément.Article 4 mane expressément.Article 4 la défense des droits de l’hom le 4.- La liberté consiste à - La liberté consiste à pouvoi - La liberté consiste à pouvoi me et du citoyen. Tout citoye pouvoir faire tout ce qui ne r faire tout ce qui ne nuit pa r faire tout ce qui ne nuit pa n a le droit de participer à l nuit pas à autrui : ainsi, l’e s à autrui : ainsi, l’exercice s à autrui : ainsi, l’exercice a direction des aﬀaires publi xercice des droits naturels de des droits naturels de chaque des droits naturels de chaque ques. Article 5.- L’impuni chaque homme n’a de bornes qu homme n’a de bornes que celle homme n’a de bornes que celle té n’a jamais été et ne sera j e celles qui assurent aux autr s qui assurent aux autres memb s qui assurent aux autres memb amais une ﬁn en elle-même. L’ es membres de la société la jo res de la société la jouissanc res de la société la jouissanc imp uissance de ces mêmes e de ces mêmes droits. Ces bor e de ces mêmes droits. Ces bor nes ne peuvent être déterminée nes ne peuvent être déterminée s que par la loi.Article 5 s que par la loi.Article 5 - La loi n’a le droit de défend La loi n’a le droit de défend re que les actions nuisibles à re que les actions nuisibles à la société. Tout ce qui n’est la société. Tout ce qui n’est pas défendu par la loi ne peu pas défendu par la loi ne peu t être empêché, et nul ne peut t être empêché, et nul ne peut être contraint à faire ce qu’ être contraint à faire ce qu’ elle n elle n"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 42,
+   "text": "unité, comme le despotisme, s droits. Ces bornes ne peuvent ’est toujours révélée être un être déterminées que par la l instrument d’oppression. La ty oi.Article 5.- La loi n’a rannie qui s’est élue juge su le droit de défendre que les a prême de la conscience des aut ctions nuisibles à la société. res ne peut être jugée. La jus Tout ce qui n’est pas défendu tice se trouve dans la consci par la loi ne peut être empêc ence de chaque citoyen, hé, et nul ne peut être"
+  },
+  {
+   "section": "Appendix",
+   "heading": "4 training nei.",
+   "page": 43,
+   "text": "Table21|Sample-Decimalsof𝜋.TheRetro[Off]samplequicklydivergestwodigitsaftertheend of the prompt whereasRetro[On]correctly outputs a large number of𝜋digits, directly copied from the neighbours data."
+  }
+ ]
+}

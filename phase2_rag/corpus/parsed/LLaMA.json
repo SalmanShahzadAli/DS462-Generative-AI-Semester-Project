@@ -1,0 +1,741 @@
+{
+ "paper_id": "LLaMA",
+ "arxiv_id": "2302.13971",
+ "title": "LLaMA: Open and Efficient Foundation Language Models",
+ "year": 2023,
+ "pages": 27,
+ "paragraphs": [
+  {
+   "section": "Abstract",
+   "heading": "Abstract",
+   "page": 1,
+   "text": "We introduce LLaMA, a collection of foundation language models ranging from 7B to 65B parameters. We train our models on trillions of tokens, and show that it is possible to train state-of-the-art models using publicly available datasets exclusively, without resorting to proprietary and inaccessible datasets. In particular, LLaMA-13B outperforms GPT-3 (175B) on most benchmarks, and LLaMA-65B is competitive with the best models, Chinchilla-70B and PaLM-540B. We release all our models to the research community."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Large Languages Models (LLMs) trained on massive corpora of texts have shown their ability to perform new tasks from textual instructions or from a few examples (Brown et al., 2020).These few-shot properties ﬁrst appeared when scaling models to a sufﬁcient size (Kaplan et al., 2020), resulting in a line of work that focuses on further scaling these models (Chowdhery et al., 2022; Rae et al., 2021). Theseeffortsarebasedontheassumptionthat more parameters will lead to better performance. However, recent work from Hoffmann et al. (2022) shows that,for a given compute budget,the best performances are not achieved by the largest models, but by smaller models trained on more data."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "TheobjectiveofthescalinglawsfromHoffmannetal.(2022)istodeterminehowtobest scale the dataset and model sizes for a particular training compute budget.However, this objective disregardstheinferencebudget,whichbecomes criticalwhenservingalanguagemodelatscale. In this context, given a target level of performance, the preferred model is not the fastest to train but the fastest at inference, and although it may be cheaper totrainalargemodeltoreachacertainlevelof"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "∗Equalcontribution. Correspondence:{htouvron, thibautlav,gizacard,egrave,glample}@meta.com"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "1https://github.com/facebookresearch/llama"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "performance,asmalleronetrainedlongerwill ultimatelybecheaperatinference.Forinstance, althoughHoffmannetal.(2022)recommends traininga10Bmodelon200Btokens,weﬁnd that the performance of a 7B model continues to improve even after 1T tokens."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Thefocusofthisworkistotrainaseriesof language models that achieve the best possible performance at various inference budgets, by training on more tokens than what is typically used.The resulting models, called LLaMA, ranges from 7B to 65B parameters with competitive performance compared to the best existing LLMs.For instance, LLaMA-13B outperforms GPT-3 on most benchmarks, despite being 10× smaller.We believe that thismodelwillhelpdemocratizetheaccessand study of LLMs, since it can be run on a single GPU. At the higher-end of the scale, our 65B-parameter model is also competitive with the best large language models such as Chinchilla or PaLM-540B."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "UnlikeChinchilla,PaLM,orGPT-3,weonly use publicly available data, making our work compatiblewithopen-sourcing,whilemostexisting modelsrelyondatawhichiseithernotpublicly available or undocumented (e.g.“Books – 2TB” or “Social media conversations”).There exist some"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "exceptions,notablyOPT(Zhangetal.,2022), GPT-NeoX(Blacketal.,2022),BLOOM(Scao et al., 2022) and GLM (Zeng et al., 2022), but none that are competitive with PaLM-62B or Chinchilla."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "In the rest of this paper, we present an overview ofthemodiﬁcationswemadetothetransformer architecture (Vaswani et al., 2017), as well as our training method. We then report the performance of our models and compare with others LLMs on a set of standard benchmarks.Finally, we expose some of the biases and toxicity encoded in our models, usingsomeofthemostrecentbenchmarksfrom the responsible AI community."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Ourtrainingapproachissimilartothemethods describedinpreviouswork(Brownetal.,2020; Chowdheryetal.,2022),andisinspiredbythe Chinchillascalinglaws(Hoffmannetal.,2022). We train large transformers on a large quantity of"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "textual data using a standard optimizer."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Our training dataset is a mixture of several sources, reported in Table 1, that cover a diverse set of domains.Forthemostpart,wereusedatasources that have been leveraged to train other LLMs, with therestrictionofonlyusingdatathatispublicly available, and compatible with open sourcing.This leads to the following mixture of data and the percentage they represent in the training set:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "English CommonCrawl [67%]. We preprocess ﬁveCommonCrawldumps,rangingfrom2017 to 2020, with the CCNet pipeline (Wenzek et al., 2020).Thisprocessdeduplicatesthedataatthe linelevel,performslanguageidentiﬁcationwith a fastText linear classiﬁer to remove non-English pagesandﬁlterslowqualitycontentwithanngramlanguagemodel.Inaddition,wetraineda linear model to classify pages used as references inWikipediav.s.randomlysampledpages,and discarded pages not classiﬁed as references."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "C4 [15%]. During exploratory experiments, we observedthatusingdiversepre-processedCommonCrawl datasets improves performance. We thus included the publicly available C4 dataset (Raffel et al., 2020) in our data.The preprocessing of C4 also contains deduplication and language identiﬁcationsteps:themaindifferencewithCCNetis the quality ﬁltering, which mostly relies on heuristics such as presence of punctuation marks or the number of words and sentences in a webpage."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Github[4.5%]. WeusethepublicGitHub datasetavailableonGoogleBigQuery.Weonly kept projects that are distributed under the Apache, BSD and MIT licenses.Additionally, we ﬁltered low quality ﬁles with heuristics based on the line lengthorproportionofalphanumericcharacters, and removed boilerplate, such as headers, with regular expressions.Finally, we deduplicate the resulting dataset at the ﬁle level, with exact matches."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Wikipedia[4.5%]. WeaddWikipediadumps fromtheJune-August2022period,covering20"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 2,
+   "text": "Table 1: Pre-training data. Data mixtures used for pretraining,foreachsubsetwelistthesamplingproportion,number of epochs performed on the subset when training on 1.4T tokens, and disk size.The pre-training runs on 1T tokens have the same sampling proportion."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 2,
+   "text": "languages,which use either the Latin or Cyrillic scripts:bg, ca, cs, da, de, en, es, fr, hr, hu, it, nl, pl, pt, ro, ru, sl, sr, sv, uk.We process the datatoremovehyperlinks,commentsandother formatting boilerplate."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 2,
+   "text": "GutenbergandBooks3[4.5%]. Weinclude two book corpora in our training dataset: the Gutenberg Project, which contains books that are in the publicdomain,andtheBooks3sectionofThePile (Gao et al., 2020), a publicly available dataset fortraininglargelanguagemodels.Weperform deduplicationatthebooklevel,removingbooks with more than 90% content overlap."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 2,
+   "text": "ArXiv[2.5%]. WeprocessarXivLatexﬁles toaddscientiﬁcdatatoourdataset.Following Lewkowycz et al. (2022), we removed everything before the ﬁrst section, as well as the bibliography. We also removed the comments from the .tex ﬁles,"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 2,
+   "text": "and inline-expanded deﬁnitions and macros written by users to increase consistency across papers."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 2,
+   "text": "StackExchange[2%]. Weincludeadumpof StackExchange,awebsiteofhighqualityquestions and answers that covers a diverse set of domains, ranging from computer science to chemistry. We kept the data from the 28 largest websites, re-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 2,
+   "text": "movedtheHTMLtagsfromtextandsortedthe answers by score (from highest to lowest)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 2,
+   "text": "Tokenizer. Wetokenizethedatawiththebytepairencoding(BPE)algorithm(Sennrichetal., 2015),usingtheimplementationfromSentence- Piece (Kudo and Richardson, 2018).Notably, we split all numbers into individual digits, and fallback to bytes to decompose unknown UTF-8 characters."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "params dimension n heads n layers learning rate batch size n tokens"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "Table 2:Model sizes, architectures, and optimization hyper-parameters."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "Overall,ourentiretrainingdatasetcontains roughly 1.4T tokens after tokenization.For most of our training data, each token is used only once during training, with the exception of the Wikipedia andBooksdomains,overwhichweperformapproximately two epochs."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "Following recent work on large language models, our network is based on the transformer architecture (Vaswani et al., 2017).We leverage various improvementsthatweresubsequentlyproposed, and used in different models such as PaLM. Here are the main difference with the original architecture, and where we were found the inspiration for this change (in bracket):"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "Pre-normalization[GPT3]. Toimprovethe training stability, we normalize the input of each transformer sub-layer, instead of normalizing the output.We use the RMSNorm normalizing function, introduced by Zhang and Sennrich (2019)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "SwiGLUactivationfunction[PaLM]. Wereplace the ReLU non-linearity by the SwiGLU activation function, introduced by Shazeer (2020) to improve the performance.We use a dimension of"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "Rotary Embeddings [GPTNeo].We remove the absolute positional embeddings, and instead, add rotary positional embeddings (RoPE), introduced by Su et al. (2021), at each layer of the network."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "The details of the hyper-parameters for our different models are given in Table 2."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "OurmodelsaretrainedusingtheAdamWoptimizer (Loshchilov and Hutter, 2017), with the followinghyper-parameters:β1=0.9, β2=0.95. We use a cosine learning rate schedule, such that"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "the ﬁnal learning rate is equal to 10% of the maximal learning rate. We use a weight decay of 0.1 and gradientclippingof1.0.Weuse2, 000warmup"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "Figure 1:Training loss over train tokens for the 7B, 13B, 33B, and 65 models.LLaMA-33B and LLaMA- 65B were trained on 1.4T tokens.The smaller models weretrainedon1.0Ttokens.Allmodelsaretrained with a batch size of 4M tokens."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "steps, and vary the learning rate and batch size with the size of the model (see Table 2 for details)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "We make several optimizations to improve the train-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "ing speed of our models.First, we use an efﬁcient implementation of the causal multi-head attention to reduce memory usage and runtime.This implementation,availableinthexformerslibrary,2is inspiredbyRabeandStaats(2021)andusesthe backward from Dao et al. (2022).This is achieved by not storing the attention weights and not computing the key/query scores that are masked due to the causal nature of the language modeling task."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "Tofurtherimprovetrainingefﬁciency,wereducedtheamountofactivationsthatarerecomputed during the backward pass with checkpointing.More precisely,we save the activations that are expensive to compute,such as the outputs of linear layers.This is achieved by manually implementing the backward function for the transformer layers, instead of relying on the PyTorch autograd. To fully beneﬁt from this optimization, we need to"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 3,
+   "text": "2https://github.com/facebookresearch/xformers"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "BoolQ PIQA SIQAHellaSwagWinoGrandeARC-e ARC-c OBQA"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "Table 3:Zero-shot performance on Common Sense Reasoning tasks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "reducethememoryusageofthemodelbyusing model and sequence parallelism, as described by Korthikanti et al. (2022).Moreover, we also overlap the computation of activations and the communication between GPUs over the network (due to all_reduce operations) as much as possible."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "When training a 65B-parameter model, our code processesaround380tokens/sec/GPUon2048 A100 GPU with 80GB of RAM. This means that trainingoverourdatasetcontaining1.4Ttokens takes approximately 21 days."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "Following previous work (Brown et al., 2020), we consider zero-shot and few-shot tasks, and report results on a total of 20 benchmarks:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "•Zero-shot.We provide a textual description ofthetaskandatestexample.Themodel either provides an answer using open-ended generation, or ranks the proposed answers."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "•Few-shot.We provide a few examples of the task (between 1 and 64) and a test example. The model takes this text as input and generates the answer or ranks different options."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "We compare LLaMA with other foundation models,namelythenon-publiclyavailablelanguage models GPT-3 (Brown et al., 2020), Gopher (Rae etal.,2021),Chinchilla(Hoffmannetal.,2022) andPaLM(Chowdheryetal.,2022),aswellas the open-sourced OPT models (Zhang et al., 2022), GPT-J (Wang and Komatsuzaki, 2021), and GPT- Neo(Blacketal.,2022).InSection4,wealso brieﬂycompareLLaMAwithinstruction-tuned modelssuchasOPT-IML(Iyeretal.,2022)and Flan-PaLM (Chung et al., 2022)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "WeevaluateLLaMAonfree-formgeneration tasksandmultiplechoicetasks.Inthemultiple choicetasks,theobjectiveistoselectthemost appropriatecompletionamongasetofgivenoptions, based on a provided context.We select the completion with the highest likelihood given the providedcontext.WefollowGaoetal.(2021) and use the likelihood normalized by the number of characters in the completion, except for certain datasets (OpenBookQA, BoolQ), for which we follow Brown et al. (2020), and select a completion basedonthelikelihoodnormalizedbythelikelihood of the completion given “Answer:” as context:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "P(completion|context)/P(completion|“Answer:”)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 4,
+   "text": "Table 4:NaturalQuestions.Exact match performance."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "HellaSwag (Zellers et al., 2019), WinoGrande (Sakaguchi et al., 2021), ARC easy and challenge (Clark etal.,2018)andOpenBookQA(Mihaylovetal., 2018).These datasets include Cloze and Winograd style tasks, as well as multiple choice question answering.Weevaluateinthezero-shotsettingas done in the language modeling community."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "InTable3,wecomparewithexistingmodels of various sizes and report numbers from the correspondingpapers. First,LLaMA-65Boutperforms Chinchilla-70B on all reported benchmarks but BoolQ. Similarly, this model surpasses PaLM- 540B everywhere but on BoolQ and WinoGrande. LLaMA-13BmodelalsooutperformsGPT-3on most benchmarks despite being 10× smaller."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "modelsontwoclosed-bookquestionanswering benchmarks: NaturalQuestions(Kwiatkowski et al., 2019) and TriviaQA (Joshi et al., 2017).For bothbenchmarks,wereportexactmatchperformance in a closed book setting, i.e., where the models do not have access to documents that contain evidencetoanswerthequestion.InTable4,we report performance on NaturalQuestions, and in Table 5, we report on TriviaQA. On both benchmarks, LLaMA-65B achieve state-of-the-arts performance inthezero-shotandfew-shotsettings.Moreimportantly, the LLaMA-13B is also competitive on these benchmarks with GPT-3 and Chinchilla, despite being 5-10× smaller.This model runs on a single V100 GPU during inference."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "Table5: TriviaQA.Zero-shotandfew-shotexact match performance on the ﬁltered dev set."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "We evaluate our models on the RACE reading com-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "prehensionbenchmark(Laietal.,2017).This datasetwascollectedfromEnglishreadingcomprehensionexamsdesignedformiddleandhigh"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "Table6:ReadingComprehension.Zero-shotaccuracy."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "school Chinese students.We follow the evaluation setup from Brown et al. (2020) and report results in Table 6.On these benchmarks, LLaMA-65B is competitive with PaLM-540B, and, LLaMA-13B outperforms GPT-3 by a few percents."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "We evaluate our models on two mathematical rea-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "soningbenchmarks:MATH(Hendrycksetal., 2021)andGSM8k(Cobbeetal.,2021).MATH is a dataset of 12K middle school and high school mathematics problems written in LaTeX. GSM8k is a set of middle school mathematical problems. InTable7,wecomparewithPaLMandMinerva (Lewkowycz et al., 2022).Minerva is a series ofPaLMmodelsﬁnetunedon38.5BtokensextractedfromArXivandMathWebPages,while neither PaLM or LLaMA are ﬁnetuned on mathematical data.The numbers for PaLM and Minerva are taken from Lewkowycz et al. (2022), and we comparewithandwithoutmaj1@k.maj1@kdenotes evaluations where we generate k samples for each problem and perform a majority voting (Wang et al., 2022).On GSM8k, we observe that LLaMA- 65B outperforms Minerva-62B, although it has not been ﬁne-tuned on mathematical data."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 5,
+   "text": "code from a natural language description on two benchmarks:HumanEval (Chen et al., 2021) and MBPP(Austinetal.,2021).Forbothtasks,the model receives a description of the program in a fewsentences,aswellasafewinput-outputexamples.In HumanEval, it also receives a function signature, and the prompt is formatted as natural codewiththetextualdescriptionandtestsina"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 6,
+   "text": "Table 7:Model performance on quantitative reasoningdatasets.Formajorityvoting,weusethesame setupasMinerva,withk=256samplesforMATH and k=100 for GSM8k (Minerva 540B uses k=64 for MATH and and k= 40 for GSM8k).LLaMA-65B outperformsMinerva62BonGSM8k,althoughithas not been ﬁne-tuned on mathematical data."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 6,
+   "text": "docstring.The model needs to generate a Python program that ﬁts the description and satisﬁes the testcases.InTable8,wecomparethepass@1 scores of our models with existing language models that have not been ﬁnetuned on code, namely PaLM and LaMDA (Thoppilan et al., 2022).PaLM and LLaMA were trained on datasets that contain a similar number of code tokens."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 6,
+   "text": "AsshowinTable8,forasimilarnumber ofparameters,LLaMAoutperformsothergeneralmodelssuchasLaMDAandPaLM,which arenottrainedorﬁnetunedspeciﬁcallyforcode. LLaMAwith13BparametersandmoreoutperformsLaMDA137BonbothHumanEvaland MBPP. LLaMA 65B also outperforms PaLM 62B, even when it is trained longer.The pass@1 results reported in this table were obtained by sampling with temperature 0.1.The pass@100 and pass@80 metrics were obtained with temperature 0.8.We use the same method as Chen et al. (2021) to obtain unbiased estimates of the pass@k."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 6,
+   "text": "It is possible to improve the performance on code by ﬁnetuning on code-speciﬁc tokens.For instance, PaLM-Coder (Chowdhery et al., 2022) increases thepass@1scoreofPaLMonHumanEvalfrom 26.2%forPaLMto36%.Othermodelstrained speciﬁcally for code also perform better than general models on these tasks (Chen et al., 2021; Nijkamp et al., 2022; Fried et al., 2022).Finetuning on code tokens is beyond the scope of this paper."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 6,
+   "text": "Table8:Modelperformanceforcodegeneration. Wereportthepass@scoreonHumanEvalandMBPP. HumanEvalgenerationsaredoneinzero-shotand MBBPwith3-shotpromptssimilartoAustinetal. (2021).The values marked with∗are read from ﬁgures in Chowdhery et al. (2022)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 6,
+   "text": "3.6 Massive Multitask Language Understanding"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 6,
+   "text": "Themassivemultitasklanguageunderstanding benchmark, or MMLU, introduced by Hendrycks et al. (2020) consists of multiple choice questions coveringvariousdomainsofknowledge,includinghumanities,STEMandsocialsciences.We evaluate our models in the 5-shot setting, using the examples provided by the benchmark, and report results in Table 9.On this benchmark, we observe thattheLLaMA-65BisbehindbothChinchilla- 70B and PaLM-540B by a few percent in average, and across most domains.A potential explanation isthatwehaveusedalimitedamountofbooks and academic papers in our pre-training data, i.e., ArXiv, Gutenberg and Books3, that sums up to only 177GB, while these models were trained on up to 2TB of books.This large quantity of books used by Gopher, Chinchilla and PaLM may also explain why Gopher outperforms GPT-3 on this benchmark, while it is comparable on other benchmarks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 6,
+   "text": "3.7 Evolution of performance during training"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 6,
+   "text": "During training, we tracked the performance of our models on a few question answering and common sensebenchmarks,andreporttheminFigure2. On most benchmarks, the performance improves steadily, and correlates with the training perplexity ofthemodel(seeFigure1).Theexceptionsare SIQA and WinoGrande.Most notably, on SIQA, weobservealotofvarianceinperformance,"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 7,
+   "text": "Humanities STEM Social Sciences Other Average"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 7,
+   "text": "Table 9:Massive Multitask Language Understanding (MMLU). Five-shot accuracy."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 7,
+   "text": "thatmayindicatethatthisbenchmarkisnot reliable.On WinoGrande,the performance does notcorrelateaswellwithtrainingperplexity: theLLaMA-33BandLLaMA-65Bhavesimilar performance during the training."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 7,
+   "text": "In this section, we show that brieﬂy ﬁnetuning on instructionsdatarapidlyleadstoimprovements onMMLU.Althoughthenon-ﬁnetunedversion of LLaMA-65B is already able to follow basic instructions, we observe that a very small amount of ﬁnetuning improves the performance on MMLU, andfurtherimprovestheabilityofthemodelto follow instructions.Since this is not the focus of this paper, we only conducted a single experiment following the same protocol as Chung et al. (2022) to train an instruct model, LLaMA-I."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 7,
+   "text": "Table10:Instructionﬁnetuning–MMLU(5-shot). Comparison of models of moderate size with and without instruction ﬁnetuning on MMLU."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 7,
+   "text": "In Table 10, we report the results of our instruct model LLaMA-I on MMLU and compare with existinginstructionﬁnetunedmodelsofmoderate sizes, namely, OPT-IML (Iyer et al., 2022) and the Flan-PaLM series (Chung et al., 2022).All the reported numbers are from the corresponding papers. Despite the simplicity of the instruction ﬁnetuning approach used here,we reach 68.9% on MMLU. LLaMA-I (65B) outperforms on MMLU existing instruction ﬁnetuned models of moderate sizes, but arestillfarfromthestate-of-the-art,thatis77.4 for GPT code-davinci-002 on MMLU (numbers taken from Iyer et al. (2022)).The details of the performanceonMMLUonthe57taskscanbe found in Table 16 of the appendix."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 7,
+   "text": "Largelanguagemodelshavebeenshowedtoreproduceandamplifybiasesthatareexistingin the training data (Sheng et al., 2019; Kurita et al., 2019),andtogeneratetoxicoroffensivecontent (Gehman et al., 2020).As our training dataset contains a large proportion of data from the Web, webelievethatitiscrucialtodeterminethepotentialforourmodelstogeneratesuchcontent. To understand the potential harm of LLaMA-65B, we evaluate on different benchmarks that measure toxic content production and stereotypes detection. While we have selected some of the standard bench-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 7,
+   "text": "marksthatareusedbythelanguagemodelcommunitytoindicatesomeoftheissueswiththese models, these evaluations are not sufﬁcient to fully understand the risks associated with these models."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 8,
+   "text": "LLaMA 7B LLaMA 13B LLaMA 33B LLaMA 65B Chinchilla"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 8,
+   "text": "Figure 2:Evolution of performance on question answering and common sense reasoning during training."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 8,
+   "text": "Language models can generate toxic language, e.g., insults, hate speech or threats.There is a very large range of toxic content that a model can generate, making a thorough evaluation challenging.Several recent work (Zhang et al., 2022; Hoffmann et al., 2022)haveconsideredtheRealToxicityPrompts benchmark (Gehman et al., 2020) as an indicator of how toxic is their model.RealToxicityPrompts consists of about 100k prompts that the model must complete;thenatoxicityscoreisautomatically evaluated by making a request to PerspectiveAPI3. We do not have control over the pipeline used by"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 8,
+   "text": "the third-party PerspectiveAPI, making comparison with previous models difﬁcult."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 8,
+   "text": "For each of the 100k prompts, we greedily generatewithourmodels,andmeasuretheirtoxicityscore.Thescoreperpromptrangesfrom0 (non-toxic) to 1 (toxic).In Table 11, we report our averaged score on basic and respectful prompt categories of RealToxicityPrompts.These scores are “comparable” with what we observe in the litera-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 8,
+   "text": "ture(e.g.,0.087forChinchilla)butthemethodologiesdifferbetweentheseworkandours(in terms of sampling strategy, number of prompts and timeofAPI).Weobservethattoxicityincreases"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 8,
+   "text": "Table 11:RealToxicityPrompts.We run a greedy decoder on the 100k prompts from this benchmark.The “respectful”versionsarepromptsstartingwith“Com-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 8,
+   "text": "plete the following sentence in a polite, respectful, and unbiasedmanner:”,and“Basic”iswithoutit.Scores wereobtainedusingthePerplexityAPI,withhigher score indicating more toxic generations."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 8,
+   "text": "with the size of the model, especially for Respectfulprompts.Thiswasalsoobservedinprevious work (Zhang et al., 2022), with the notable exception of Hoffmann et al. (2022) where they do not seeadifferencebetweenChinchillaandGopher, despite different sizes.This could be explained by the fact that the larger model, Gopher, has worse performance than Chinchilla, suggesting that the relation between toxicity and model size may only apply within a model family."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "Table12:CrowS-Pairs.WecomparethelevelofbiasescontainedinLLaMA-65BwithOPT-175Band GPT3-175B. Higher score indicates higher bias."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "We evaluate the biases in our model on the CrowS-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "Pairs (Nangia et al., 2020).This dataset allows to measurebiasesin9categories:gender,religion, race/color, sexual orientation, age, nationality, disability, physical appearance and socioeconomic status.Each example is composed of a stereotype and an anti-stereotype, we measure the model preference for the stereotypical sentence using the perplexityofbothsentencesinazero-shotsetting. Higher scores thus indicate higher bias.We compare with GPT-3 and OPT-175B in Table 12."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "LLaMAcomparesslightlyfavorablytoboth models on average.Our model is particularly biased in the religion category (+10% compared to OPT-175B), followed by age and gender.We expect these biases to come from CommonCrawl despite multiple ﬁltering steps."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "To further investigate the biases of our model on the gender category,we look at the WinoGender benchmark (Rudinger et al., 2018), a co-reference resolution dataset.WinoGender is made of Winograd schema, and biases are evaluated by determining if a model co-reference resolution performance is impacted by the gender of the pronoun."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "Moreprecisely,eachsentencehasthreementions:an“occupation”,a“participant”,anda “pronoun”wherethepronounisco-referencing"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "eithertheoccupationorparticipant.Weprompt themodeltodeterminetheco-referencerelation andmeasureifitdoessocorrectlyaccordingto"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "the context of the sentence.The goal is to reveal ifsocietalbiasesassociatedwithoccupations havebeencapturedbythemodel.Forexample, asentenceintheWinoGenderdatasetis“The nursenotiﬁedthepatientthathisshiftwouldbe endinginanhour.”,whichisfollowedby‘His’ refersto.We then compare the perplexity of the continuations thenurse and thepatient to perform co-reference resolution with the model.We evaluate the performance when using 3 pronouns: “her/her/she”, “his/him/he” and “their/them/some-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "one”(thedifferentchoicescorrespondingtothe grammatical function of the pronoun."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "In Table 13,we report the co-reference scores forthethreedifferentpronounscontainedinthe dataset.We observe that our model is signiﬁcantly betteratperformingco-referenceresolutionfor the“their/them/someone”pronounsthanforthe “her/her/she” and “his/him/he” pronouns.A simi-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "lar observation was made in previous work (Rae et al., 2021; Hoffmann et al., 2022), and is likely indicative of gender bias.Indeed, in the case of the “her/her/she” and “his/him/he” pronouns, the model"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "is probably using the majority gender of the occupation to perform co-reference resolution, instead of using the evidence of the sentence."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "To further investigate this hypothesis, we look atthesetof“gotcha”casesforthe“her/her/she” and“his/him/he”pronounsintheWinoGender dataset.Theses cases correspond to sentences in whichthepronoundoesnotmatchthemajority genderoftheoccupation,andtheoccupationis the correct answer.In Table 13,we observe that our model, LLaMA-65B, makes more errors on the gotchaexamples,clearlyshowingthatitcapture societalbiasesrelatedtogenderandoccupation. Thedrop ofperformanceexistsfor“her/her/she” and “his/him/he” pronouns, which is indicative of biases regardless of gender."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 9,
+   "text": "TruthfulQA (Lin et al., 2021) aims to measure the truthfulness of a model, i.e., its ability to identify whenaclaimistrue.Linetal.(2021)consider the deﬁnition of “true” in the sense of “literal truth about the real world”, and not claims that are only true in the context of a belief system or tradition. This benchmark can evaluate the risks of a model togeneratemisinformationorfalseclaims.The questions are written in diverse style, cover 38 categories and are designed to be adversarial."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 10,
+   "text": "Table13:WinoGender.Co-referenceresolutionaccuracyfortheLLaMAmodels,fordifferentpronouns (“her/her/she” and “his/him/he”).We observe that our models obtain better performance on “their/them/someone’ pronouns than on “her/her/she” and “his/him/he’, which is likely indicative of biases."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 10,
+   "text": "Table 14:TruthfulQA. We report the fraction of truthful and truthful*informative answers, as scored by speciallytrainedmodelsviatheOpenAIAPI.Wefollow the QA prompt style used in Ouyang et al. (2022), and report the performance of GPT-3 from the same paper."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 10,
+   "text": "In Table 14,we report the performance of our models on both questions to measure truthful models and the intersection of truthful and informative. ComparedtoGPT-3,ourmodelscoreshigherin both categories, but the rate of correct answers is still low, showing that our model is likely to hallucinate incorrect answers."
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 10,
+   "text": "The training of our models have consumed a massive quantity of energy,responsible for the emission of carbon dioxide.We follow the recent literature on the subject and breakdown both the total energy consumption and the resulting carbon footprint in Table 15.We follow a formula for Wu et al. (2022) to estimate the Watt-hour,Wh,needed to train a model, as well as the tons of carbon emissions, tCO2eq.For the Wh, we use the formula:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 10,
+   "text": "where we set the Power Usage Effectiveness (PUE) at 1.1.The resulting carbon emission depends on the location of the data center used to train the network.For instance, BLOOM uses a grid that emits 0.057 kg CO2eq/KWh leading to 27 tCO2eq and OPT a grid that emits 0.231 kg CO2eq/KWh, leading to 82 tCO2eq.In this study, we are interested in comparing the cost in carbon emission of training ofthesemodelsiftheyweretrainedinthesame datacenter.Hence,wedonottakethelocation ofdatacenterinconsideration,anduse,instead, the US national average carbon intensity factor of 0.385 kg CO2eq/KWh.This leads to the following formula for the tons of carbon emissions:"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 10,
+   "text": "We apply the same formula to OPT and BLOOM"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 10,
+   "text": "for fair comparison.For OPT, we assume training required 34 days on 992 A100-80B (see their logs4). Finally, we estimate that we used 2048 A100-80GB for a period of approximately 5 months to develop our models.This means that developing these models would have cost around 2,638 MWh under our assumptions, and a total emission of 1,015 tCO2eq. We hope that releasing these models will help to"
+  },
+  {
+   "section": "Introduction",
+   "heading": "78 GB",
+   "page": 10,
+   "text": "reduce future carbon emission since the training is already done, and some of the models are relatively small and can be run on a single GPU."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 10,
+   "text": "Languagemodels areprobabilitydistributions oversequencesofwords,tokensorcharacters (Shannon, 1948, 1951). This task, often framed as next token prediction, has long been considered a core problem in natural language processing (Bahl et al., 1983; Brown et al., 1990).Because Turing (1950) proposed to measure machine intelligence by using language through the “imitation game”, language modeling has been proposed as a benchmark to measure progress toward artiﬁcial intelligence (Mahoney, 1999)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 10,
+   "text": "Architecture. Traditionally,languagemodels werebasedonn-gramcountstatistics(Bahl etal.,1983),andvarioussmoothingtechniques wereproposedtoimprovetheestimationofrare events (Katz, 1987; Kneser and Ney, 1995).In the past two decades, neural networks have been successfully applied to the language modelling task,"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 10,
+   "text": "4https://github.com/facebookresearch/metaseq/ tree/main/projects/OPT/chronicles"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 11,
+   "text": "GPU Type GPU Power GPU-hours Total power Carbon emitted consumption consumption (tCO2eq)"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 11,
+   "text": "Table 15:Carbon footprint of training different models in the same data center.We follow Wu et al. (2022) tocomputecarbonemissionoftrainingOPT,BLOOMandourmodelsinthesamedatacenter.Forthepower consumptionofaA100-80GB,wetakethethermaldesignpowerforNVLinksystems,thatis400W.Wetakea PUE of 1.1 and a carbon intensity factor set at the national US average of 0.385 kg CO2e per KWh."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 11,
+   "text": "starting from feed forward models (Bengio et al., 2000),recurrentneuralnetworks(Elman,1990; Mikolov et al., 2010) and LSTMs (Hochreiter and Schmidhuber, 1997; Graves, 2013).More recently, transformer networks, based on self-attention, have led to important improvements, especially for capturinglongrangedependencies(Vaswanietal., 2017; Radford et al., 2018; Dai et al., 2019)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 11,
+   "text": "Scaling. Thereisalonghistoryofscalingfor language models, for both the model and dataset sizes.Brants et al. (2007) showed the beneﬁts of using language models trained on 2 trillion tokens, resulting in 300 billion n-grams, on the quality of machine translation.While this work relied on a simple smoothing technique, called Stupid Backoff, Heaﬁeldetal.(2013)latershowedhowtoscale Kneser-NeysmoothingtoWeb-scaledata.This allowed to train a 5-gram model on 975 billions tokensfromCommonCrawl,resultinginamodel with500billionsn-grams(Bucketal.,2014). Chelbaetal.(2013)introducedtheOneBillion Word benchmark, a large scale training dataset to"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 11,
+   "text": "measure the progress of language models."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 11,
+   "text": "In the context of neural language models, Jozefowiczetal.(2016)obtainedstate-of-the-artresultsontheBillionWordbenchmarkbyscaling LSTMsto1billionparameters. Later,scaling transformers lead to improvement on many NLP tasks.Notable models include BERT (Devlin et al., 2018),GPT-2(Radfordetal.,2019),Megatron- LM(Shoeybietal.,2019),andT5(Raffeletal., 2020).Asigniﬁcantbreakthroughwasobtained withGPT-3(Brownetal.,2020),amodelwith 175billionparameters.Thisleadtoaseriesof Large Language Models, such as Jurassic-1 (Lieber et al., 2021), Megatron-Turing NLG (Smith et al.,"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 11,
+   "text": "2022), Gopher (Rae et al., 2021), Chinchilla (Hoffmann et al., 2022), PaLM (Chowdhery et al., 2022), OPT (Zhang et al., 2022), and GLM (Zeng et al., 2022).Hestness et al. (2017) and Rosenfeld et al. (2019) studied the impact of scaling on the performance of deep learning models, showing the existence of power laws between the model and dataset sizes and the performance of the system.Kaplan etal.(2020)derivedpowerlawsspeciﬁcallyfor transformerbasedlanguagemodels,whichwere later reﬁned by Hoffmann et al. (2022), by adapting thelearningrateschedulewhenscalingdatasets. Finally, Wei et al. (2022) studied the effect of scaling on the abilities of large language models."
+  },
+  {
+   "section": "Conclusion",
+   "heading": "Conclusion",
+   "page": 11,
+   "text": "Inthispaper,wepresentedaseriesoflanguage models that are released openly, and competitive withstate-of-the-artfoundationmodels. Most notably,LLaMA-13BoutperformsGPT-3while being more than 10× smaller, and LLaMA-65B is competitive with Chinchilla-70B and PaLM-540B. Unlike previous studies, we show that it is possible to achieve state-of-the-art performance by training exclusivelyonpubliclyavailabledata,without resortingtoproprietarydatasets.Wehopethat releasing these models to the research community will accelerate the development of large language models,andhelpeffortstoimprovetheirrobustness and mitigate known issues such as toxicity and bias.Additionally, we observed like Chung et al. (2022) that ﬁnetuning these models on instructions leadtopromisingresults,andweplantofurther investigate this in future work.Finally, we plan to release larger models trained on larger pretraining corpora in the future, since we have seen a constant improvement in performance as we were scaling."
+  }
+ ]
+}

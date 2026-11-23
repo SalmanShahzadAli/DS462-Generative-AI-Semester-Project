@@ -1,0 +1,567 @@
+{
+ "paper_id": "Adapters",
+ "arxiv_id": "1902.00751",
+ "title": "Parameter-Efficient Transfer Learning for NLP",
+ "year": 2019,
+ "pages": 13,
+ "paragraphs": [
+  {
+   "section": "Abstract",
+   "heading": "Abstract",
+   "page": 1,
+   "text": "Fine-tuning large pre-trained models is an effective transfer mechanism in NLP. However, in the presence of many downstream tasks, fine-tuning is parameter inefficient: an entire new model is required for every task. As an alternative, we propose transfer with adapter modules. Adapter modules yield a compact and extensible model; they add only a few trainable parameters per task, and new tasks can be added without revisiting previous ones. The parameters of the original network remain fixed, yielding a high degree of parameter sharing. To demonstrate adapter's effectiveness, we transfer the recently proposed BERT Transformer model to 26 diverse text classification tasks, including the GLUE benchmark. Adapters attain near state-of-the-art performance, whilst adding only a few parameters per task. On GLUE, we attain within 0.4% of the performance of full fine-tuning, adding only 3.6% parameters per task. By contrast, fine-tuning trains 100% of the parameters per task."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "Transfer from pre-trained models yields strong performance onmanyNLPtasks(Dai&Le,2015;Howard&Ruder, 2018; Radford et al., 2018).BERT, a Transformer network trainedonlargetextcorporawithanunsupervisedloss, attained state-of-the-art performance on text classiﬁcation and extractive question answering (Devlin et al., 2018)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "Inthispaperweaddresstheonlinesetting,wheretasks arrive in a stream.The goal is to build a system that performs well on all of them, but without training an entire new model for every new task.A high degree of sharing between"
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "*Equal contribution1Google Research2Jagiellonian University. Correspondence to:Neil Houlsby <neilhoulsby@google.com>."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "Proceedingsofthe36thInternationalConferenceonMachine Learning,Long Beach,California,PMLR 97,2019.Copyright 2019 by the author(s). 1Code at https://github.com/google-research/ adapter-bert"
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "Figure 1.Trade-off between accuracy and number of trained task-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "speciﬁc parameters, for adapter tuning and ﬁne-tuning.The y-axis isnormalizedbytheperformanceoffullﬁne-tuning,detailsin Section 3.The curves show the 20th, 50th, and 80th performance percentiles across nine tasks from the GLUE benchmark.Adapterbased tuning attains a similar performance to full ﬁne-tuning with two orders of magnitude fewer trained parameters."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "tasksisparticularlyusefulforapplicationssuchascloud services,wheremodelsneedtobetrainedtosolvemany tasks that arrive from customers in sequence.For this, we propose a transfer learning strategy that yields compact and extensible downstream models.Compact models are those that solve many tasks using a small number of additional parameters per task.Extensible models can be trained incrementally to solve new tasks, without forgetting previous ones.Our method yields a such models without sacriﬁcing performance."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 1,
+   "text": "The two most common transfer learning techniques in NLP arefeature-basedtransferandﬁne-tuning. Instead,we presentanalternativetransfermethodbasedonadapter modules (Rebufﬁet al., 2017).Features-based transfer involves pre-training real-valued embeddings vectors.These embeddings may be at the word (Mikolov et al., 2013), sentence (Cer et al., 2019), or paragraph level (Le & Mikolov, 2014).The embeddings are then fed to custom downstream models.Fine-tuning involves copying the weights from a pre-trainednetworkandtuningthemonthedownstream task.Recent work shows that ﬁne-tuning often enjoys better"
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "performance than feature-based transfer (Howard & Ruder, 2018)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "Both feature-based transfer and ﬁne-tuning require a new set of weights for each task.Fine-tuning is more parameter efﬁcient if the lower layers of a network are shared between tasks.However, our proposed adapter tuning method is even more parameter efﬁcient.Figure 1 demonstrates this tradeoff.The x-axis shows the number of parameters trained per task; this corresponds to the marginal increase in the model size required to solve each additional task.Adapter-based tuning requires training two orders of magnitude fewer parameters to ﬁne-tuning, while attaining similar performance."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "Adaptersarenewmodulesaddedbetweenlayersofa pre-trainednetwork.Adapter-basedtuningdiffersfrom feature-based transfer and ﬁne-tuning in the following way. Consider a function (neural network) with parametersw: φw(x).Feature-basedtransfercomposesφwwithanew function,χv,toyieldχv(φw(x)).Onlythenew,taskspeciﬁc,parameters,v,arethentrained.Fine-tuninginvolves adjusting the original parameters, w, for each new task,limitingcompactness. Foradaptertuning,anew function,ψw,v(x),isdeﬁned,whereparametersware copiedoverfrompre-training.Theinitialparametersv0 aresetsuchthatthenewfunctionresemblestheoriginal: ψw,v0(x)≈φw(x).Duringtraining,onlyvaretuned. For deep networks, deﬁning ψw,vtypically involves adding newlayerstotheoriginalnetwork,φw.Ifonechooses |v| ≪|w|, the resulting model requires ∼|w| parameters for many tasks.Since w is ﬁxed, the model can be extended to new tasks without affecting previous ones."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "Adapter-basedtuningrelatestomulti-taskandcontinual learning.Multi-task learning also results in compact models. However, multi-task learning requires simultaneous access toalltasks,whichadapter-basedtuningdoesnotrequire. Continuallearningsystemsaimtolearnfromanendless stream of tasks.This paradigm is challenging because networksforgetprevioustasksafterre-training(McCloskey & Cohen, 1989; French, 1999).Adapters differ in that the tasks do not interact and the shared parameters are frozen. This means that the model has perfect memory of previous tasks using a small number of task-speciﬁc parameters."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "We demonstrate on a large and diverse set of text classiﬁcation tasks that adapters yield parameter-efﬁcient tuning for NLP. The key innovation is to design an effective adapter module and its integration with the base model.We propose a simple yet effective, bottleneck architecture. On the GLUE benchmark, our strategy almost matches the performance of the fully ﬁne-tuned BERT, but uses only 3% task-speciﬁc parameters, while ﬁne-tuning uses 100% task-speciﬁc parameters.We observe similar results on a further 17 public text datasets, and SQuAD extractive question answering.In summary, adapter-based tuning yields a single, extensible,"
+  },
+  {
+   "section": "Introduction",
+   "heading": "1. Introduction",
+   "page": 2,
+   "text": "model that attains near state-of-the-art performance in text classiﬁcation."
+  },
+  {
+   "section": "Introduction",
+   "heading": "2. Adapter tuning for NLP",
+   "page": 2,
+   "text": "We present a strategy for tuning a large text model on several downstreamtasks.Ourstrategyhasthreekeyproperties: (i)itattainsgoodperformance,(ii)itpermitstrainingon tasks sequentially, that is, it does not require simultaneous access to all datasets, and (iii) it adds only a small number ofadditionalparameterspertask.Thesepropertiesare especiallyusefulinthecontextofcloudservices,where many models need to be trained on a series of downstream tasks, so a high degree of sharing is desirable."
+  },
+  {
+   "section": "Introduction",
+   "heading": "2. Adapter tuning for NLP",
+   "page": 2,
+   "text": "To achieve these properties, we propose a new bottleneck adaptermodule.Tuningwithadaptermodulesinvolves adding a small number of new parameters to a model, which aretrainedonthedownstreamtask(Rebufﬁetal.,2017). When performing vanilla ﬁne-tuning of deep networks,a modiﬁcation is made to the top layer of the network.This is required because the label spaces and losses for the upstream anddownstreamtasksdiffer.Adaptermodulesperform more general architectural modiﬁcations to re-purpose a pretrained network for a downstream task.In particular,the adapter tuning strategy involves injecting new layers into the original network.The weights of the original network are untouched, whilst the new adapter layers are initialized at random.In standard ﬁne-tuning, the new top-layer and the original weights are co-trained.In contrast, in adaptertuning,theparametersoftheoriginalnetworkarefrozen and therefore may be shared by many tasks."
+  },
+  {
+   "section": "Introduction",
+   "heading": "2. Adapter tuning for NLP",
+   "page": 2,
+   "text": "Adapter modules have two main features:a small number of parameters, and a near-identity initialization.The adapter modules need to be small compared to the layers of the original network.This means that the total model size grows relatively slowly when more tasks are added. A near-identity initialization is required for stable training of the adapted model;we investigate this empirically in Section 3.6.By initializing the adapters to a near-identity function, original network is unaffected when training starts.During training, the adapters may then be activated to change the distribution ofactivationsthroughoutthenetwork.Theadaptermodules may also be ignored if not required; in Section 3.6 we observe that some adapters have more inﬂuence on the network than others.We also observe that if the initialization deviates too far from the identity function, the model may fail to train."
+  },
+  {
+   "section": "Introduction",
+   "heading": "2.1. Instantiation for Transformer Networks",
+   "page": 2,
+   "text": "We instantiate adapter-based tuning for text Transformers. These models attain state-of-the-art performance in many NLPtasks,includingtranslation,extractiveQA,andtext"
+  },
+  {
+   "section": "Introduction",
+   "heading": "2.1. Instantiation for Transformer Networks",
+   "page": 3,
+   "text": "classiﬁcation problems (Vaswani et al., 2017; Radford et al., 2018; Devlin et al., 2018).We consider the standard Transformer architecture, as proposed in Vaswani et al. (2017)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "2.1. Instantiation for Transformer Networks",
+   "page": 3,
+   "text": "Adapter modules present many architectural choices.We provide a simple design that attains good performance.We experimented with a number of more complex designs, see Section 3.6, but we found the following strategy performed as well as any other that we tested, across many datasets."
+  },
+  {
+   "section": "Introduction",
+   "heading": "2.1. Instantiation for Transformer Networks",
+   "page": 3,
+   "text": "Figure 2 shows our adapter architecture, and its application it to the Transformer. Each layer of the Transformer contains two primary sub-layers: an attention layer and a feedforward layer.Both layers are followed immediately by a projection that maps the features size back to the size of layer’s input. A skip-connection is applied across each of the sub-layers. The output of each sub-layer is fed into layer normalization. We insert two serial adapters after each of these sub-layers. The adapter is always applied directly to the output of the sub-layer,aftertheprojectionbacktotheinputsize,but beforeaddingtheskipconnectionback.Theoutputof the adapter is then passed directly into the following layer normalization."
+  },
+  {
+   "section": "Introduction",
+   "heading": "2.1. Instantiation for Transformer Networks",
+   "page": 3,
+   "text": "Tolimitthenumberofparameters,weproposeabottleneckarchitecture.Theadaptersﬁrstprojecttheoriginal d-dimensional features into a smaller dimension, m, apply a nonlinearity, then project back to d dimensions.The total number of parameters added per layer, including biases, is 2md + d + m.Bysettingm≪d,welimitthenumber ofparametersaddedpertask;inpractice,weusearound 0.5−8%oftheparametersoftheoriginalmodel.The bottleneck dimension, m, provides a simple means to tradeoffperformancewithparameterefﬁciency.Theadapter moduleitselfhasaskip-connectioninternally.Withthe skip-connection, if the parameters of the projection layers are initialized to near-zero, the module is initialized to an approximate identity function."
+  },
+  {
+   "section": "Introduction",
+   "heading": "2.1. Instantiation for Transformer Networks",
+   "page": 3,
+   "text": "Alongside the layers in the adapter module, we also train newlayernormalizationparameterspertask.Thistech-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "2.1. Instantiation for Transformer Networks",
+   "page": 3,
+   "text": "Figure 2. Architectureoftheadaptermoduleanditsintegration withtheTransformer.Left:Weaddtheadaptermoduletwice toeachTransformerlayer:aftertheprojectionfollowingmultiheaded attention and after the two feed-forward layers.Right: The adapter consists of a bottleneck which contains few parameters relative to the attention and feedforward layers in the original model. The adapter also contains a skip-connection.During adapter tuning,thegreenlayersaretrainedonthedownstreamdata,this includes the adapter, the layer normalization parameters, and the ﬁnal classiﬁcation layer (not shown in the ﬁgure)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "2.1. Instantiation for Transformer Networks",
+   "page": 3,
+   "text": "nique, similar to conditional batch normalization (De Vries etal.,2017),FiLM(Perezetal.,2018),andselfmodulation(Chenetal.,2019),alsoyieldsparameterefﬁcient adaptation of a network; with only 2d parameters perlayer.However,trainingthelayernormalizationparametersaloneisinsufﬁcientforgoodperformance,see Section 3.4."
+  },
+  {
+   "section": "Results",
+   "heading": "3. Experiments",
+   "page": 3,
+   "text": "We show that adapters achieve parameter efﬁcient transfer for text tasks.On the GLUE benchmark (Wang et al., 2018), adapter tuning is within 0.4% of full ﬁne-tuning of BERT, but it adds only 3% of the number of parameters trained by ﬁne-tuning.We conﬁrm this result on a further 17 public classiﬁcation tasks and SQuAD question answering.Analysis shows that adapter-based tuning automatically focuses on the higher layers of the network."
+  },
+  {
+   "section": "Results",
+   "heading": "3.1. Experimental Settings",
+   "page": 3,
+   "text": "We use the public, pre-trained BERT Transformer network as our base model.To perform classiﬁcation with BERT, wefollowtheapproachinDevlinetal.(2018).Theﬁrst token in each sequence is a special “classiﬁcation token”. We attach a linear layer to the embedding of this token to predict the class label."
+  },
+  {
+   "section": "Results",
+   "heading": "3.1. Experimental Settings",
+   "page": 3,
+   "text": "OurtrainingprocedurealsofollowsDevlinetal.(2018). WeoptimizeusingAdam(Kingma&Ba,2014),whose learning rate is increased linearly over the ﬁrst 10% of the steps, and then decayed linearly to zero.All runs are trained on 4 Google Cloud TPUs with a batch size of 32.For each dataset and algorithm, we run a hyperparameter sweep and select the best model according to accuracy on the validation set.For the GLUE tasks, we report the test metrics provided bythesubmissionwebsite2.Fortheotherclassiﬁcation tasks we report test-set accuracy."
+  },
+  {
+   "section": "Results",
+   "heading": "3.1. Experimental Settings",
+   "page": 4,
+   "text": "We compare to ﬁne-tuning, the current standard for transfer of large pre-trained models, and the strategy successfully used by BERT. For Ntasks, full ﬁne-tuning requires N× thenumberofparametersofthepre-trainedmodel.Our goal is to attain performance equal to ﬁne-tuning, but with fewer total parameters, ideally near to 1×."
+  },
+  {
+   "section": "Results",
+   "heading": "3.2. GLUE benchmark",
+   "page": 4,
+   "text": "We ﬁrst evaluate on GLUE.3For these datasets, we transferfromthepre-trainedBERTLARGEmodel,whichcontains 24 layers, and a total of 330M parameters, see Devlin et al. (2018) for details.We perform a small hyperparametersweepforadaptertuning:Wesweeplearningrates in{3·10−5, 3·10−4, 3·10−3},andnumberofepochs in{3, 20}.Wetestbothusingaﬁxedadaptersize(number of units in the bottleneck), and selecting the best size pertaskfrom{8, 64, 256}.Theadaptersizeistheonly adapter-speciﬁc hyperparameter that we tune.Finally, due to training instability, we re-run 5 times with different random seeds and select the best model on the validation set."
+  },
+  {
+   "section": "Results",
+   "heading": "3.2. GLUE benchmark",
+   "page": 4,
+   "text": "Table 1 summarizes the results.Adapters achieve a mean GLUEscoreof80.0,comparedto80.4achievedbyfull ﬁne-tuning.The optimal adapter size varies per dataset.For example, 256 is chosen for MNLI, whereas for the smallest dataset,RTE,8ischosen.Restrictingalwaystosize64, leads to a small decrease in average accuracy to 79.6.To solve all of the datasets in Table 1, ﬁne-tuning requires 9× the total number of BERT parameters.4In contrast, adapters require only 1.3× parameters."
+  },
+  {
+   "section": "Results",
+   "heading": "3.3. Additional Classiﬁcation Tasks",
+   "page": 4,
+   "text": "To further validate that adapters yields compact, performant, models, we test on additional, publicly available, text classiﬁcation tasks.This suite contains a diverse set of tasks: The number of training examples ranges from 900 to 330k, the number of classes ranges from 2 to 157, and the average textlengthrangingfrom57to1.9kcharacters.Statistics and references for all of the datasets are in the appendix."
+  },
+  {
+   "section": "Results",
+   "heading": "3.3. Additional Classiﬁcation Tasks",
+   "page": 4,
+   "text": "For these datasets, we use a batch size of 32.The datasets arediverse,sowesweepawiderangeoflearningrates: {1 · 10−5, 3 · 10−5, 1 · 10−4, 3 · 10−3}.Duetothelarge number of datasets, we select the number of training epochs from the set {20, 50, 100} manually, from inspection of the validation set learning curves.We select the optimal values for both ﬁne-tuning and adapters; the exact values are in the appendix."
+  },
+  {
+   "section": "Results",
+   "heading": "3.3. Additional Classiﬁcation Tasks",
+   "page": 4,
+   "text": "3WeomitWNLIasinDevlinetal.(2018)becausetheno currentalgorithmbeatsthebaselineofpredictingthemajority class."
+  },
+  {
+   "section": "Results",
+   "heading": "3.3. Additional Classiﬁcation Tasks",
+   "page": 4,
+   "text": "4We treat MNLImand MNLImmas separate tasks with individually tuned hyperparameters.However, they could be combined into one model, leaving 8× overall."
+  },
+  {
+   "section": "Results",
+   "heading": "3.3. Additional Classiﬁcation Tasks",
+   "page": 4,
+   "text": "We test adapters sizes in {2, 4, 8, 16, 32, 64}.Since some ofthedatasetsaresmall,ﬁne-tuningtheentirenetwork may be sub-optimal.Therefore, we run an additional baseline:variableﬁne-tuning. Forthis,weﬁne-tuneonly thetopnlayers,andfreezetheremainder. Wesweep n∈{1, 2, 3, 5, 7, 9, 11, 12}.In these experiments, we use theBERTBASEmodelwith12layers,therefore,variable ﬁne-tuning subsumes full ﬁne-tuning when n = 12."
+  },
+  {
+   "section": "Results",
+   "heading": "3.3. Additional Classiﬁcation Tasks",
+   "page": 4,
+   "text": "Unlike the GLUE tasks, there is no comprehensive set of state-of-the-art numbers for this suite of tasks.Therefore, to conﬁrm that our BERT-based models are competitive, we collect our own benchmark performances.For this, we run a large-scale hyperparameter search over standard network topologies.Speciﬁcally, we run the single-task Neural AutoML algorithm, similar to Zoph & Le (2017); Wong et al. (2018).Thisalgorithmsearchesoveraspaceoffeedforwardandconvolutionalnetworks,stackedonpre-trained text embeddings modules publicly available via TensorFlow Hub5.The embeddings coming from the TensorFlow Hub modules may be frozen or ﬁne-tuned.The full search space is described in the appendix.For each task, we run AutoML foroneweekonCPUs,using30machines.Inthistime the algorithm explores over 10k models on average per task. Weselectthebestﬁnalmodelforeachtaskaccordingto validation set accuracy."
+  },
+  {
+   "section": "Results",
+   "heading": "3.3. Additional Classiﬁcation Tasks",
+   "page": 4,
+   "text": "The results for the AutoML benchmark (“no BERT baseline”), ﬁne-tuning, variable ﬁne-tuning, and adapter-tuning arereportedinTable2.TheAutoMLbaselinedemonstrates that the BERT models are competitive.This baseline exploresthousandsofmodels,yettheBERTmodelsperform better on average.We see similar pattern of results to GLUE. The performance of adapter-tuning is close to full ﬁne-tuning(0.4%behind).Fine-tuningrequires17×the number of parameters to BERTBASEto solve all tasks.Variableﬁne-tuningperformsslightlybetterthanﬁne-tuning, whilst training fewer layers.The optimal setting of variable ﬁne-tuning results in training 52% of the network on average per task, reducing the total to 9.9× parameters.Adapters, however,offeramuchmorecompactmodel.Theyintroduce1.14%newparameterspertask,resultingin1.19× parameters for all 17 tasks."
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 4,
+   "text": "The adapter size controls the parameter efﬁciency, smaller adapters introduce fewer parameters, at a possible cost to performance. To explore this trade-off, we consider different adapter sizes, and compare to two baselines:(i) Fine-tuning of only the top k layers of BERTBASE.(ii) Tuning only the layer normalization parameters.The learning rate is tuned using the range presented in Section 3.2."
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 5,
+   "text": "Trained params / task CoLA SST MRPC STS-B QQP MNLIm MNLImm QNLI RTE Total"
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 5,
+   "text": "Table 1.Results on GLUE test sets scored using the GLUE evaluation server.MRPC and QQP are evaluated using F1 score.STS-B is"
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 5,
+   "text": "evaluated using Spearman’s correlation coefﬁcient.CoLA is evaluated using Matthew’s Correlation.The other tasks are evaluated using accuracy.Adapter tuning achieves comparable overall score (80.0) to full ﬁne-tuning (80.4) using 1.3× parameters in total, compared to 9×.Fixing the adapter size to 64 leads to a slightly decreased overall score of 79.6 and slightly smaller model."
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 5,
+   "text": "Table 2.Test accuracy for additional classiﬁcation tasks.In these experiments we transfer from the BERTBASEmodel.For each task"
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 5,
+   "text": "and algorithm, the model with the best validation set accuracy is chosen.We report the mean test accuracy and s.e.m.across runs with different random seeds."
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 5,
+   "text": "Figure3showstheparameter/performancetrade-offaggregated over all classiﬁcation tasks in each suite (GLUE and “additional”).On GLUE, performance decreases dramaticallywhenfewerlayersareﬁne-tuned.Someofthe additional tasks beneﬁt from training fewer layers, so performance of ﬁne-tuning decays much less.In both cases, adapters yield good performance across a range of sizes two orders of magnitude fewer than ﬁne-tuning."
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 5,
+   "text": "validation accuracy.For comparison, full ﬁne-tuning attains 84.4% ± 0.02% on MNLIm.We observe a similar trend on CoLA."
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 5,
+   "text": "As a further comparison, we tune the parameters of layer normalization alone.These layers only contain point-wise additions and multiplications, so introduce very few trainable parameters:40k for BERTBASE.However this strategy performs poorly:performance decreases by approximately 3.5% on CoLA and 4% on MNLI."
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 5,
+   "text": "Figure 4 shows more details for two GLUE tasks:MNLIm and CoLA. Tuning the top layers trains more task-speciﬁc parameters for all k> 2.When ﬁne-tuning using a comparable number of task-speciﬁc parameters, the performance decreases substantially compared to adapters.For instance, ﬁne-tuning just the top layer yields approximately 9M trainable parameters and 77.8% ± 0.1% validation accuracy on MNLIm.In contrast, adapter tuning with size 64 yields approximately2Mtrainableparametersand83.7% ± 0.1%"
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 5,
+   "text": "To summarize, adapter tuning is highly parameter-efﬁcient, and produces a compact model with a strong performance, comparable to full ﬁne-tuning.Training adapters with sizes 0.5 −5% of the original model, performance is within 1% of the competitive published results on BERTLARGE."
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 6,
+   "text": "GLUE (BERTLARGE) Additional Tasks (BERTBASE)"
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 6,
+   "text": "Figure 3.Accuracy versus the number of trained parameters, aggregated across tasks.We compare adapters of different sizes (orange) with ﬁne-tuning the top n layers, for varying n (blue).The lines and shaded areas indicate the 20th, 50th, and 80th percentiles across tasks.For each task and algorithm, the best model is selected for each point along the curve.For GLUE, the validation set accuracy is reported.For the additional tasks, we report the test-set accuracies.To remove the intra-task variance in scores, we normalize the scores for each model and task by subtracting the performance of full ﬁne-tuning on the corresponding task."
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 6,
+   "text": "Layer Norm. Adapters Fine-tune top layers"
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 6,
+   "text": "Layer Norm. Adapters Fine-tune top layers"
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 6,
+   "text": "Figure 4.Validation set accuracy versus number of trained parameters for three methods:(i) Adapter tuning with an adapter sizes 2n"
+  },
+  {
+   "section": "Results",
+   "heading": "3.4. Parameter/Performance trade-off",
+   "page": 6,
+   "text": "for n = 0 . . . 9 (orange).(ii) Fine-tuning the top k layers for k= 1 . . . 12 (blue).(iii) Tuning the layer normalization parameters only (green).Error bars indicate ±1 s.e.m.across three random seeds."
+  },
+  {
+   "section": "Results",
+   "heading": "3.5. SQuAD Extractive Question Answering",
+   "page": 6,
+   "text": "Finally, we conﬁrm that adapters work on tasks other than classiﬁcation by running on SQuAD v1.1 (Rajpurkar et al., 2018).Given a question and Wikipedia paragraph, this task requires selecting the answer span to the question from the paragraph.Figure5displaystheparameter/performance trade-off of ﬁne-tuning and adapters on the SQuAD validation set. For ﬁne-tuning, we sweep the number of trained layers, learning rate in {3·10−5, 5·10−5, 1·10−4}, and number of epochs in {2, 3, 5}.For adapters, we sweep the adapter size, learning rate in {3 · 10−5, 1 · 10−4, 3 · 10−4, 1 · 10−3}, and number of epochs in {3, 10, 20}.As for classiﬁcation, adapters attain performance comparable to full ﬁne-tuning, while training many fewer parameters.Adapters of size 64 (2% parameters) attain a best F1 of 90.4%, while ﬁne-tuning"
+  },
+  {
+   "section": "Results",
+   "heading": "3.5. SQuAD Extractive Question Answering",
+   "page": 6,
+   "text": "attains 90.7.SQuAD performs well even with very small adapters, those of size 2 (0.1% parameters) attain an F1 of 89.9."
+  },
+  {
+   "section": "Results",
+   "heading": "3.6. Analysis and Discussion",
+   "page": 6,
+   "text": "Weperformanablationtodeterminewhichadaptersare inﬂuential.For this, we remove some trained adapters and re-evaluatethemodel(withoutre-training)onthevalidation set.Figure 6 shows the change in performance when removingadaptersfromallcontinuouslayerspans.The experiment is performed on BERTBASEwith adapter size 64 on MNLI and CoLA."
+  },
+  {
+   "section": "Results",
+   "heading": "3.6. Analysis and Discussion",
+   "page": 6,
+   "text": "First, we observe that removing any single layer’s adapters has only a small impact on performance.The elements on"
+  },
+  {
+   "section": "Results",
+   "heading": "3.6. Analysis and Discussion",
+   "page": 7,
+   "text": "Figure 5.Validation accuracy versus the number of trained param-"
+  },
+  {
+   "section": "Results",
+   "heading": "3.6. Analysis and Discussion",
+   "page": 7,
+   "text": "eters for SQuAD v1.1.Error bars indicate the s.e.m.across three seeds, using the best hyperparameters."
+  },
+  {
+   "section": "Results",
+   "heading": "3.6. Analysis and Discussion",
+   "page": 7,
+   "text": "the heatmaps’ diagonals show the performances of removing adapters from single layers, where largest performance drop is2%.Incontrast,whenalloftheadaptersareremoved from the network, the performance drops substantially:to 37%onMNLIand69%onCoLA–scoresattainedby predicting the majority class.This indicates that although each adapter has a small inﬂuence on the overall network, the overall effect is large."
+  },
+  {
+   "section": "Results",
+   "heading": "3.6. Analysis and Discussion",
+   "page": 7,
+   "text": "Second, Figure 6 suggests that adapters on the lower layers haveasmallerimpactthanthehigher-layers.Removing the adapters from the layers 0 −4 on MNLI barely affects performance.Thisindicatesthatadaptersperformwell because they automatically prioritize higher layers.Indeed, focusing on the upper layers is a popular strategy in ﬁnetuning (Howard & Ruder, 2018).One intuition is that the lowerlayersextractlower-levelfeaturesthatareshared among tasks, while the higher layers build features that are unique to different tasks.This relates to our observation that for some tasks, ﬁne-tuning only the top layers outperforms full ﬁne-tuning, see Table 2."
+  },
+  {
+   "section": "Results",
+   "heading": "3.6. Analysis and Discussion",
+   "page": 7,
+   "text": "Next, we investigate the robustness of the adapter modules tothenumberofneuronsandinitializationscale.Inour main experiments the weights in the adapter module were drawn from a zero-mean Gaussian with standard deviation 10−2, truncated to two standard deviations.To analyze the impactoftheinitializationscaleontheperformance,we test standard deviations in the interval [10−7, 1].Figure 6 summarizes the results.We observe that on both datasets, the performance of adapters is robust for standard deviations below 10−2.However, when the initialization is too large, performance degrades, more substantially on CoLA."
+  },
+  {
+   "section": "Results",
+   "heading": "3.6. Analysis and Discussion",
+   "page": 7,
+   "text": "To investigate robustness of adapters to the number of neurons, we re-examine the experimental data from Section 3.2. We ﬁnd that the quality of the model across adapter sizes is stable, and a ﬁxed adapter size across all the tasks could be used with small detriment to performance.For each adapter"
+  },
+  {
+   "section": "Results",
+   "heading": "3.6. Analysis and Discussion",
+   "page": 7,
+   "text": "size we calculate the mean validation accuracy across the eight classiﬁcation tasks by selecting the optimal learning rate and number of epochs6.For adapter sizes 8,64,and 256, the mean validation accuracies are 86.2%, 85.8% and 85.7%, respectively.This message is further corroborated by Figures 4 and 5, which show a stable performance across a few orders of magnitude."
+  },
+  {
+   "section": "Results",
+   "heading": "3.6. Analysis and Discussion",
+   "page": 7,
+   "text": "Finally,wetriedanumberofextensionstotheadapter’s architecture that did not yield a signiﬁcant boost in performance.Wedocumentthemhereforcompleteness.We experimented with (i) adding a batch/layer normalization to the adapter, (ii) increasing the number of layers per adapter, (iii) different activation functions, such as tanh, (iv) inserting adapters only inside the attention layer, (v) adding adapters inparalleltothemainlayers,andpossiblywithamultiplicative interaction.In all cases we observed the resulting performancetobesimilartothebottleneckproposedin Section 2.1.Therefore, due to its simplicity and strong performance, we recommend the original adapter architecture."
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 7,
+   "text": "Pre-trained text representations Pre-trained textual representationsarewidelyusedtoimproveperformanceon NLP tasks.These representations are trained on large corpora (usually unsupervised), and fed as features to downstream models. In deep networks, these features may also be ﬁne-tuned on the downstream task.Brown clusters, trained on distributional information, are a classic example of pretrained representations (Brown et al., 1992).Turian et al. (2010) show that pre-trained embeddings of words outperformthosetrainedfromscratch.Sincedeep-learningbecame popular, word embeddings have been widely used, and many training strategies have arisen (Mikolov et al., 2013; Pennington et al., 2014; Bojanowski et al., 2017).Embeddings of longer texts, sentences and paragraphs, have also been developed (Le & Mikolov, 2014; Kiros et al., 2015; Conneau et al., 2017; Cer et al., 2019)."
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 7,
+   "text": "Toencodecontextintheserepresentations,featuresare extracted from internal representations of sequence models, such as MT systems (McCann et al., 2017), and BiLSTM language models, as used in ELMo (Peters et al., 2018).As with adapters, ELMo exploits the layers other than the top layer of a pre-trained network.However, this strategy only reads from the inner layers.In contrast, adapters write to the inner layers, re-conﬁguring the processing of features through the entire network."
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 7,
+   "text": "Fine-tuning Fine-tuning an entire pre-trained model has become a popular alternative to features (Dai & Le, 2015;"
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 7,
+   "text": "6We treat here MNLImand MNLImmas separate tasks.For consistency, for all datasets we use accuracy metric and exclude the regression STS-B task."
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 8,
+   "text": "Figure 6.Left, Center:Ablation of trained adapters from continuous layer spans.The heatmap shows the relative decrease in validation"
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 8,
+   "text": "accuracy to the fully trained adapted model.The y and x axes indicate the ﬁrst and last layers ablated (inclusive),respectively.The diagonal cells, highlighted in green, indicate ablation of a single layer’s adapters.The cell in the top-right indicates ablation of all adapters. Cells in the lower triangle are meaningless, and are set to 0%, the best possible relative performance.Right:Performance of BERTBASE using adapters with different initial weight magnitudes.The x-axis is the standard deviation of the initialization distribution."
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 8,
+   "text": "Howard & Ruder, 2018; Radford et al., 2018) In NLP, the upstream model is usually a neural language model (Bengioetal.,2003).Recentstate-of-the-artresultsonquestionanswering(Rajpurkaretal.,2016)andtextclassiﬁcation(Wangetal.,2018)havebeenattainedbyﬁnetuning a Transformer network (Vaswani et al., 2017) with a Masked Language Model loss (Devlin et al., 2018).Performance aside, an advantage of ﬁne-tuning is that it does not requiretask-speciﬁcmodeldesign,unlikerepresentationbased transfer.However, vanilla ﬁne-tuning does require a new set of network weights for every new task."
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 8,
+   "text": "Multi-task Learning Multi-task learning (MTL) involves trainingontaskssimultaneously.Earlyworkshowsthat sharing network parameters across tasks exploits task regularities, yielding improved performance (Caruana, 1997). Theauthorsshareweightsinlowerlayersofanetwork, and use specialized higher layers.Many NLP systems have exploitedMTL.Someexamplesinclude:textprocessing systems (part of speech,chunking,named entity recognition, etc.) (Collobert & Weston, 2008), multilingual models (Huang et al., 2013), semantic parsing (Peng et al., 2017), machine translation (Johnson et al., 2017), and question answering(Choietal.,2017).MTLyieldsasinglemodel to solve all problems.However, unlike our adapters, MTL requires simultaneous access to the tasks during training."
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 8,
+   "text": "ContinualLearning Asanalternativetosimultaneous training, continual, or lifelong, learning aims to learn from a sequence of tasks (Thrun, 1998).However, when re-trained, deep networks tend to forget how to perform previous tasks; a challenge termed catastrophic forgetting (McCloskey & Cohen,1989;French,1999).Techniqueshavebeenproposed to mitigate forgetting (Kirkpatrick et al., 2017; Zenke et al., 2017), however, unlike for adapters, the memory is imperfect.Progressive Networks avoid forgetting by instantiating a new network “column” for each task (Rusu et al., 2016).However, the number of parameters grows linearly"
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 8,
+   "text": "with the number of tasks, since adapters are very small, our models scale much more favorably."
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 8,
+   "text": "TransferLearninginVision Fine-tuningmodelspretrained on ImageNet (Deng et al., 2009) is ubiquitous when building image recognition models (Yosinski et al., 2014; Huh et al., 2016).This technique attains state-of-the-art performance on many vision tasks, including classiﬁcation (Kornblithetal.,2018),ﬁne-grainedclassifcation(Hermans etal.,2017),segmentation(Longetal.,2015),anddetection(Girshicketal.,2014).Invision,convolutional adaptermoduleshavebeenstudied(Rebufﬁetal.,2017; 2018; Rosenfeld & Tsotsos, 2018).These works perform incremental learning in multiple domains by adding small convolutional layers to a ResNet (He et al., 2016) or VGG net(Simonyan&Zisserman,2014).Adaptersizeislimited using 1 × 1 convolutions, whilst the original networks typicallyuse3 × 3.Thisyields11%increaseinoverall model size per task.Since the kernel size cannot be further reduced other weight compression techniques must be used toattainfurthersavings.Ourbottleneckadapterscanbe much smaller, and still perform well."
+  },
+  {
+   "section": "Background",
+   "heading": "4. Related Work",
+   "page": 8,
+   "text": "Concurrent work explores similar ideas for BERT (Stickland & Murray, 2019).The authors introduce Projected Attention Layers (PALs), small layers with a similar role to our adapters.The main differences are i) Stickland & Murray (2019) use a different architecture, and ii) they perform multitask training, jointly ﬁne-tuning BERT on all GLUE tasks. Sina Semnani (2019) perform an emprical comparison of ourbottleneckAdpatersandPALsonSQuADv2.0(Rajpurkar et al., 2018)."
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Additional Text Classiﬁcation Tasks",
+   "page": 11,
+   "text": "Dataset Train examples Validation examples Test examples Classes Avg text length Reference"
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Additional Text Classiﬁcation Tasks",
+   "page": 11,
+   "text": "Table 3.Statistics and references for the additional text classiﬁcation tasks."
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Additional Text Classiﬁcation Tasks",
+   "page": 11,
+   "text": "Dataset Epochs (Fine-tune) Epochs (Adapters)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Additional Text Classiﬁcation Tasks",
+   "page": 11,
+   "text": "20 newsgroups 50 50 Crowdﬂower airline 50 20 Crowdﬂower corporate messaging 100 50 Crowdﬂower disasters 50 50 Crowdﬂower economic news relevance 20 20 Crowdﬂower emotion 20 20 Crowdﬂower global warming 100 50 Crowdﬂower political audience 50 20 Crowdﬂower political bias 50 50 Crowdﬂower political message 50 50 Crowdﬂower primary emotions 100 100 Crowdﬂower progressive opinion 100 100 Crowdﬂower progressive stance 100 100 Crowdﬂower US economic performance 100 20 Customer complaint database 20 20 News aggregator dataset 20 20 SMS spam collection 50 20"
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Additional Text Classiﬁcation Tasks",
+   "page": 11,
+   "text": "Table 4.Number of training epochs selected for the additional classiﬁcation tasks."
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Additional Text Classiﬁcation Tasks",
+   "page": 12,
+   "text": "Table 5.The search space of baseline models for the additional text classiﬁcation tasks."
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Additional Text Classiﬁcation Tasks",
+   "page": 12,
+   "text": "ID Dataset Embed Vocab. Training TensorFlow Hub Handles size dim. size algorithm Preﬁx:https://tfhub.dev/google/ (tokens)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Additional Text Classiﬁcation Tasks",
+   "page": 12,
+   "text": "English-small 7B 50 982k Lang.model nnlm-en-dim50-with-normalization/1 English-big 200B 128 999k Lang.model nnlm-en-dim128-with-normalization/1 English-wiki-small 4B 250 1M Skipgram Wiki-words-250-with-normalization/1 English-wiki-big 4B 500 1M Skipgram Wiki-words-500-with-normalization/1 Universal-sentence-encoder - 512 - (Cer et al., 2018) universal-sentence-encoder/2"
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Additional Text Classiﬁcation Tasks",
+   "page": 12,
+   "text": "Table 6. Options for text input embedding modules.These are pre-trained text embedding tables.We provide the handle for the modules"
+  },
+  {
+   "section": "Appendix",
+   "heading": "A. Additional Text Classiﬁcation Tasks",
+   "page": 12,
+   "text": "that are publicly distributed via the TensorFlow Hub service (https://www.tensorflow.org/hub)."
+  },
+  {
+   "section": "Appendix",
+   "heading": "B. Learning Rate Robustness",
+   "page": 12,
+   "text": "We test the robustness of adapters and ﬁne-tuning to the learning rate.We ran experiments with learning rates in the range [2 · 10−5, 10−3], and selected the best hyperparameters for each method at each learning rate.Figure 7 shows the results."
+  },
+  {
+   "section": "Appendix",
+   "heading": "B. Learning Rate Robustness",
+   "page": 13,
+   "text": "Table 7.Search space parameters (see Table 5) for the AutoML baseline models that were selected."
+  },
+  {
+   "section": "Appendix",
+   "heading": "B. Learning Rate Robustness",
+   "page": 13,
+   "text": "Figure 7.Best performing models at different learning rates.Error vars indicate the s.e.m.across three random seeds."
+  }
+ ]
+}

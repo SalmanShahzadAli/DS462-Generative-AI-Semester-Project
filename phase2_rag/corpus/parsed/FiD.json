@@ -1,0 +1,285 @@
+{
+ "paper_id": "FiD",
+ "arxiv_id": "2007.01282",
+ "title": "Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering",
+ "year": 2020,
+ "pages": 6,
+ "paragraphs": [
+  {
+   "section": "Abstract",
+   "heading": "Abstract",
+   "page": 1,
+   "text": "Generative models for open domain question answering have proven to be competitive, without resorting to external knowledge. While promising, this approach requires to use models with billions of parameters, which are expensive to train and query. In this paper, we investigate how much these models can benefit from retrieving text passages, potentially containing evidence. We obtain state-of-the-art results on the Natural Questions and TriviaQA open benchmarks. Interestingly, we observe that the performance of this method significantly improves when increasing the number of retrieved passages. This is evidence that generative models are good at aggregating and combining evidence from multiple passages."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Recently,severalworkshaveshownthatfactual informationcanbeextractedfromlargescale languagemodelstrainedonvastquantitiesof data(Radfordetal.,2019;Petronietal.,2019; Jiang et al., 2019; Talmor et al., 2019).Building onthatobservationandtheadvancesinpretraining of natural language processing models, Roberts et al. (2020) introduced a generative model for open domainquestionanswering.Withoutrelyingon external knowledge, this method obtained competitiveresultsonseveralbenchmarks.However,it requires models containing billions of parameters, since all the information needs to be stored in the weights.Thismakesmodelsexpensivetoquery and train.In this paper, we investigate how much this method could beneﬁt from having access to an external source of knowledge, such as Wikipedia."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Retrieval based approaches were previously consideredinthecontextofopendomainquestion answeringwithextractivemodels(Chenetal., 2017).Inthatcase,systemsstartbyretrieving"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "computer scientist. Born in Maida Vale, London…"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "Figure 1:A simple approach to open domain question answering. First, it retrieves support text passages from anexternalsourceofknowledgesuchasWikipedia. Then,agenerativeencoder-decodermodelproduces theanswer,conditionedonthequestionandtheretrievedpassages.Thisapproachscaleswellwiththe number of retrieved passages, as the performance keeps improving when retrieving up to one hundred passages."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "support documents,before extracting the answer fromthesedocuments.Differentretrievaltechniques have been considered,either using sparse representationsbasedonTF/IDForusingdense embeddings(Guuetal.,2020;Karpukhinetal., 2020).The models which extract the answers are often based on contextualized word representations such as ELMo or BERT (Peters et al., 2018; Devlinetal.,2019),andpredictaspanasanswer. Aggregatingandcombiningevidencefrommultiplepassagesisnotstraightforwardwhenusing extractivemodels,andmultipletechniqueshave been proposed to address this limitation (Clark and Gardner, 2018; Min et al., 2019a)."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 1,
+   "text": "In this paper, we explore a simple approach havingthebestofbothworlds,bybuildingonthe exciting developments in generative modeling and retrieval for open domain question answering.This methodproceedsintwosteps,byﬁrstretrieving supportingpassages usingeither sparseordense"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "Figure 2:Architecture of the Fusion-in-Decoder method."
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "representations. Then,asequence-to-sequence model generates the answer, taking as input the retrieved passages in addition to the question.While conceptually simple, this method sets new state-ofthe-art results on the TriviaQA and NaturalQuestions benchmarks.In particular, we show that the performance of our method signiﬁcantly improves when the number of retrieved passages increases. We believe that this is evidence that generative mod-"
+  },
+  {
+   "section": "Introduction",
+   "heading": "Introduction",
+   "page": 2,
+   "text": "els are good at combining evidence from multiple passages, compared to extractive ones."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 2,
+   "text": "Opendomainquestionanswering isthetask of answering general domain questions, in which theevidenceisnotgivenasinputtothesystem. While being a longstanding problem in natural lan-"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 2,
+   "text": "guage processing (Voorhees et al., 1999), this task has recently regained interest following the work by Chen et al. (2017).In that version of the problem, strong supervision is available to the learning system, in the form of spans corresponding to answers.Chenetal.(2017)proposedtosolvethe problem by ﬁrst retrieving support document from Wikipedia, before extracting the answer from the"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 2,
+   "text": "retrieved document.Different methods were proposed to tackle the setting where no gold spans are giventothesystem,butonlythecorrectanswer. Clark and Gardner (2018) proposed to use a global normalization over all the span corresponding to the answer, which was later applied to BERT based models(Wangetal.,2019).Minetal.(2019a) introducedamethodbasedonhardexpectationmaximization to tackle noisy supervision from this setting.Wang et al. (2018b) described a technique toaggregateanswersfromdifferentparagraphs, using conﬁdence and coverage scores."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 2,
+   "text": "Passageretrieval isanimportantstepinopen domain question answering, and is an active area of research to improve QA systems.Initially, sparse representationsbasedonTF/IDFwereusedto retrievesupportdocuments(Chenetal.,2017). Lee et al. (2018) introduced a supervised learning"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 2,
+   "text": "methodtorerankparagraphsbasedonBiLSTM, while Wang et al. (2018a) trained a ranking system with reinforcement learning.A second approach to improve the retrieval step of QA systems is to used additional information such as the Wikipedia or Wikidata graphs (Min et al., 2019b; Asai et al., 2020).Recently, multiple works show that retrieval systemsentirelybasedondenserepresentation and approximate nearest neighbors were competitive with traditional approaches.Such models can be trained using weak supervision in the form of question-answer pairs (Karpukhin et al., 2020), or pretrained using a cloze task and ﬁnetuned end-toend (Guu et al., 2020; Lee et al., 2019)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 2,
+   "text": "Generativequestionanswering wasmostly considered in previous work for datasets requiring to generate answers, such as NarrativeQA (Koˇcisk`y etal.,2018),CoQA(Reddyetal.,2019)or ELI5 (Fan et al., 2019).These datasets were generatedinawaythatanswersdonotcorrespond to spans in support documents, thus requiring abstractive models.Raffel et al. (2019) showed that generative models are competitive for reading comprehension tasks such as SQuAD (Rajpurkar et al., 2016),whereanswersarespans.Robertsetal. (2020) proposed to use large pretrained generative models,without using additional knowledge,for open domain question answering.Closest to our work, Min et al. (2020) and Lewis et al. (2020) introduced retrieval augmented generative models for opendomainquestionanswering.Ourapproach differsfromtheseworksbyhowthegenerative modelprocessestheretrievedpassages.Thisallows to scale to large numbers of documents, and to beneﬁt from this large amount of evidence."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 2,
+   "text": "In this section, we describe our approach to open domainquestionanswering.Itproceedsintwo steps, ﬁrst retrieving support passages before processing them with a sequence to sequence model."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "Model NQ TriviaQA SQuAD Open EM EM EM EM F1"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "Table 1:Comparison to state-of-the-art.On TriviaQA, we report results on the open domain test set (left), and on the hidden test set (right), competitions.codalab.org/competitions/17208#results)."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "Retrieval. For the retrieval of support passages, we consider two methods:BM25 (Robertson et al., 1995) and DPR (Karpukhin et al., 2020).In BM25, passages are represented as bag of words, and the ranking function is based on term and inverse documentfrequencies.Weusetheimplementation from Apache Lucene1with default parameters, and tokenize questions and passages with SpaCy.2In DPR,passagesandquestionsarerepresentedas dense vector representations, computed using two BERT networks.The ranking function is the dot product between the query and passage representations.Retrieval is performed using approximate nearest neighbors with the FAISS library.3"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "Reading. Our generative model for open domain QA is based on a sequence-to-sequence network, pretrainedonunsuperviseddata,suchasT5or BART (Raffel et al., 2019; Lewis et al., 2019).The modeltakesasinputthequestion,aswellasthe support passages, and generates the answer.More precisely,eachretrievedpassageanditstitleare concatenated with the question, and processed independentlyfromotherpassagesbytheencoder. We add special tokens question:, title:and"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "context:before the question,title and text of each passage.Finally, the decoder performs atten-"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "1lucene.apache.org 2spacy.io 3github.com/facebookresearch/faiss"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "tion over the concatenation of the resulting representations of all the retrieved passages.The model thus performs evidence fusion in the decoder only, and we refer to it as Fusion-in-Decoder."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "By processing passages independently in the encoder, but jointly in the decoder, this method differs from Min et al. (2020) and Lewis et al. (2020). Processing passages independently in the encoder allows to scale to large number of contexts,as it only performs self attention over one context at a time.This means that the computation time of the model grows linearly with the number of passages, insteadofquadratically.Ontheotherhand,processing passages jointly in the decoder allows to better aggregate evidence from multiple passages."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "In this section, we report empirical evaluations of Fusion-in-Decoder for open domain QA."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "Datasets. Weconsiderthefollowingdatasets, and use the same setting as Lee et al. (2019):"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "•NaturalQuestions (Kwiatkowski et al., 2019) contains questions corresponding to Google search queries.The open-domain version of this dataset is obtained by discarding answers with more than 5 tokens."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 3,
+   "text": "•TriviaQA(Joshietal.,2017)containsquestionsgatheredfromtriviaandquiz-league"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "Figure 3: Performance of Fusion-in-Decoder (base) on valid sets as a function of the number of retrieved passages."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "websites.The unﬁltered version of TriviaQA is used for open-domain question answering."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "•SQuAD v1.1 (Rajpurkar et al., 2016) is a reading comprehension dataset. Given a paragraph extractedfromWikipedia,annotatorswere asked to write questions, for which the answer is a span from the corresponding paragraph."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "Following Lee et al. (2019) we use the validation as test, and keep 10% of the training set for validation. We use the Wikipedia dumps from Dec.20, 2018"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "for NQ and TriviaQA and from Dec.21, 2016 for SQuAD. We apply the same preprocessing as Chen et al. (2017); Karpukhin et al. (2020),leading to passages of 100 words, which do not overlap."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "Evaluation. Predictedanswersareevaluated with the standard exact match metric (EM), as introduced by Rajpurkar et al. (2016).A generated answer is considered correct if it matches any answer of the list of acceptable answers after normalization.Thisnormalizationstepconsistsinlowercasingandremovingarticles,punctuationand duplicated whitespace."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "Technical details. We initialize our models with the pretrained T5 models (Raffel et al., 2019), available in the HuggingFace Transformers library.4We consider two model sizes, base and large, containing respectively 220M and 770M parameters.We ﬁne-tune the models on each dataset independently, usingAdam(KingmaandBa,2014)withaconstantlearningrateof10−4andadropoutrateof 10%.Wetrainthemodelfor10kgradientsteps, with a batch size of 64, using 64 Tesla V100 32Gb. We evaluate models every 500 steps and select the"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "best one on the validation set based on the Exact Match score.During training on NaturalQuestions"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "and SQuAD, we sample the target among the list of answers, while for TriviaQA, we use the unique human-generated answer.For TriviaQA, answers in uppercase are normalized by converting all letters in lowercase except the ﬁrst letter of each word, using the title Python string method.For both training and testing, we retrieve 100 passages (unless said otherwise), and truncate them to 250 word pieces.FollowingtheresultsofKarpukhinetal. (2020),passagesareretrievedwithDPRforNQ andTriviaQA,andwithBM25forSQuAD.We generate answers by using greedy decoding."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "Comparison to state-of-the-art. In table 1, we compare the results obtained by Fusion-in-Decoder withexistingapproachesforopendomainquestion answering.We observe that while conceptually simple, this method outperforms existing work on the NaturalQuestion and TriviaQA benchmarks. In particular, generative models seem to perform well when evidence from multiple passages need to be aggregated, compared to extractive approaches. Our method also performs better than other generative models, showing that scaling to large number ofpassagesandprocessingthemjointlyleadsto improvement in accuracy.Second, we observe that using additional knowledge in generative models by using retrieval lead to important performance gains.On NaturalQuestions,the closed bookT5 model obtains 36.6% accuracy with 11B parameters, while our approach obtains 44.1% with 770M parametersplusWikipediawithBM25retrieval. Bothmethodsuseroughlythesameamountof memory to store information, indicating that text based explicit memories are competitive for knowledge retrieval tasks."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 4,
+   "text": "Scaling with number of passages. In Figure 3, wereporttheperformancewithrespecttothe"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 5,
+   "text": "NaturalQuestions TriviaQA Training Passages w/o ﬁnetuning w/ ﬁnetuning w/o ﬁnetuning w/ ﬁnetuning"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 5,
+   "text": "Table 2:Performance depending on the number of passages used during training.Exact Match scores are reported on dev sets."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 5,
+   "text": "numberofretrievedpassages.Inparticular,we observethatincreasingthenumberofpassages from 10 to 100 leads to 6% improvement on TriviaQA and 3.5% improvement on NaturalQuestions. Ontheotherhand,theperformanceofmostextractivemodelsseemstopeakaround10to20 passages(Wangetal.,2019;Yangetal.,2019). We believe that this is evidence that sequence-to-"
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 5,
+   "text": "sequence models are good at combining informations from multiple passages."
+  },
+  {
+   "section": "Background",
+   "heading": "Related work",
+   "page": 5,
+   "text": "Impact of the number of training passages. In theprevioussection,themodelwastrainedand evaluated with the same number of passages.To reduce the training computational budget, a simple solution consists in training the model with fewer passages.In Table 2,we report theperformance obtained by training with different numbers of passages, while testing with 100 passages.We observe that reducing the number of training passages leads to a decrease of accuracy.Further, we propose to ﬁnetune the previous models using 100 passages for 1000 steps.This allows to reduce the accuracy gap, while using signiﬁcantly less computational resources:we can reach 46.0 EM on NaturalQuestions, using 147 GPU hours, compared to 425 GPU hours when training on 100 passages."
+  },
+  {
+   "section": "Conclusion",
+   "heading": "Conclusion",
+   "page": 5,
+   "text": "In this paper, we study a simple approach to open domain question answering, which relies on retrieving support passages before processing them with a generative model. We show that while conceptually simple, this approach is competitive with existing methods,and that it scales well with the number of retrieved passages.In future work, we plan to make this model more efﬁcient, in particular when scaling to large number of support passages.We also plan to integrate the retrieval in our model, and to learn the whole system end-to-end."
+  }
+ ]
+}
