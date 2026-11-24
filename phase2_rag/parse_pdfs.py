@@ -60,6 +60,19 @@ def is_bold(span):
     return bool(span["flags"] & 16) or any(h in span["font"].lower() for h in BOLD_HINTS)
 
 
+def join_spans(spans):
+    """Concatenate spans; insert a space where the horizontal gap shows a missing one ("1" + "INTRODUCTION")."""
+    out, prev_x1 = "", None
+    for sp in spans:
+        t = sp["text"]
+        if prev_x1 is not None and sp["bbox"][0] - prev_x1 > 0.2 * sp["size"] \
+                and not out.endswith(" ") and not t.startswith(" "):
+            out += " "
+        out += t
+        prev_x1 = sp["bbox"][2]
+    return out.strip()
+
+
 def extract_page(page):
     """-> list of blocks: {bbox, lines: [{text, size, bold, bbox}]}; vertical text (watermarks) is skipped."""
     blocks = []
@@ -74,7 +87,7 @@ def extract_page(page):
                 continue
             chars = sum(len(s["text"]) for s in spans)
             lines.append({
-                "text": "".join(s["text"] for s in spans).strip(),
+                "text": join_spans(spans),
                 "size": max(s["size"] for s in spans),
                 "bold": sum(len(s["text"]) for s in spans if is_bold(s)) > 0.6 * chars,
                 "bbox": ln["bbox"],
@@ -92,6 +105,37 @@ def body_font_size(pages_blocks):
             for ln in b["lines"]:
                 counts[round(ln["size"], 1)] += len(ln["text"])
     return counts.most_common(1)[0][0] if counts else 10.0
+
+
+NUM_ONLY = re.compile(r"^\d{1,2}(?:\.\d{1,2}){0,3}\.?$")
+
+
+def merge_number_lines(blocks, body):
+    """LaTeX often emits the section number and its title as separate lines ("3" ... "Model Architecture").
+    Re-join a bold/large number-only line with the line on the same baseline to its right."""
+    flat = [(bi, li, ln) for bi, b in enumerate(blocks) for li, ln in enumerate(b["lines"])]
+    drop = set()
+    for bi, li, ln in flat:
+        if not NUM_ONLY.match(ln["text"]) or not (ln["bold"] or ln["size"] >= body + 0.4):
+            continue
+        for bj, lj, other in flat:
+            if (bj, lj) == (bi, li) or (bj, lj) in drop:
+                continue
+            gap = other["bbox"][0] - ln["bbox"][2]
+            if abs(other["bbox"][1] - ln["bbox"][1]) <= 3 and 0 <= gap <= 80 and other["text"][:1].isalpha():
+                other["text"] = f'{ln["text"].rstrip(".")} {other["text"]}'
+                other["bold"] = other["bold"] or ln["bold"]
+                other["size"] = max(other["size"], ln["size"])
+                drop.add((bi, li))
+                break
+    if not drop:
+        return blocks
+    out = []
+    for bi, b in enumerate(blocks):
+        lines = [ln for li, ln in enumerate(b["lines"]) if (bi, li) not in drop]
+        if lines:
+            out.append({"bbox": b["bbox"], "lines": lines})
+    return out
 
 
 def strip_running_text(pages_blocks, page_heights):
@@ -160,30 +204,54 @@ def reading_order(blocks, page_w):
 
 
 # ------------------------------------------------------------------ headings
+# Section numbers: "3", "3.1", "3.1.2." or Roman "IV." / "IV " (Roman numerals need a separator so that
+# "INTRODUCTION" is not read as "I" + "NTRODUCTION"); digits may touch the title ("2RELATED WORKS").
+NUM_PREFIX = re.compile(r"^(\d{1,2}(?:\.\d{1,2}){0,3}\.?|[IVX]{1,4}[.\s])\s*(?=[A-Za-z(])(.*)$")
+
+
+def heading_level(number):
+    """"3" -> 1, "3.1" -> 2, "3.1.2." -> 3, "IV." -> 1"""
+    n = number.strip().rstrip(".")
+    return n.count(".") + 1 if n[:1].isdigit() else 1
+
+
 def map_heading(text):
-    t = re.sub(r"^[\dIVXA-Z.]+\s+", "", text.strip()).lower()
-    for name, pattern in HEADING_RULES:
-        if re.search(pattern, t):
-            return name
-    return None
+    t = text.strip()
+    m = NUM_PREFIX.match(t)
+    t = m.group(2) if m else re.sub(r"^[A-Z](?:\.\d{1,2})*\.?\s+", "", t)    # "3 Method" / "A Extra results"
+    t = t.lower()
+    best = None                                   # (position in heading, rule order, name): earliest keyword wins,
+    for order, (name, pattern) in enumerate(HEADING_RULES):   # so "Results and Discussion" -> Results
+        m = re.search(pattern, t)
+        if m and (best is None or (m.start(), order) < best[:2]):
+            best = (m.start(), order, name)
+    return best[2] if best else None
 
 
 def parse_heading(line, body_size, allow_letters):
-    """Return (level, text) if the line looks like a section heading, else None."""
+    """Return (level, text) if the line looks like a section heading, else None.
+    A heading is a short, bold / larger / ALL-CAPS line that is either numbered ("3", "3.1", "IV")
+    or an unnumbered line whose words map to a known section ("CONCLUSION AND FUTURE WORK")."""
     text = line["text"].strip()
-    if len(text) > 95 or len(text) < 3:
+    if not 3 <= len(text) <= 95:
         return None
     emphasised = line["bold"] or line["size"] >= body_size + 0.4 or (text.isupper() and len(text) > 4)
     if not emphasised:
         return None
-    if UNNUMBERED.match(text):
+    words = text.split()
+    if text.endswith(".") and len(words) > 6:                      # a sentence, not a heading
+        return None
+    m = NUM_PREFIX.match(text)
+    if m:
+        title = m.group(2).strip()
+        if len(title) >= 3 and (title[0].isupper() or title[0] == "("):
+            return heading_level(m.group(1)), text
+    if allow_letters:
+        m = LETTERED.match(text)
+        if m:
+            return m.group(1).count(".") + 1, text
+    if len(words) <= 8 and (text[0].isupper()) and map_heading(text) is not None:
         return 1, text
-    m = NUMBERED.match(text)
-    if m and not text.endswith((",", ";")):
-        return m.group(1).count(".") + 1, text
-    m = LETTERED.match(text)
-    if m and allow_letters:
-        return m.group(1).count(".") + 1, text
     return None
 
 
@@ -211,6 +279,7 @@ def parse_pdf(pdf_path):
     heights = [p.rect.height for p in doc]
     widths = [p.rect.width for p in doc]
     body = body_font_size(pages_blocks)
+    pages_blocks = [merge_number_lines(b, body) for b in pages_blocks]
     pages_blocks = strip_running_text(pages_blocks, heights)
 
     paragraphs = []
@@ -238,7 +307,8 @@ def parse_pdf(pdf_path):
                 if level == 1:
                     name = map_heading(text)
                     if name == "References":
-                        mode, seen_refs = "refs", True
+                        if mode == "body":                                # ignore a stray heading in the front matter
+                            mode, seen_refs = "refs", True
                     elif seen_refs:                                       # everything after the references is appendix
                         mode, canon = "body", "Appendix"
                     elif name == "Acknowledgments":
