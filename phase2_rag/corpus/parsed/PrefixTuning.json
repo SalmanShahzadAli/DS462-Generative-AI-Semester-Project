@@ -129,157 +129,157 @@
    "text": "Controllable generation. Controllable generation aims to steer a pretrained language model to match a sentence level attribute (e.g., positive sentiment or topic on sports). Such control can happen at training time: Keskar et al. (2019) pretrains the language model (CTRL) to condition on metadata such as keywords or URLs. Additionally, the control can happen at decoding time, by weighted decoding (GeDi, Krause et al., 2020) or iteratively updating the past activations (PPLM, Dathathri et al., 2020). However, there is no straightforward way to apply these controllable generation techniques to enforce ﬁne-grained control over generated contents, as demanded by tasks like table-to-text and summarization."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 Problem Statement",
    "page": 3,
    "text": "Consider a conditional generation task where the input is a context x and the output y is a sequence of tokens. We focus on two tasks, shown in Figure 2 (right): In table-to-text, x corresponds to a linearized data table and y is a textual description; in summarization, x is an article and y is a short summary."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Autoregressive LM",
    "page": 3,
    "text": "Assume we have an autoregressive language model pφ(y | x) based on the Transformer (Vaswani et al., 2017) architecture (e.g., GPT-2; Radford et al.,"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Autoregressive LM",
    "page": 3,
    "text": "2019) and parametrized by φ. As shown in Figure 2 (top), let z = [x; y] be the concatenation of x and y; let Xidx denote the sequence of indices that corresponds to x, and Yidx denote the same for y."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Autoregressive LM",
    "page": 3,
    "text": "The activation at time step i is hi ∈ Rd, where hi = [h(1)"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Autoregressive LM",
    "page": 3,
    "text": "i ] is a concatenation of all activation layers at this time step, and h(j)"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Autoregressive LM",
    "page": 3,
    "text": "i is the activation of the j-th Transformer layer at time step i.1"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Autoregressive LM",
    "page": 3,
    "text": "The autoregressive Transformer model computes hi as a function of zi and the past activations in its left context, as follows:"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Autoregressive LM",
    "page": 3,
    "text": "where the last layer of hi is used to compute the distribution for the next token: pφ(zi+1 | h≤i) = softmax(Wφ h(n)"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Autoregressive LM",
    "page": 3,
    "text": "i ) and Wφ is a pretrained matrix that map h(n)"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Encoder-Decoder Architecture",
    "page": 3,
    "text": "We can also use an encoder-decoder architecture (e.g., BART; Lewis et al., 2020) to model pφ(y | x), where x is encoded by the bidirectional encoder, and the decoder predicts y autoregressively (conditioned on the encoded x and its left context). We use the same indexing and activation notation, as shown in Figure 2 (bottom). hi for all i ∈ Xidx is computed by the bidirectional Transformer encoder; hi for all i ∈ Yidx is computed by the autoregressive decoder using the same equation (1)."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.3 Method: Fine-tuning",
    "page": 3,
    "text": "In the ﬁne-tuning framework, we initialize with the pretrained parameters φ. Here pφ is a trainable language model distribution and we perform gradient updates on the following log-likelihood objective:"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 Preﬁx-Tuning",
    "page": 3,
    "text": "We propose preﬁx-tuning as an alternative to"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 Preﬁx-Tuning",
    "page": 3,
    "text": "ﬁne-tuning for conditional generation tasks. We ﬁrst provide intuition in §4.1 before deﬁning our method formally in §4.2."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 Preﬁx-Tuning",
    "page": 3,
    "text": "1h(n) i is composed of a key-value pair. In GPT-2, the dimension of each key and value is 1024."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 Preﬁx-Tuning",
    "page": 4,
    "text": "Figure 2: An annotated example of preﬁx-tuning using an autoregressive LM (top) and an encoder-decoder model (bottom). The preﬁx activations ∀i ∈ Pidx, hi are drawn from a trainable matrix Pθ. The remaining activations are computed by the Transformer."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.1 Intuition",
    "page": 4,
    "text": "Based on intuition from prompting, we believe that having a proper context can steer the LM without changing its parameters. For example, if we want the LM to generate a word (e.g., Obama), we can prepend its common collocations as context (e.g., Barack), and the LM will assign much higher probability to the desired word. Extending this intuition beyond generating a single word or sentence, we want to ﬁnd a context that steers the LM to solve an NLG task. Intuitively, the context can inﬂuence the encoding of x by guiding what to extract from x; and can inﬂuence the generation of y by steering the next token distribution. However, it’s non-obvious whether such a context exists. Natural language task instructions (e.g., “summarize the following table in one sentence”) might guide an expert annotator to solve the task, but fail for most pretrained LMs.2 Data-driven optimization over the discrete instructions might help, but discrete optimization is computationally challenging."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.1 Intuition",
    "page": 4,
    "text": "Instead of optimizing over discrete tokens, we can optimize the instruction as continuous word embeddings, whose effects will be propagated upward to all Transformer activation layers and rightward to subsequent tokens. This is strictly more expressive than a discrete prompt which requires matching the embedding of a real word. Meanwhile, this is less expressive than intervening all layers of the activations (§7.2), which avoids long-range dependencies and includes more tunable parameters. Preﬁx-tuning, therefore, optimizes all layers of the preﬁx."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.1 Intuition",
    "page": 4,
    "text": "2In our preliminary experiments, GPT-2 and BART fail in this setting; the only exception is GPT-3."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.2 Method",
    "page": 4,
    "text": "Preﬁx-tuning prepends a preﬁx for an autoregressive LM to obtain z = [PREFIX; x; y], or prepends preﬁxes for both encoder and encoder to obtain z = [PREFIX; x; PREFIX′; y], as shown in Figure 2. Here, Pidx denotes the sequence of preﬁx indices, and we use |Pidx| to denote the length of the preﬁx."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.2 Method",
    "page": 4,
    "text": "We follow the recurrence relation in equation (1), except that the preﬁx are free parameters. Preﬁx-tuning initializes a trainable matrix Pθ (parametrized by θ) of dimension |Pidx| × dim(hi) to store the preﬁx parameters."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.2 Method",
    "page": 4,
    "text": "The training objective is the same as equation (2), but the set of trainable parameters changes: the language model parameters φ are ﬁxed and the preﬁx parameters θ are the only trainable parameters."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.2 Method",
    "page": 4,
    "text": "Here, hi (for all i) is a function of the trainable Pθ. When i ∈ Pidx, this is clear because hi copies directly from Pθ. When i̸ ∈ Pidx, hi still depends on Pθ, because the preﬁx activations are always in the left context and will therefore affect any activations to its right."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.3 Parametrization of Pθ",
    "page": 4,
    "text": "Empirically, directly updating the Pθ parameters leads to unstable optimization and a slight drop in performance.3 So we reparametrize the matrix Pθ[i, :] = MLPθ(P′"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.3 Parametrization of Pθ",
    "page": 4,
    "text": "θ) composed with a large feedforward neural network (MLPθ). Note that Pθ and P′"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.3 Parametrization of Pθ",
    "page": 4,
    "text": "3We ﬁnd in preliminary experiments that directly optimizing the preﬁx is very sensitive to the learning rate and initialization."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4.3 Parametrization of Pθ",
    "page": 5,
    "text": "dimension (i.e. the preﬁx length), but different columns dimension.4 Once training is complete, these reparametrization parameters can be dropped, and only the preﬁx (Pθ) needs to be saved."

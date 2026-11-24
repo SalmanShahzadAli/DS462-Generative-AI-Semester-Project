@@ -183,211 +183,211 @@
    "text": "Given the above analysis, it can be concluded that the general text embedding is highly resource-dependent, which calls for a wide range of elements, such as datasets, models, and benchmarks. Thus, the creation and public release of the corresponding resources in C-Pack is crucially important."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 C-PACK",
    "page": 4,
    "text": "In this section, we first introduce the resources in C-Pack: the benchmark C-MTEB, the training data C-MTP, and the model class BGE. Then, we discuss the training recipe, which enables us to train the state-of-the-art models for general Chinese embedding based on the offered resources."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "C-MTEB is established for the comprehensive evaluation of the generality of Chinese embeddings (Figure 2). In the past few years, the community has put forward many datasets for text representation and language understanding tasks in Chinese, such as CMNLI [62], DuReader [20], T2Ranking [60]. However, these datasets are independently curated, lacking a fair and shared ground to comprehensively evaluate the general capability of text embeddings. Therefore, we create C-MTEB, where the following important efforts are made: 1) the comprehensive collection of datasets which can be either directly utilized or repurposed for the evaluation of text embeddings, 2) the categorization of the datasets into different capability attributes of text embeddings, e.g., retrieval, similarity analysis, classification, etc., 3) the standardization of the evaluation protocols, 4) the establishment of evaluation pipelines."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "In particular, we collect a total of 35 public datasets related to the evaluation of Chinese text embeddings (Briefed as Figure 1. Detailed specifications are presented in the Github Repository6). The collected datasets are categorized based on the embedding’s capability they may evaluate. There are 6 groups of evaluation tasks: retrieval, re-ranking, STS (semantic textual similarity), classification, pair classification, and clustering, which cover the main interesting aspects of Chinese text embeddings. Note that there are multiple datasets for each category. The datasets of the same category are collected from different domains and complementary to each other, therefore ensuring the corresponding capability to be fully evaluated."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "The nature of each evaluation task and the evaluation metric are briefly introduced as follows."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "• Retrieval. The retrieval task is presented with the test queries and a large corpus. For each query, it finds the Top-𝑘 similar documents within the corpus. The retrieval quality can be measured by ranking and recall metrics at different cut-offs. In this work, we use the setting from BEIR [51], using NDCG@10 as the main metric."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "• Re-ranking. The re-ranking task is presented with test queries and their candidate documents (1 positive plus N negative documents). For each query, it re-ranks the documents based on the embedding similarity. The MAP score is used as the main metric."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "• STS (Semantic Textual Similarity). The STS [1–5] task is to measure the correlation of two sentences based on their embedding similarity. Following the original setting in Sentence-BERT [46],"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "6https://github.com/FlagOpen/FlagEmbedding/tree/master/C_MTEB"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "Figure 3: The evaluation pipeline of C-MTEB."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "the Spearman’s correlation is computed with the given label, whose result is used as the main metric."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "• Classification. The classification task re-uses the logistic regression classifier from MTEB [35], where the average precision is used as the main metric."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "• Pair-classification. This task deals with a pair of input sentences, whose relationship is presented by a binarized label. The relationship is predicted by embedding similarity, where the average precision is used as the main metric."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "• Clustering. The clustering task is to group sentences into meaningful clusters. Following the original setting in MTEB [35], it uses the mini-batch k-means method for the evaluation, with batch size equal to 32 and k equal to the number of labels within the mini-batch. The V-measure score is used as the main metric."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Benchmark: C-MTEB",
    "page": 4,
    "text": "Finally, the embedding’s capability on each task is measured by the average performance of all datasets for that task. The embedding’s overall generality is measured by the average performance of all datasets in C-MTEB. We set up the standardized and compact pipeline for all tasks where different embedding models can be evaluated on a fair basis (Figure 3). FlagDRESModel is the wapper for the custmoized embedding model, which implements the encoding method for query and document. ChineseTaskList is the task list of C-MTEB. The evaluation result is written to the output folder, which can be directly submitted to the C-MTEB leaderboard7."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 4,
    "text": "We curate the largest dataset C-MTP for the training of general Chinese embedding. The paired texts constitute the data foundation for the training of text embedding, e.g., a question and its answer, two paraphrase sentences, or two documents on the same topic. To ensure the generality of the text embedding, the paired texts need to be both large-scale and diversified. Therefore, C-MTP is collected from two sources. The majority of the data is based on the curation of massive unlabeled data, a.k.a. C-MTP (unlabeled), which presents 100 millions of paired texts. Meanwhile, a small portion is from the comprehensive integration of high-quality labeled data, a.k.a. C-MTP (labeled), which leads to about 1 million paired texts. The data collection process is briefly introduced as follows."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 4,
    "text": "• C-MTP (unlabeled). We look for a wide variety of corpora, where we can extract rich-semantic paired structures from the plain text, e.g., paraphrases, title-body. Our primary source of data comes from open web corpora. The most representative one is the"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 4,
    "text": "7https://huggingface.co/spaces/mteb/leaderboard"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 5,
    "text": "C-Pack: Packed Resources For General Chinese Embeddings SIGIR ’24, July 14–18, 2024, Washington, DC, USA"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 5,
    "text": "dataset C-MTP (unlabeled) C-MTP (labeled)"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 5,
    "text": "T2-Ranking, mMARCO-Zh, DuReader, NLI-Zh,"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 5,
    "text": "Wudao corpus [63], which is the largest dataset of well-formatted articles for pre-training Chinese language models. For each its article, we extract structures, like (title, body), (sub-title, passage), to form a text pair. In addition, we collect data from other web content like Zhihu, Baike, news websites, which complement other forms of text pairs, especially (question, answer), (paraphrase titles), (paraphrase answers), etc. Aside from the open web content, we also explore other public Chinese data for more diverse text pairs, such as CSL (scientific literature), Amazon-Review-Zh (topic and its reviews), Wiki Atomic Edits (paraphrases), CMRC (machine reading comprehension), XLSUM-Zh (summarization), etc."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 5,
    "text": "The text pairs curated from the web and other public sources are not guaranteed to be closely related. Therefore, data quality can be a major concern. In our work, we make use of a compound data cleaning strategy to refine the raw data. Firstly, the whole data undergoes general filtering, which removes non-textual, duplicated, and malicous content. Secondly, the data is further processed by semantic filtering so as to ensure the text pairs are semantically related. In our work, we make use a third-party model: Text2Vec- Chinese8 to score the strength of relation for each text pair. We empirically choose a threshold of 0.43, and drop the samples whose scores are below the threshold. With such an operation, there are 100 million text pairs filtered from the unlabeled corpora. Despite the simplicity, we find that it effectively removes the irrelevant text pairs when manually reviewing samples and leads to strong empirical performances for the models trained on C-MTP (unlabeled)."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 5,
    "text": "• C-MTP (labeled). The labeled data is collected to further enhance to the training data. In our work, we integrate and re-purpose a diverse group of datasets, which covers different capabilities of the text embedding, like retrieval, ranking, similarity comparison, etc. Particularly, the following labeled datasets are included, T2- Ranking [60], DuReader [20, 42], mMARCO [8], CMedQA-v2[65], multi-cpr[31], NLI-Zh9, cmnli[62] and ocnli[62]. There are 838,465 paired texts in total, which contains diverse question-answering and paraphrasing patterns. Although it is much smaller than C-MTP"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 5,
    "text": "8https://huggingface.co/GanymedeNil 9https://huggingface.co/datasets/shibing624/nli_zh"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 5,
    "text": "(unlabeled), most of the data is curated from human annotation, thus ensuring a high credibility of relevance."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training Data: C-MTP",
    "page": 5,
    "text": "Given the differences in scale and quality, C-MTP (unlabeled) and C-MTP (labeled) are applied to different training stages, which jointly result in a strong performance for the embedding model. Detailed analysis will be made in our training recipe."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.3 Model Class: BGE",
    "page": 5,
    "text": "Even with the full package of training data, it is still challenging to learn general text embeddings due to the expensive training process. In our work, we provide a comprehensive class of welltrained embedding models for the community. Our models are based on the BERT-like architecture [15], which go through three-stage of training (to be discussed in the next section). There are three available scales: large (with 326M parameters), base (with 102M parameters), and small (with 24M parameters). The large-scale model achieves the highest general representation performances, leading the current public-available models by a considerable margin. The small-scale model is also empirically competitive compared with the public-available models and other model options in BGE; besides, it is way faster and lighter, making it suitable to handle massive knowledge bases and high-throughput applications. Thanks to the comprehensive coverage of different model sizes, people are presented with the flexibility to trade off running efficiency and representation quality based on their own needs."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.3 Model Class: BGE",
    "page": 5,
    "text": "As introduced, the models within BGE have been well-trained and achieve a strong generality for a wide variety of tasks. Meanwhile, they also establish a strong foundation for further fine-tuning. The fine-tuning recipe is well formulated in our training recipe, where all people’s need is the preparation of fine-tuning data. It is empirically verified that the fine-tuned model may bring forth a much better performance for its application, compared with its original model in BGE, and the fine-tuned models from other general pre-trained encoders, like BERT. In other words, BGE not only presents people with direct usage embeddings but also works as a foundation where people may develop more powerful embeddings."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.4 Training Recipe",
    "page": 5,
    "text": "The training recipe of BGE is completely released to the public along with C-Pack (Figure 2). Our training recipe has three main components: 1) pre-training with plain texts, 2) contrastive learning with C-MTP (unlabeled), and 3) multi-task learning with C-MTP (labeled). As introduced, the public release of training recipe will not only help with the reproduction, but also benefit the improvement of BGE with continual training and fine-tuning."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.4 Training Recipe",
    "page": 5,
    "text": "• Pre-Training. Our model is pre-trained on massive plain texts through a tailored algorithm in order to better support the embedding task. Particularly, we make use of the Wudao corpora [63], which is a huge and high-quality dataset for Chinese language model pre-training. We leverage the MAE-style approach presented in RetroMAE [30, 58], which is simple but highly effective. The polluted text is encoded into its embedding, from which the clean text is recovered on top of a light-weight decoder:"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.4 Training Recipe",
    "page": 6,
    "text": "Table 2: Performance of various models on C-MTEB."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.4 Training Recipe",
    "page": 6,
    "text": "(Enc, Dec indicate the encoding and decoding operations, 𝑋, ˜𝑋 indicate the clean and polluted text.)"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.4 Training Recipe",
    "page": 6,
    "text": "• General purpose fine-tuning. The pre-trained model is finetuned on C-MTP (unlabeled) via contrastive learning, where it is learned to discriminate the paired texts from their negative samples:"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.4 Training Recipe",
    "page": 6,
    "text": "(𝑝 and 𝑞 are the paired texts, 𝑞′ ∈ 𝑄′ is a negative sample, 𝜏 is the temperature). One critical factor of contrastive learning is the negative samples. Instead of mining hard negative samples on purpose, we purely rely on in-batch negative samples [25] and resort to a big batch size (as large as 19,200) to improve the discriminativeness of the embedding."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.4 Training Recipe",
    "page": 6,
    "text": "• Task-specific fine-tuning. The embedding model is further fine-tuned with C-MTP (labeled). The labeled datasets are smaller but of higher quality. However, the contained tasks are of different types, whose impacts can be mutually contradicted. In this place, we apply two strategies to mitigate this problem. On one hand, we leverage instruction-based fine-tuning [7, 50], where the input is differentiated to help the model accommodate different tasks. For each text pair (𝑝, 𝑞), a task specific instruction 𝐼𝑡 is attached to the query side: 𝑞′ ← 𝑞 + 𝐼𝑡. The instruction is a verbal prompt, which specifies the nature of the task, e.g., “search relevant passages for the query”. On the other hand, the negative sampling is updated: in addition to the in-batch negative samples, one hard negative sample 𝑞′ is mined for each text pair (𝑝, 𝑞). The hard negative sample is mined from the task’s original corpus, following the ANN-style sampling strategy in [61]."

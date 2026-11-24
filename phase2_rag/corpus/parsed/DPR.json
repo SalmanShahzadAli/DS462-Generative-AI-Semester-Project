@@ -91,109 +91,109 @@
    "text": "Formally speaking, a retriever R : (q, C) →CF is a function that takes as input a question q and a corpus C and returns a much smaller ﬁlter set of texts CF ⊂C, where |CF| = k ≪|C|. For a ﬁxed k, a retriever can be evaluated in isolation on top-k retrieval accuracy, which is the fraction of questions for which CF contains a span that answers the question."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 Dense Passage Retriever (DPR)",
    "page": 2,
    "text": "We focus our research in this work on improv-"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 Dense Passage Retriever (DPR)",
    "page": 2,
    "text": "ing the retrieval component in open-domain QA. Given a collection of M text passages, the goal of our dense passage retriever (DPR) is to index all the passages in a low-dimensional and continuous space, such that it can retrieve efﬁciently the top k passages relevant to the input question for the reader at run-time. Note that M can be very large (e.g., 21 million passages in our experiments, described in Section 4.1) and k is usually small, such as 20–100."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Overview",
    "page": 2,
    "text": "Our dense passage retriever (DPR) uses a dense encoder EP (·) which maps any text passage to a ddimensional real-valued vectors and builds an index for all the M passages that we will use for retrieval."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Overview",
    "page": 2,
    "text": "3The ideal size and boundary of a text passage are functions of both the retriever and reader. We also experimented with natural paragraphs in our preliminary trials and found that using ﬁxed-length passages performs better in both retrieval and ﬁnal QA accuracy, as observed by Wang et al. (2019)."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Overview",
    "page": 2,
    "text": "4Exceptions include (Seo et al., 2019) and (Roberts et al., 2020), which retrieves and generates the answers, respectively."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Overview",
    "page": 3,
    "text": "At run-time, DPR applies a different encoder EQ(·) that maps the input question to a d-dimensional vector, and retrieves k passages of which vectors are the closest to the question vector. We deﬁne the similarity between the question and the passage using the dot product of their vectors:"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Overview",
    "page": 3,
    "text": "Although more expressive model forms for measuring the similarity between a question and a passage do exist, such as networks consisting of multiple layers of cross attentions, the similarity function needs to be decomposable so that the representations of the collection of passages can be precomputed. Most decomposable similarity functions are some transformations of Euclidean distance (L2). For instance, cosine is equivalent to inner product for unit vectors and the Mahalanobis distance is equivalent to L2 distance in a transformed space. Inner product search has been widely used and studied, as well as its connection to cosine similarity and L2 distance (Mussmann and Ermon, 2016; Ram and Gray, 2012). As our ablation study ﬁnds other similarity functions perform comparably (Section 5.2; Appendix B), we thus choose the simpler inner product function and improve the dense passage retriever by learning better encoders."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Overview",
    "page": 3,
    "text": "Encoders Although in principle the question and passage encoders can be implemented by any neural networks, in this work we use two independent BERT (Devlin et al., 2019) networks (base, uncased) and take the representation at the [CLS] token as the output, so d = 768."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.1 Overview",
    "page": 3,
    "text": "Inference During inference time, we apply the passage encoder EP to all the passages and index them using FAISS (Johnson et al., 2017) ofﬂine. FAISS is an extremely efﬁcient, open-source library for similarity search and clustering of dense vectors, which can easily be applied to billions of vectors. Given a question q at run-time, we derive its embedding vq = EQ(q) and retrieve the top k passages with embeddings closest to vq."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training",
    "page": 3,
    "text": "Training the encoders so that the dot-product similarity (Eq. (1)) becomes a good ranking function for retrieval is essentially a metric learning problem (Kulis, 2013). The goal is to create a vector space such that relevant pairs of questions and passages will have smaller distance (i.e., higher simi-"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training",
    "page": 3,
    "text": "larity) than the irrelevant ones, by learning a better embedding function."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training",
    "page": 3,
    "text": "i=1 be the training data that consists of m instances. Each instance contains one question qi and one relevant (positive) passage p+"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training",
    "page": 3,
    "text": "i , along with n irrelevant (negative) passages p−"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training",
    "page": 3,
    "text": "i,j. We optimize the loss function as the negative log likelihood of the positive passage:"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training",
    "page": 3,
    "text": "Positive and negative passages For retrieval problems, it is often the case that positive examples are available explicitly, while negative examples need to be selected from an extremely large pool. For instance, passages relevant to a question may be given in a QA dataset, or can be found using the answer. All other passages in the collection, while not speciﬁed explicitly, can be viewed as irrelevant by default. In practice, how to select negative examples is often overlooked but could be decisive for learning a high-quality encoder. We consider three different types of negatives: (1) Random: any random passage from the corpus; (2) BM25: top passages returned by BM25 which don’t contain the answer but match most question tokens; (3) Gold: positive passages paired with other questions which appear in the training set. We will discuss the impact of different types of negative passages and training schemes in Section 5.2. Our best model uses gold passages from the same mini-batch and one BM25 negative passage. In particular, re-using gold passages from the same batch as negatives can make the computation efﬁcient while achieving great performance. We discuss this approach below."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training",
    "page": 3,
    "text": "In-batch negatives Assume that we have B questions in a mini-batch and each one is associated with a relevant passage. Let Q and P be the (B×d) matrix of question and passage embeddings"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training",
    "page": 3,
    "text": "in a batch of size B. S = QPT is a (B × B) matrix of similarity scores, where each row of which corresponds to a question, paired with B passages. In this way, we reuse computation and effectively train on B2 (qi, pj) question/passage pairs in each batch. Any (qi, pj) pair is a positive example when i = j, and negative otherwise. This creates B training instances in each batch, where there are B − 1"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3.2 Training",
    "page": 4,
    "text": "The trick of in-batch negatives has been used in the full batch setting (Yih et al., 2011) and more recently for mini-batch (Henderson et al., 2017; Gillick et al., 2019). It has been shown to be an effective strategy for learning a dual-encoder model that boosts the number of training examples."

@@ -181,67 +181,67 @@
    "text": "Training and generating with critics. Training LLMs with reinforcement learning (e.g., Proximal Policy Optimization or PPO; Schulman et al. 2017) from human feedback (RLHF) has proven effective in aligning LLMs with human preferences (Ouyang et al., 2022). Wu et al. (2023) introduce fine-grained RLHF with multiple reward models. Though our work also studies fine-grained critique on retrieval and generation, we train our target LM on task examples augmented with reflection tokens from a critic model offline, with a far lower training cost compared to RLHF. In addition, reflection tokens in SELF-RAG enable controllable generation at inference, while RLHF focuses on human preference alignment during training. Other works use general control tokens to guide LM generation (Lu et al., 2022; Korbak et al., 2023), while SELF-RAG uses reflection tokens to decide the need for retrieval and to self-evaluate generation quality. Xie et al. (2023) propose a self-evaluationguided decoding framework, but they focus only on reasoning tasks with one evaluation dimension (reasoning path consistency) and without retrieval. Recent work on LLM refinement (Dhuliawala et al., 2023; Madaan et al., 2023; Paul et al., 2023) prompts a model to generate task output, natural language feedback and refined task output iteratively, but at the cost of inference efficiency."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 3,
    "text": "We introduce Self-Reflective Retrieval-Augmented Generation (SELF-RAG), shown in Figure 1."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 3,
    "text": "SELF-RAG is a framework that enhances the quality and factuality of an LLM through retrieval and self-reflection, without sacrificing LLM’s original creativity and versatility. Our end-to-end training lets an LM M generate text informed by retrieved passages, if needed, and criticize the output by learning to generate special tokens. These reflection tokens (Table 1) signal the need for retrieval or confirm the output’s relevance, support, or completeness. In contrast, common RAG approaches retrieve passages indiscriminately, without ensuring complete support from cited sources."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 3,
    "text": "Formally, given input x, we train M to sequentially generate textual outputs y consisting of multiple segments y = [y1, . . . , yT ], where yt indicates a sequence of tokens for the t-th segment.3 Generated tokens in yt include text from the original vocabulary as well as the reflection tokens (Table 1)."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 3,
    "text": "2All work is arXived within a week of this preprint. 3In this paper, we treat one sentence as a segment in our experiments, but our framework is applicable to any segment unit (i.e., sub-sentence)."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 4,
    "text": "Retrieve x / x, y {yes, no, continue} Decides when to retrieve with R ISREL x, d {relevant, irrelevant} d provides useful information to solve x. ISSUP x, d, y {fully supported, partially supported, no support}"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 4,
    "text": "All of the verification-worthy statement in y is supported by d. ISUSE x, y {5, 4, 3, 2, 1} y is a useful response to x."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 4,
    "text": "Table 1: Four types of reflection tokens used in SELF-RAG. Each type uses several tokens to represent its output values. The bottom three rows are three types of Critique tokens, and the bold text indicates the most desirable critique tokens. x, y, d indicate input, output, and a relevant passage, respectively."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 4,
    "text": "Require: Generator LM M, Retriever R, Large-scale passage collections {d1, . . . , dN}"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 4,
    "text": "1: Input: input prompt x and preceding generation y<t, Output: next output segment yt 2: M predicts Retrieve given (x, y<t) 3: if Retrieve == Yes then 4: Retrieve relevant text passages D using R given (x, yt−1) ▷ Retrieve 5: M predicts ISREL given x, d and yt given x, d, y<t for each d ∈ D ▷ Generate 6: M predicts ISSUP and ISUSE given x, yt, d for each d ∈ D ▷ Critique 7: Rank yt based on ISREL , ISSUP , ISUSE ▷ Detailed in Section 3.3 8: else if Retrieve == No then 9: Mgen predicts yt given x ▷ Generate 10: Mgen predicts ISUSE given x, yt ▷ Critique"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 4,
    "text": "Inference overview. Figure 1 and Algorithm 1 present an overview of SELF-RAG at inference. For every x and preceding generation y<t, the model decodes a retrieval token to evaluate the utility of retrieval. If retrieval is not required, the model predicts the next output segment, as it does in a standard LM. If retrieval is needed, the model generates: a critique token to evaluate the retrieved passage’s relevance, the next response segment, and a critique token to evaluate if the information in the response segment is supported by the passage. Finally, a new critique token evaluates the overall utility of the response.4 To generate each segment, SELF-RAG processes multiple passages in parallel and uses its own generated reflection tokens to enforce soft constraints (Section 3.3) or hard control (Algorithm 1) over the generated task output. For instance, in Figure 1 (right), the retrieved passages d1 is selected at the first time step since d2 does not provide direct evidence ( ISREL is Irrelevant) and d3 output is only partially supported while d1 are fully supported."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
    "page": 4,
    "text": "Training overview. SELF-RAG enables an arbitrary LM to generate text with reflection tokens by unifying them as next token predictions from the expanded model vocabulary (i.e., the original vocabulary plus reflection tokens). Specifically, we train the generator model M on a curated corpus with interleaving passages retrieved by a retriever R and reflection tokens predicted by a critic model C (summarized in Appendix Algorithm 2). We train C to generate reflection tokens for evaluating retrieved passages and the quality of a given task output (Section 3.2.1). Using the critic model, we update the training corpus by inserting reflection tokens into task outputs offline. Subsequently, we train the final generator model (M) using the conventional LM objective (Section 3.2.2) to enable M to generate reflection tokens by itself without relying on the critic at inference time."

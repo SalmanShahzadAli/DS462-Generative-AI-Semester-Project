@@ -81,67 +81,67 @@
    "text": "Terminologies and Conventions We make frequent references to the Transformer architecture and use the conventional terminologies for its dimensions. We call the input and output dimension size of a Transformer layer dmodel. We use Wq, Wk, Wv, and Wo to refer to the query/key/value/output projection matrices in the self-attention module. W or W0 refers to a pretrained weight matrix and ∆W its accumulated gradient update during adaptation. We use r to denote the rank of a LoRA module. We follow the conventions set out by (Vaswani et al., 2017; Brown et al., 2020) and use Adam (Loshchilov & Hutter, 2019; Kingma & Ba, 2017) for model optimization and use a Transformer MLP feedforward dimension dffn = 4 × dmodel."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 PROBLEM STATEMENT",
    "page": 2,
    "text": "While our proposal is agnostic to training objective, we focus on language modeling as our motivating use case. Below is a brief description of the language modeling problem and, in particular, the maximization of conditional probabilities given a task-speciﬁc prompt."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 PROBLEM STATEMENT",
    "page": 2,
    "text": "Suppose we are given a pre-trained autoregressive language model PΦ(y|x) parametrized by Φ. For instance, PΦ(y|x) can be a generic multi-task learner such as GPT (Radford et al., b; Brown et al., 2020) based on the Transformer architecture (Vaswani et al., 2017). Consider adapting this pre-trained model to downstream conditional text generation tasks, such as summarization, machine reading comprehension (MRC), and natural language to SQL (NL2SQL). Each downstream task is represented by a training dataset of context-target pairs: Z = {(xi, yi)}i=1,..,N, where both xi and yi are sequences of tokens. For example, in NL2SQL, xi is a natural language query and yi its corresponding SQL command; for summarization, xi is the content of an article and yi its summary."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 PROBLEM STATEMENT",
    "page": 3,
    "text": "During full ﬁne-tuning, the model is initialized to pre-trained weights Φ0 and updated to Φ0 + ∆Φ by repeatedly following the gradient to maximize the conditional language modeling objective:"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 PROBLEM STATEMENT",
    "page": 3,
    "text": "One of the main drawbacks for full ﬁne-tuning is that for each downstream task, we learn a different set of parameters ∆Φ whose dimension |∆Φ| equals |Φ0|. Thus, if the pre-trained model is large (such as GPT-3 with |Φ0| ≈ 175 Billion), storing and deploying many independent instances of ﬁne-tuned models can be challenging, if at all feasible."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 PROBLEM STATEMENT",
    "page": 3,
    "text": "In this paper, we adopt a more parameter-efﬁcient approach, where the task-speciﬁc parameter increment ∆Φ = ∆Φ(Θ) is further encoded by a much smaller-sized set of parameters Θ with |Θ| ≪|Φ0|. The task of ﬁnding ∆Φ thus becomes optimizing over Θ:"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 PROBLEM STATEMENT",
    "page": 3,
    "text": "In the subsequent sections, we propose to use a low-rank representation to encode ∆Φ that is both compute- and memory-efﬁcient. When the pre-trained model is GPT-3 175B, the number of trainable parameters |Θ| can be as small as 0.01% of |Φ0|."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3 AREN’T EXISTING SOLUTIONS GOOD ENOUGH?",
    "page": 3,
    "text": "The problem we set out to tackle is by no means new. Since the inception of transfer learning, dozens of works have sought to make model adaptation more parameter- and compute-efﬁcient. See Section 6 for a survey of some of the well-known works. Using language modeling as an example, there are two prominent strategies when it comes to efﬁcient adaptations: adding adapter layers (Houlsby et al., 2019; Rebufﬁet al., 2017; Pfeiffer et al., 2021; R¨uckl´e et al., 2020) or optimizing some forms of the input layer activations (Li & Liang, 2021; Lester et al., 2021; Hambardzumyan et al., 2020; Liu et al., 2021). However, both strategies have their limitations, especially in a large-scale and latency-sensitive production scenario."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3 AREN’T EXISTING SOLUTIONS GOOD ENOUGH?",
    "page": 3,
    "text": "Adapter Layers Introduce Inference Latency There are many variants of adapters. We focus on the original design by Houlsby et al. (2019) which has two adapter layers per Transformer block and a more recent one by Lin et al. (2020) which has only one per block but with an additional LayerNorm (Ba et al., 2016). While one can reduce the overall latency by pruning layers or exploiting multi-task settings (R¨uckl´e et al., 2020; Pfeiffer et al., 2021), there is no direct ways to bypass the extra compute in adapter layers. This seems like a non-issue since adapter layers are designed to have few parameters (sometimes <1% of the original model) by having a small bottleneck dimension, which limits the FLOPs they can add. However, large neural networks rely on hardware parallelism to keep the latency low, and adapter layers have to be processed sequentially. This makes a difference in the online inference setting where the batch size is typically as small as one. In a generic scenario without model parallelism, such as running inference on GPT-2 (Radford et al., b) medium on a single GPU, we see a noticeable increase in latency when using adapters, even with a very small bottleneck dimension (Table 1)."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3 AREN’T EXISTING SOLUTIONS GOOD ENOUGH?",
    "page": 3,
    "text": "This problem gets worse when we need to shard the model as done in Shoeybi et al. (2020); Lepikhin et al. (2020), because the additional depth requires more synchronous GPU operations such as AllReduce and Broadcast, unless we store the adapter parameters redundantly many times."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3 AREN’T EXISTING SOLUTIONS GOOD ENOUGH?",
    "page": 3,
    "text": "Directly Optimizing the Prompt is Hard The other direction, as exempliﬁed by preﬁx tuning (Li & Liang, 2021), faces a different challenge. We observe that preﬁx tuning is difﬁcult to optimize and that its performance changes non-monotonically in trainable parameters, conﬁrming similar observations in the original paper. More fundamentally, reserving a part of the sequence length for adaptation necessarily reduces the sequence length available to process a downstream task, which we suspect makes tuning the prompt less performant compared to other methods. We defer the study on task performance to Section 5."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3 AREN’T EXISTING SOLUTIONS GOOD ENOUGH?",
    "page": 4,
    "text": "Table 1: Infernece latency of a single forward pass in GPT-2 medium measured in milliseconds, averaged over 100 trials. We use an NVIDIA Quadro RTX8000. “|Θ|” denotes the number of trainable parameters in adapter layers. AdapterL and AdapterH are two variants of adapter tuning, which we describe in Section 5.1. The inference latency introduced by adapter layers can be signiﬁcant in an online, short-sequence-length scenario. See the full study in Appendix B."

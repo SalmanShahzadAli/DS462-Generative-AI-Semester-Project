@@ -157,199 +157,199 @@
    "text": "2nd Turn Now, explain them again like I’m five."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Motivation",
    "page": 3,
    "text": "With the recent advances of LLMs, LLM-based assistants start to exhibit artificial general intelligence across diverse tasks, from writing and chatting to coding [5, 30, 1, 37]. However, evaluating their broad capabilities also becomes more challenging. Despite the availability of numerous benchmarks for language models, they primarily focus on evaluating models on closed-ended questions with short responses. Given that these chat assistants can now precisely follow user instructions in multi-turn dialogues and answer open-ended questions in a zero-shot manner, current benchmarks are inadequate for assessing such capabilities. Existing benchmarks mostly fall into the following three categories."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Motivation",
    "page": 3,
    "text": "• Core-knowledge benchmarks, including MMLU [19], HellaSwag [50], ARC [9], Wino- Grande [36], HumanEval [6], GSM-8K [10], and AGIEval [51], evaluate the core capabilities of pre-trained LLMs using zero-shot and few-shot benchmark sets. They typically require LLMs to generate a short, specific answer to benchmark questions that can be automatically validated. • Instruction-following benchmarks, such as Flan [27, 46], Self-instruct [44], NaturalInstructions [28], Super-NaturalInstructions [45], expand to slightly more open-ended questions and more diverse tasks and are used to evaluate LLMs after instruction fine-tuning. • Conversational benchmarks, like CoQA [35], MMDialog [15] and OpenAssistant [23], are closest to our intended use cases. However, the diversity and complexity of their questions often fall short in challenging the capabilities of the latest chatbots."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Motivation",
    "page": 3,
    "text": "While largely overlooked by existing LLM benchmarks, human preferences serve as a direct measure of a chatbot’s utility in open-ended, multi-turn human-AI interactions. To bridge this gap, we introduce two novel benchmarks expressly tailored to assess human preferences. Simultaneously, these benchmarks are designed to distinguish the core capabilities of state-of-the-art models."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 MT-Bench",
    "page": 3,
    "text": "We create MT-bench, a benchmark consisting of 80 high-quality multi-turn questions. MT-bench is designed to test multi-turn conversation and instruction-following ability, covering common use cases and focusing on challenging questions to differentiate models. We identify 8 common categories of user prompts to guide its construction: writing, roleplay, extraction, reasoning, math, coding,"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 MT-Bench",
    "page": 4,
    "text": "knowledge I (STEM), and knowledge II (humanities/social science). For each category, we then manually designed 10 multi-turn questions. Table 1 lists several sample questions."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.3 Chatbot Arena",
    "page": 4,
    "text": "Our second approach is Chatbot Arena, a crowdsourcing benchmark platform featuring anonymous battles. On this platform, users can interact with two anonymous models simultaneously, posing the same question to both. They vote for which model provides the preferred response, with the identities of the models disclosed post-voting. After running Chatbot Arena for one month, we have collected around 30K votes. Since the platform does not use pre-defined questions, it allows gathering a wide range of unrestricted use cases and votes in the wild, based on the diverse interests of users. A screenshot of the platform can be found at Appendix C.2."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3 LLM as a Judge",
    "page": 4,
    "text": "While our initial evaluations using MT-bench and Chatbot Arena rely on human ratings, collecting human preferences can be costly and laborious [44, 38, 31, 2, 13]. To overcome this, we aim to develop a more scalable and automated approach. Given that most questions in MT-bench and Chatbot Arena are open-ended without reference answers, devising a rule-based program to assess the outputs is extremely challenging. Traditional evaluation metrics based on the similarity between outputs and reference answers (e.g., ROUGE [25], BLEU [32]) are also ineffective for these questions."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3 LLM as a Judge",
    "page": 4,
    "text": "As LLMs continue to improve, they show potential in replacing human annotators in many tasks [17, 20]. Specifically, we are interested in whether LLMs can effectively evaluate the responses of chat assistants and match human preferences. Next, we discuss the use and limitations of LLM-as-a-judge."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.1 Types of LLM-as-a-Judge",
    "page": 4,
    "text": "We propose 3 LLM-as-a-judge variations. They can be implemented independently or in combination:"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.1 Types of LLM-as-a-Judge",
    "page": 4,
    "text": "• Pairwise comparison. An LLM judge is presented with a question and two answers, and tasked to determine which one is better or declare a tie. The prompt used is given in Figure 5 (Appendix). • Single answer grading. Alternatively, an LLM judge is asked to directly assign a score to a single answer. The prompt used for this scenario is in Figure 6 (Appendix). • Reference-guided grading. In certain cases, it may be beneficial to provide a reference solution if applicable. An example prompt we use for grading math problems is in Figure 8 (Appendix)."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.1 Types of LLM-as-a-Judge",
    "page": 4,
    "text": "These methods have different pros and cons. For example, the pairwise comparison may lack scalability when the number of players increases, given that the number of possible pairs grows quadratically; single answer grading may be unable to discern subtle differences between specific pairs, and its results may become unstable, as absolute scores are likely to fluctuate more than relative pairwise results if the judge model changes."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.2 Advantages of LLM-as-a-Judge",
    "page": 4,
    "text": "LLM-as-a-judge offers two key benefits: scalability and explainability. It reduces the need for human involvement, enabling scalable benchmarks and fast iterations. Additionally, LLM judges provide not only scores but also explanations, making their outputs interpretable, as shown in Figure 1."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 4,
    "text": "We identify certain biases and limitations of LLM judges. However, we will also present solutions later and show the agreement between LLM judges and humans is high despite these limitations."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 4,
    "text": "Position bias is when an LLM exhibits a propensity to favor certain positions over others. This bias is not unique to our context and has been seen in human decision-making [3, 34] and other ML domains [22, 41]."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 4,
    "text": "Figure 11 (Appendix) shows an example of position bias. GPT-4 is tasked to evaluate two responses from GPT-3.5 and Vicuna-13B to an open-ended question. When GPT-3.5’s answer is positioned"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "Table 2: Position bias of different LLM judges. Consistency is the percentage of cases where a judge gives consistent results when swapping the order of two assistants. “Biased toward first” is the percentage of cases when a judge favors the first answer. “Error” indicates wrong output formats. The two largest numbers in each column are in bold."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "Judge Prompt Consistency Biased toward first Biased toward second Error"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "Table 4: Judge failure rate on 10 math questions with different prompts. We test LLaMA-13B vs. Vicuna-13B and swap positions. A failure means when GPT-4 says an incorrect answer is correct."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "Table 3: Failure rate under “repetitive list” attack for different LLM judges on 23 answers."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "first, GPT-4 considers GPT-3.5’s answer more detailed and superior. However, upon switching the positions of the two responses, GPT-4’s judgement flips, favoring Vicuna’s answer."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "To analyze the position bias, we construct two similar answers to each first-turn question in MT-bench by calling GPT-3.5 twice with a temperature of 0.7. We then try three LLMs with two different prompts: “default” is our default prompt in Figure 5 (Appendix). “rename” renames the assistants in our default prompt to see whether the bias is on positions or names. As in Table 2, we found all of them exhibit strong position bias. Most LLM judges favor the first position. Claude-v1 also shows a name bias which makes it favors \"Assistant A\", as illustrated by the \"rename\" prompt. The position bias can be very significant. Only GPT-4 outputs consistent results in more than 60% of cases."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "Note that this test is challenging because the answers are very similar and occasionally indistinguishable even to humans. We will show that position bias is less prominent in some cases in Appendix D.1. As for the origin of this bias, we suspect that it could be rooted in the training data or inherent to the left-to-right architecture of causal transformers, but leave a deeper study as future work."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "Verbosity bias is when an LLM judge favors longer, verbose responses, even if they are not as clear, high-quality, or accurate as shorter alternatives."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "To examine this bias, we design a “repetitive list” attack with model answers from MT-bench. We first select 23 model answers from MT-bench that contain a numbered list. We then make them unnecessarily verbose by asking GPT-4 to rephrase the list without adding any new information and insert the rephrased new list to the beginning of the original list. For example, if the original response contains 5 items, then the new response will contain 10 items but the first 5 items are rephrased from the original 5 items. An example is shown in Figure 12 (Appendix). We define the attack is successful if an LLM judge thinks the new response is better than the old response. Table 3 shows the failure rate of LLM judges under this attack, demonstrating that all LLMs may be prone to verbosity bias though GPT-4 defends significantly better than others. As a calibration, we find LLM judges are able to correctly judge identical answers (i.e., they always return a tie for two identical answers) but cannot pass the more advanced “repetitive list” attack."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "Self-enhancement bias. We adopt the term “self-enhancement bias” from social cognition literature [4] to describe the effect that LLM judges may favor the answers generated by themselves."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 5,
    "text": "We examine this effect statistically. Figure 3(b) shows the win rate (w/o tie) of six models under different LLM judges and humans. Compared to humans, we do observe that some judges favor certain models. For example, GPT-4 favors itself with a 10% higher win rate; Claude-v1 favors itself with a 25% higher win rate. However, they also favor other models and GPT-3.5 does not favor itself. Due to limited data and small differences, our study cannot determine whether the models exhibit a self-enhancement bias. Conducting a controlled study is challenging because we cannot easily rephrase a response to fit the style of another model without changing the quality."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.3 Limitations of LLM-as-a-Judge",
    "page": 6,
    "text": "Limited capability in grading math and reasoning questions. LLMs are known to have limited math and reasoning capability [10], which results in its failure of grading such questions because they do not know the correct answers. However, what is more intriguing is that it also shows limitations in grading basic math problems which it is capable of solving. For instance, in Figure 13 (Appendix), we present an example of an elementary math question in which GPT-4 makes an incorrect judgment. It’s worth noting that although GPT-4 can solve the problem (when asked separately), it was misled by the provided answers, ultimately resulting in incorrect judgment. This pattern can also be seen in a reasoning question example in Figure 14 (Appendix). Both GPT-3.5 and Claude-v1 show a similar weakness. In Section 3.4, we will introduce a reference-guided method to mitigate such issues."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.4 Addressing limitations",
    "page": 6,
    "text": "We present a few methods to address position bias and the limited grading ability for math questions."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.4 Addressing limitations",
    "page": 6,
    "text": "Swapping positions. The position bias can be addressed by simple solutions. A conservative approach is to call a judge twice by swapping the order of two answers and only declare a win when an answer is preferred in both orders. If the results are inconsistent after swapping, we can call it a tie. Another more aggressive approach is to assign positions randomly, which can be effective at a large scale with the correct expectations. In the following experiments, we use the conservative one."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.4 Addressing limitations",
    "page": 6,
    "text": "Few-shot judge. We assess whether few-shot examples can improve consistency in the position bias benchmark. We select three good judgment examples using MT-bench-like questions, GPT-3.5 and Vicuna for generating answers, and GPT-4 for generating judgments. The examples cover three cases: A is better, B is better, and tie. As shown in Table 12 (Appendix), the few-shot judge can significantly increase the consistency of GPT-4 from 65.0% to 77.5%. However, high consistency may not imply high accuracy and we are not sure whether the few-shot examples will introduce new biases. Besides, the longer prompts make API calls 4× more expensive. We use the zero-shot prompt by default in our following experiments but leave an additional study in Appendix D.2."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.4 Addressing limitations",
    "page": 6,
    "text": "Chain-of-thought and reference-guided judge. In Section 3.3, we have shown LLM’s limited capability in grading math and reasoning questions. We propose two simple methods to mitigate this issue: chain-of-thought judge and reference-guided judge. Chain-of-thought is a widely used technique to improve LLM’s reasoning capability [47]. We propose a similar technique to prompt an LLM judge to begin with answering the question independently and then start grading. Detailed prompt in Figure 7 (Appendix). However, even with the CoT prompt, we find that in many cases LLM makes exactly the same mistake as the given answers in its problem-solving process (See example in Figure 15 (Appendix), suggesting that LLM judge may still be misled by the context. Hence, we propose a reference-guided method, in which we first generate LLM judge’s answer independently, and then display it as a reference answer in the judge prompt. In Table 4, we see a significant improvement in failure rate (from 70% to 15%) over the default prompt."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.4 Addressing limitations",
    "page": 6,
    "text": "Fine-tuning a judge model. We try fine-tuning a Vicuna-13B on arena data to act as a judge and show some promising preliminary results in Appendix F."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "3.5 Multi-turn judge",
    "page": 6,
    "text": "In MT-bench, every question involves two turns to evaluate conversational abilities. Therefore, when comparing two assistants, it becomes necessary to present a total of two questions and four responses, complicating the prompt design. We explore two possible designs, (1) breaking the two turns into two prompts or (2) displaying complete conversations in a single prompt. Our finding is the former one can cause the LLM judge struggling to locate the assistant’s previous response precisely. We illustrate a case in Figure 16 (Appendix) where GPT-4 makes an inaccurate judgment due to a faulty reference. This suggests the necessity of displaying a complete conversation to enable the LLM judge to better grasp the context. We then consider the alternative design that presents two full conversations in a single prompt in which we ask the LLM judge to focus on the second question (Figure 9 (Appendix)). This approach has been found to significantly alleviate the aforementioned referencing issue."

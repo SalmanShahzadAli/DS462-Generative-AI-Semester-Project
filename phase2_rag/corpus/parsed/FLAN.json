@@ -67,55 +67,55 @@
    "text": "Figure 2: Comparing instruction tuning with pretrain–ﬁnetune and prompting."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 FLAN: INSTRUCTION TUNING IMPROVES ZERO-SHOT LEARNING",
    "page": 2,
    "text": "The motivation of instruction tuning is to improve the ability of language models to respond to NLP instructions. The idea is that by using supervision to teach an LM to perform tasks described via instructions, the LM will learn to follow instructions and do so even for unseen tasks. To evaluate performance on unseen tasks, we group datasets into clusters by task type and hold out each task cluster for evaluation while instruction tuning on all remaining clusters."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 FLAN: INSTRUCTION TUNING IMPROVES ZERO-SHOT LEARNING",
    "page": 3,
    "text": "As creating an instruction tuning dataset with many tasks from scratch would be resource-intensive, we transform existing datasets from the research community into an instructional format. We aggregate 62 text datasets that are publicly available on Tensorﬂow Datasets, including both language understanding and language generation tasks, into a single mixture. Figure 3 shows these datasets— each dataset is categorized into one of twelve task clusters, for which datasets in a given cluster are of the same task type. Descriptions, sizes, and examples of each dataset are shown in Appendix G."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 FLAN: INSTRUCTION TUNING IMPROVES ZERO-SHOT LEARNING",
    "page": 3,
    "text": "Figure 3: Datasets and task clusters used in this paper (NLU tasks in blue; NLG tasks in teal)."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 FLAN: INSTRUCTION TUNING IMPROVES ZERO-SHOT LEARNING",
    "page": 3,
    "text": "For each dataset, we manually compose ten unique templates that use natural language instructions to describe the task for that dataset. While most of the ten templates describe the original task, to increase diversity, for each dataset we also include up to three templates that “turned the task around,” (e.g., for sentiment classiﬁcation we include templates asking to generate a movie review). We then instruction tune a pretrained language model on the mixture of all datasets, with examples in each dataset formatted via a randomly selected instruction template for that dataset. Figure 4 shows multiple instruction templates for a natural language inference dataset."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 FLAN: INSTRUCTION TUNING IMPROVES ZERO-SHOT LEARNING",
    "page": 3,
    "text": "Russian cosmonaut Valery Polyakov set the record for the longest continuous amount of time spent in space, a staggering 438 days, between 1994 and 1995."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 FLAN: INSTRUCTION TUNING IMPROVES ZERO-SHOT LEARNING",
    "page": 3,
    "text": "Read the following and determine if the hypothesis can be inferred from the premise:"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 FLAN: INSTRUCTION TUNING IMPROVES ZERO-SHOT LEARNING",
    "page": 3,
    "text": "Based on the paragraph above, can we conclude that <hypothesis>?"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 FLAN: INSTRUCTION TUNING IMPROVES ZERO-SHOT LEARNING",
    "page": 3,
    "text": "Russians hold the record for the longest stay in space."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 FLAN: INSTRUCTION TUNING IMPROVES ZERO-SHOT LEARNING",
    "page": 3,
    "text": "Figure 4: Multiple instruction templates describing a natural language inference task."

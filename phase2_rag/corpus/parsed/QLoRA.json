@@ -121,241 +121,241 @@
    "text": "Parameter Efficient Finetuning (PEFT) method, most of the memory footprint for LLM finetuning comes from activation gradients and not from the learned LoRA parameters. For a 7B LLaMA model trained on FLAN v2 with a batch size of 1, with LoRA weights equivalent to commonly used 0.2% of the original model weights[28, 37], the LoRA input gradients have a memory footprint of 567 MB while the LoRA parameters take up only 26 MB. With gradient checkpointing [9], the input gradients reduce to an average of 18 MB per sequence making them more memory intensive than all LoRA weights combined. In comparison, the 4-bit base model consumes 5,048 MB of memory. This highlights that gradient checkpointing is important but also that aggressively reducing the amount of LoRA parameter yields only minor memory benefits. This means we can use more adapters without significantly increasing the overall training memory footprint (see Appendix G for a detailed breakdown). As discussed later, this is crucial for recovering full 16-bit precision performance."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 4,
    "text": "QLORA achieves high-fidelity 4-bit finetuning via two techniques we propose—4-bit NormalFloat (NF4) quantization and Double Quantization. Additionally, we introduce Paged Optimizers, to prevent memory spikes during gradient checkpointing from causing out-of-memory errors that have traditionally made finetuning on a single machine difficult for large models."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 4,
    "text": "QLORA has one low-precision storage data type, in our case usually 4-bit, and one computation data type that is usually BFloat16. In practice, this means whenever a QLORA weight tensor is used, we dequantize the tensor to BFloat16, and then perform a matrix multiplication in 16-bit."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 4,
    "text": "We now discuss the components of QLORA followed by a formal definition of QLORA."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 4,
    "text": "4-bit NormalFloat Quantization The NormalFloat (NF) data type builds on Quantile Quantization [15] which is an information-theoretically optimal data type that ensures each quantization bin has an equal number of values assigned from the input tensor. Quantile quantization works by estimating the quantile of the input tensor through the empirical cumulative distribution function."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 4,
    "text": "The main limitation of quantile quantization is that the process of quantile estimation is expensive. Therefore fast quantile approximation algorithms, such as SRAM quantiles [15], are used to estimate them. Due to the approximate nature of these quantile estimation algorithms, the data type has large quantization errors for outliers, which are often the most important values."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 4,
    "text": "Expensive quantile estimates and approximation errors can be avoided when input tensors come from a distribution fixed up to a quantization constant. In such cases, input tensors have the same quantiles making exact quantile estimation computationally feasible."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 4,
    "text": "Since pretrained neural network weights usually have a zero-centered normal distribution with standard deviation σ (see Appendix F), we can transform all weights to a single fixed distribution by scaling σ such that the distribution fits exactly into the range of our data type. For our data type, we set the arbitrary range [−1, 1]. As such, both the quantiles for the data type and the neural network weights need to be normalized into this range."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 4,
    "text": "The information theoretically optimal data type for zero-mean normal distributions with arbitrary standard deviations σ in the range [−1, 1] is computed as follows: (1) estimate the 2k + 1 quantiles of a theoretical N(0, 1) distribution to obtain a k-bit quantile quantization data type for normal distributions, (2) take this data type and normalize its values into the [−1, 1] range, (3) quantize an input weight tensor by normalizing it into the [−1, 1] range through absolute maximum rescaling."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 4,
    "text": "Once the weight range and data type range match, we can quantize as usual. Step (3) is equivalent to rescaling the standard deviation of the weight tensor to match the standard deviation of the k-bit data type. More formally, we estimate the 2k values qi of the data type as follows:"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 4,
    "text": "where QX(·) is the quantile function of the standard normal distribution N(0, 1). A problem for a symmetric k-bit quantization is that this approach does not have an exact representation of zero, which is an important property to quantize padding and other zero-valued elements with no error. To"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "ensure a discrete zeropoint of 0 and to use all 2k bits for a k-bit datatype, we create an asymmetric data type by estimating the quantiles qi of two ranges qi: 2k−1 for the negative part and 2k−1 + 1 for the positive part and then we unify these sets of qi and remove one of the two zeros that occurs in both sets. We term the resulting data type that has equal expected number of values in each quantization bin k-bit NormalFloat (NFk), since the data type is information-theoretically optimal for zero-centered normally distributed data. The exact values of this data type can be found in Appendix E."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "Double Quantization We introduce Double Quantization (DQ), the process of quantizing the quantization constants for additional memory savings. While a small blocksize is required for precise 4-bit quantization [13], it also has a considerable memory overhead. For example, using 32-bit constants and a blocksize of 64 for W, quantization constants add 32/64 = 0.5 bits per parameter on average. Double Quantization helps reduce the memory footprint of quantization constants."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "More specifically, Double Quantization treats quantization constants cFP32"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "2 of the first quantization as inputs to a second quantization. This second step yields the quantized quantization constants cFP8"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "2 and the second level of quantization constants cFP32"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "1 . We use 8-bit Floats with a blocksize of 256 for the second quantization as no performance degradation is observed for 8-bit quantization, in line with results from Dettmers and Zettlemoyer [13]. Since the cFP32"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "2 are positive, we subtract the mean from c2 before quantization to center the values around zero and make use of symmetric quantization. On average, for a blocksize of 64, this quantization reduces the memory footprint per parameter from 32/64 = 0.5 bits, to 8/64 + 32/(64 · 256) = 0.127 bits, a reduction of 0.373 bits per parameter."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "Paged Optimizers use the NVIDIA unified memory 3 feature wich does automatic page-to-page transfers between the CPU and GPU for error-free GPU processing in the scenario where the GPU occasionally runs out-of-memory. The feature works like regular memory paging between CPU RAM and the disk. We use this feature to allocate paged memory for the optimizer states which are then automatically evicted to CPU RAM when the GPU runs out-of-memory and paged back into GPU memory when the memory is needed in the optimizer update step."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "QLORA. Using the components described above, we define QLORA for a single linear layer in the quantized base model with a single LoRA adapter as follows:"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "We use NF4 for W and FP8 for c2. We use a blocksize of 64 for W for higher quantization precision and a blocksize of 256 for c2 to conserve memory."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "For parameter updates only the gradient with respect to the error for the adapters weights ∂E"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "∂Li are needed, and not for 4-bit weights ∂E"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "∂W which proceeds via equation (5) with dequantization from storage WNF4 to computation data type WBF16 to calculate the derivative ∂X"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "3 QLORA Finetuning",
    "page": 5,
    "text": "To summarize, QLORA has one storage data type (usually 4-bit NormalFloat) and a computation data type (16-bit BrainFloat). We dequantize the storage data type to the computation data type to perform the forward and backward pass, but we only compute weight gradients for the LoRA parameters which use 16-bit BrainFloat."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 5,
    "text": "We have discussed how QLoRA works and how it can significantly reduce the required memory for finetuning models. The main question now is whether QLoRA can perform as well as full-model finetuning. Furthermore, we want to analyze the components of QLoRA including the impact of NormalFloat4 over standard Float4. The following sections will discuss the experiments that aimed at answering these questions."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 5,
    "text": "3https://docs.nvidia.com/cuda/cuda-c-programming-guide"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 6,
    "text": "Experimental setup. We consider three architectures (encoder, encoder-decoder, and decoder only) and compare QLoRA with 16-bit adapter-finetuning and with full-finetuning for models up to 3B. Our evaluations include GLUE [58] with RoBERTa-large [38], Super-NaturalInstructions (TKInstruct) [61] with T5 [49], and 5-shot MMLU [24] after finetuning LLaMA on Flan v2 [39] and Alpaca [55]. To additionally study the advantages of NF4 over other 4-bit data types, we use the setup of Dettmers and Zettlemoyer [13] and measure post-quantization zero-shot accuracy and perplexity across different models (OPT [72], LLaMA [57], BLOOM [52], Pythia [7]) for model sizes 125m - 13B. We provide more details in the results section for each particular setup to make the results more readable. Full details in Appendix A."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 6,
    "text": "While paged optimizers are critical to do 33B/65B QLORA tuning on a single 24/48GB GPU, we do not provide hard measurements for Paged Optimizers since the paging only occurs when processing mini-batches with long sequence lengths, which is rare. We do, however, perform an analysis of the runtime of paged optimizers for 65B models on 48GB GPUs and find that with a batch size of 16, paged optimizers provide the same training speed as regular optimizers. Future work should measure and characterize under what circumstances slowdowns occur from the paging process."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 6,
    "text": "Default LoRA hyperparameters do not match 16bit performance When using the standard practice of applying LoRA to query and value attention projection matrices [28], we are not able to replicate full finetuning performance for large base models. As shown in Figure 2 for LLaMA 7B finetuning on Alpaca, we find that the most critical LoRA hyperparameter is how many LoRA adapters are used in total and that LoRA on all linear transformer block layers are required to match full finetuning performance. Other LoRA hyperparameters, such as the projection dimension r, do not affect performance (see Appendix A)."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 6,
    "text": "Similarly, we find that default hyperparameters for fully finetuned baselines are undertuned. We do a hyperparameter search over learning rates 1e-6 to 5e-5 and batch sizes 8 to 128 to find robust baselines. Results for 7B LLaMA finetuning on Alpaca are shown in Figure 2."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 6,
    "text": "4-bit NormalFloat yields better performance than 4-bit Floating Point While the 4-bit NormalFloat (NF4) data type is informationtheoretically optimal, it still needs to be determined if this property translates to empirical advantages. We follow the setup from Dettmers and Zettlemoyer [13] where quantized LLMs (OPT [72], BLOOM [52], Pythia [7], LLaMA) of different sizes (125M to 65B) with different data types are evaluated on language modeling and a set of zero-shot tasks. In Figure 3 and Table 2 we see that NF4 improves performance significantly over FP4 and Int4 and that double quantization reduces the memory footprint without degrading performance."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 6,
    "text": "k-bit QLORA matches 16-bit full finetuning and 16-bit LoRA performance Recent findings have established that 4-bit quantization for inference is"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 6,
    "text": "Figure 2: RougeL for LLaMA 7B models on the Alpaca dataset. Each point represents a run with a different random seed. We improve on the Stanford Alpaca fully finetuned default hyperparameters to construct a strong 16-bit baseline for comparisons. Using LoRA on all transformer layers is critical to match 16-bit performance."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 6,
    "text": "Figure 3: Mean zero-shot accuracy over Winogrande, HellaSwag, PiQA, Arc-Easy, and Arc- Challenge using LLaMA models with different 4-bit data types. The NormalFloat data type significantly improves the bit-for-bit accuracy gains compared to regular 4-bit Floats. While Double Quantization (DQ) only leads to minor gains, it allows for a more fine-grained control over the memory footprint to fit models of certain size (33B/65B) into certain GPUs (24/48GB)."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 7,
    "text": "Table 3: Experiments comparing 16-bit BrainFloat (BF16), 8-bit Integer (Int8), 4-bit Float (FP4), and 4bit NormalFloat (NF4) on GLUE and Super-NaturalInstructions. QLORA replicates 16-bit LoRA and fullfinetuning."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 7,
    "text": "Dataset GLUE (Acc.) Super-NaturalInstructions (RougeL) Model RoBERTa-large T5-80M T5-250M T5-780M T5-3B T5-11B"
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 7,
    "text": "possible, but leads to performance degradation relative to 16-bit [13, 18]. This raises the crucial question of whether the lost performance can be recovered by conducting 4-bit adapter finetuning. We test this for two setups."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 7,
    "text": "The first focuses on a comparison with full 16-bit finetuning of RoBERTA and T5 models sized 125M to 3B parameters on GLUE and the Super-NaturalInstructions dataset. Results are shown in Table 3. In both datasets, we observe that 16-bit, 8-bit, and 4-bit adapter methods replicate the performance of the fully finetuned 16-bit baseline. This suggests that the performance lost due to the imprecise quantization can be fully recovered through adapter finetuning after quantization."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 7,
    "text": "Table 2: Pile Common Crawl mean perplexity for different data types for 125M to 13B OPT, BLOOM, LLaMA, and Pythia models."
   },
   {
-   "section": "Background",
+   "section": "Method",
    "heading": "4 QLoRA vs. Standard Finetuning",
    "page": 7,
    "text": "For our second setup, since full finetuning models at and beyond 11B parameters requires more than one server of high memory GPUs, we continue to test whether 4-bit QLORA can match 16-bit LoRA at the 7B to 65B parameter scales. To this end, we finetune LLaMA 7B through 65B on two instruction following datasets, Alpaca and FLAN v2, and evaluate on the MMLU benchmark via 5-shot accuracy. Results are shown in Table 4 where we see that NF4 with double quantization fully recovers the 16-bit LoRA MMLU performance. In addition, we also note that QLORA with FP4 lags behind the 16-bit brain float LoRA baseline by about 1 percentage point. This corroborates both our findings that (1) QLORA with NF4 replicates both 16-bit full finetuning and 16-bit LoRA finetuning performance, and (2) NF4 is superior to FP4 in terms of quantization precision."

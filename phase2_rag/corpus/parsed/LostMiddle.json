@@ -133,235 +133,235 @@
    "text": "Our analysis provides a better understanding of how language models use their input context and introduces new evaluation protocols for future longcontext models; to claim that a language model can robustly use information within long input contexts, it is necessary to show that its performance is minimally affected by the position of the relevant information in the input context (e.g., minimal difference in best- and worst-case performance). To facilitate further work on understanding and improving how language models use their input context, we release our code and evaluation data.1"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2 Multi-Document Question Answering",
    "page": 3,
    "text": "Our goal is to better understand how language models use their input context. To this end, we analyze model performance on multi-document question answering, which requires models to find relevant information within an input context and use it to answer the question. In particular, we make controlled changes to the length of the input context and the position of the relevant information and measure changes in task performance."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "In the multi-document question answering task, the model inputs are (i) a question to answer and (ii) k documents (e.g., passages from Wikipedia), where exactly one of the documents contains the answer"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "to the question and k − 1 “distractor” documents do not. This task requires the model to access the document that contains the answer within its input context and use it to answer the question. Figure 2 presents an example."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "We instantiate this task with data from NaturalQuestions-Open (Lee et al., 2019; Kwiatkowski et al., 2019), which contains historical queries issued to the Google search engine, coupled with human-annotated answers extracted from Wikipedia. In particular, we take the 2655 queries where the annotated long answer is a paragraph (as opposed to a list or a table). We use passages (chunks of at most 100 tokens) from Wikipedia as documents within our input contexts."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "For each of the queries, we need a document that contains the answer and k − 1 distractor documents that do not contain the answer. To obtain a document that answers the question, we use the Wikipedia paragraph that contains the answer from the NaturalQuestions annotations."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "To collect k −1 distractor documents that do not contain the answer, we use a retrieval system (Contriever, fine-tuned on MS-MARCO; Izacard et al., 2021) to retrieve the k − 1 Wikipedia chunks that are most relevant to the query and do not contain any of the NaturalQuestions-annotated answers.2,3"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "In the input context, the distractor documents are presented in order of decreasing relevance.4"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "To modulate the position of relevant information within the input context, we adjust the order of the documents to change the position of the document that contains the answer (Figure 3). To modulate the input context length in this task, we increase or decrease the number of retrieved documents that do not contain the answer (Figure 4)."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "Following Kandpal et al. (2022) and Mallen et al. (2023), we use accuracy as our primary evaluation metric, judging whether any of the correct answers (as taken from the NaturalQuestions annotations) appear in the predicted output."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "2Ambiguity in NaturalQuestions-Open means that a small number of distractor passages may contain a reasonable answer. We additionally run experiments on subset of unambiguous questions, finding similar results and conclusions; see Appendix A."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "3We also explored using random documents as distractors, see Appendix B for more details."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 3,
    "text": "4Since there might be a prior over “search results” appearing in ranked order, we explored randomly ordering the k − 1 distractor documents and mentioning that the documents are randomly ordered in the task description, but found the same trends. See Appendix C for more details."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 4,
    "text": "Write a high-quality answer for the given question using only the provided search results (some of which might be irrelevant)."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 4,
    "text": "Document [1](Title: Asian Americans in science and technology) Prize in physics for discovery of the subatomic particle J/ψ. Subrahmanyan Chandrasekhar shared... Document [2](Title: List of Nobel laureates in Physics) The first Nobel Prize in Physics was awarded in 1901 to Wilhelm Conrad Röntgen, of Germany, who received... Document [3](Title: Scientist) and pursued through a unique method, was essentially in place. Ramón y Cajal won the Nobel Prize in 1906 for his remarkable..."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 4,
    "text": "Question: who got the first nobel prize in physics Answer:"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 4,
    "text": "Figure 2: Example of the multi-document question answering task, with an input context and the desired model answer. The document containing the answer is bolded within the input context here for clarity."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 4,
    "text": "Write a high-quality answer for the given question using only the provided search results (some of which might be irrelevant)."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 4,
    "text": "Document [1](Title: List of Nobel laureates in Physics) ... Document [2](Title: Asian Americans in science and technology) ... Document [3](Title: Scientist) ..."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 4,
    "text": "Question: who got the first nobel prize in physics Answer:"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 4,
    "text": "Figure 3: Modulating the position of relevant information within the input context for the multi-document question answering example presented in Figure 2. Reordering the documents in the input context does not affect the desired output."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.1 Experimental Setup",
    "page": 4,
    "text": "Our experimental setup is similar to the needlein-a-haystack experiments of Ivgi et al. (2023), who compare question answering performance when the relevant paragraph is placed (i) at the beginning of the input or (ii) a random position within the input. They find that encoder-decoder models have significantly higher performance when relevant information is placed at the start of the input context. In contrast, we study finer-grained changes in the position of relevant information."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 4,
    "text": "We analyze several state-of-the-art open and closed"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 4,
    "text": "language models. We use greedy decoding when generating outputs and leave exploration of other decoding methods to future work. We use a standard set of prompts for each model (Figure 2)."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 4,
    "text": "Write a high-quality answer for the given question using only the provided search results (some of which might be irrelevant)."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 4,
    "text": "Document [1](Title: Asian Americans in science and technology) ... Document [2](Title: List of Nobel laureates in Physics) ... Document [3](Title: Scientist) ... Document [4](Title: Norwegian Americans) ... Document [5](Title: Maria Goeppert Mayer) ..."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 4,
    "text": "Question: who got the first nobel prize in physics Answer:"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 4,
    "text": "Figure 4: Modulating the input context length of the multi-document question answering example presented in Figure 2. Adding documents that do not contain the answer increases the length of the input context, but does not affect the desired output."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 4,
    "text": "Open models. We experiment with MPT-30B- Instruct, which has a maximum context length of 8192 tokens. The model was initially pre-trained on 1 trillion tokens using 2048-token sequences, followed by an additional sequence length adaptation pre-training phase on 50 billion tokens using 8192-token sequences. MPT-30B-Instruct uses ALiBi (Press et al., 2022) to represent positional information. We also evaluate LongChat-13B (16K) (Li et al., 2023), which extends the LLaMA-13B (Touvron et al., 2023a) context window from 2048 to 16384 tokens by using condensed rotary positional embeddings before fine-tuning with 16384-token sequences."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 4,
    "text": "Closed models. We use the OpenAI API to experiment with GPT-3.5-Turbo and GPT-3.5-Turbo"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 5,
    "text": "10 Total Retrieved Documents (~2K tokens)"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 5,
    "text": "20 Total Retrieved Documents (~4K tokens)"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 5,
    "text": "1st 5th 10th Position of Document with the Answer"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 5,
    "text": "30 Total Retrieved Documents (~6K tokens)"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 5,
    "text": "1st 5th 10th 15th 20th Position of Document with the Answer"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 5,
    "text": "1st 5th 10th 15th 20th 25th 30th Position of Document with the Answer"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 5,
    "text": "Figure 5: The effect of changing the position of relevant information (document containing the answer) on multidocument question answering performance. Lower positions are closer to the start of the input context. Performance is highest when relevant information occurs at the very start or end of the context, and rapidly degrades when models must reason over information in the middle of their input context."
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.2 Models",
    "page": 5,
    "text": "(16K).5 GPT-3.5-Turbo has a maximum context length of 4K tokens, and GPT-3.5-Turbo (16K) is a version with an extended maximum context length of 16K tokens. We evaluate Claude-1.3 and Claude- 1.3 (100K) with the Anthropic API; Claude-1.3 has a maximum context length of 8K tokens, and Claude-1.3 (100K) has an extended context length of 100K tokens. 6"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.3 Results and Discussion",
    "page": 5,
    "text": "We experiment with input contexts containing 10,"
   },
   {
-   "section": "Introduction",
+   "section": "Method",
    "heading": "2.3 Results and Discussion",
    "page": 5,
    "text": "20, and 30 total documents. Figure 5 presents multidocument question answering performance when varying the position of relevant information within the input context. To contextualize model performance, we also evaluate on the closed-book and oracle settings (Table 1). In the closed-book setting, models are not given any documents in their input context, and must rely on their parametric memory to generate the correct answer. On the other hand, in the oracle setting, language models are given the single document that contains the answer and must use it to answer the question."
