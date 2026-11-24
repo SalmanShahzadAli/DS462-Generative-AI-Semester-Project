@@ -13,603 +13,873 @@
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Withthewidesuccessofpre-trainedlargelan-"
+   "text": "With the wide success of pre-trained large lan-"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "guage models, a range of techniques has arisen to adapt these general-purpose models to downstream tasks. ELMo (Peters et al., 2018) proposed freezing the pre-trained model and learning a task-speciﬁc weightingofitsper-layerrepresentations.However, since GPT (Radford et al., 2018) and BERT (Devlin et al., 2019), the dominant adaptation techniquehasbeenmodeltuning(or“ﬁne-tuning”), where all model parameters are tuned during adaptation, as proposed by Howard and Ruder (2018)."
+   "text": "guage models, a range of techniques has arisen to adapt these general-purpose models to downstream tasks. ELMo (Peters et al., 2018) proposed freezing the pre-trained model and learning a task-speciﬁc weighting of its per-layer representations. However, since GPT (Radford et al., 2018) and BERT (Devlin et al., 2019), the dominant adaptation technique has been model tuning (or “ﬁne-tuning”), where all model parameters are tuned during adaptation, as proposed by Howard and Ruder (2018)."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Figure 1: Standard model tuning of T5 achieves strong performance, but requires storing separate copies of the modelforeachendtask.OurprompttuningofT5 matchesthequalityofmodeltuningassizeincreases, whileenablingthereuseofasinglefrozenmodelfor alltasks.Ourapproachsigniﬁcantly outperformsfewshot prompt design using GPT-3.We show mean and standard deviation across 3 runs for tuning methods."
+   "text": "Figure 1: Standard model tuning of T5 achieves strong performance, but requires storing separate copies of the model for each end task. Our prompt tuning of T5 matches the quality of model tuning as size increases, while enabling the reuse of a single frozen model for all tasks. Our approach signiﬁcantly outperforms fewshot prompt design using GPT-3. We show mean and standard deviation across 3 runs for tuning methods."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "More recently, Brown et al. (2020) showed that prompt design (or “priming”) is surprisingly effective at modulating a frozen GPT-3 model’s behavior through text prompts.Prompts are typically composed of a task description and/or several canonical examples.Thisreturnto“freezing”pre-trained models is appealing, especially as model size continues to increase.Rather than requiring a separate copyofthemodelforeachdownstreamtask,a single generalist model can simultaneously serve many different tasks."
+   "text": "More recently, Brown et al. (2020) showed that prompt design (or “priming”) is surprisingly effective at modulating a frozen GPT-3 model’s behavior through text prompts. Prompts are typically composed of a task description and/or several canonical examples. This return to “freezing” pre-trained models is appealing, especially as model size continues to increase. Rather than requiring a separate copy of the model for each downstream task, a single generalist model can simultaneously serve many different tasks."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Unfortunately, prompt-based adaptation has several key drawbacks.Task description is error-prone and requires human involvement, and the effectiveness of a prompt is limited by how much conditioning text can ﬁt into the model’s input.As a result, downstream task quality still lags far behind that of tuned models.For instance, GPT-3 175B fewshot performance on SuperGLUE is 17.5 points be-"
+   "text": "Unfortunately, prompt-based adaptation has several key drawbacks. Task description is error-prone and requires human involvement, and the effectiveness of a prompt is limited by how much conditioning text can ﬁt into the model’s input. As a result, downstream task quality still lags far behind that of tuned models. For instance, GPT-3 175B fewshot performance on SuperGLUE is 17.5 points be-"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model Tuning",
    "page": 2,
-   "text": "Figure2: Modeltuningrequiresmakingataskspeciﬁccopyoftheentirepre-trainedmodelforeach downstreamtaskandinferencemustbeperformedin separatebatches.Prompttuningonlyrequiresstoringasmalltask-speciﬁcpromptforeachtask,and enablesmixed-taskinferenceusingtheoriginalpretrainedmodel.WithaT5“XXL”model,eachcopy of the tuned model requires 11 billion parameters.By contrast, our tuned prompts would only require 20,480 parameters per task—a reduction of over ﬁve orders of magnitude—assuming a prompt length of 5 tokens."
+   "text": "Figure 2: Model tuning requires making a taskspeciﬁc copy of the entire pre-trained model for each downstream task and inference must be performed in separate batches. Prompt tuning only requires storing a small task-speciﬁc prompt for each task, and enables mixed-task inference using the original pretrained model. With a T5 “XXL” model, each copy of the tuned model requires 11 billion parameters. By contrast, our tuned prompts would only require 20,480 parameters per task—a reduction of over ﬁve orders of magnitude—assuming a prompt length of 5 tokens."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Several efforts to automate prompt design have",
    "page": 2,
-   "text": "Several efforts to automate prompt design have been recently proposed.Shin et al. (2020) propose a search algorithm over the discrete space of words, guided by the downstream application training data. While this technique outperforms manual prompt"
+   "text": "been recently proposed. Shin et al. (2020) propose a search algorithm over the discrete space of words, guided by the downstream application training data."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "While this technique outperforms manual prompt",
    "page": 2,
    "text": "design, there is still a gap relative to model tuning."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "While this technique outperforms manual prompt",
    "page": 2,
-   "text": "LiandLiang(2021)propose“preﬁxtuning” and show strong results on generative tasks.This methodfreezesthemodelparametersandbackpropagatestheerrorduringtuningtopreﬁxactivationsprependedtoeachlayerintheencoder stack, including the input layer.Hambardzumyan et al. (2021) simplify this recipe by restricting the trainableparameterstotheinputandoutputsubnetworks of a masked language model, and show reasonable results on classiﬁcations tasks."
+   "text": "Li and Liang (2021) propose “preﬁx tuning” and show strong results on generative tasks. This method freezes the model parameters and backpropagates the error during tuning to preﬁx activations prepended to each layer in the encoder stack, including the input layer. Hambardzumyan et al. (2021) simplify this recipe by restricting the trainable parameters to the input and output subnetworks of a masked language model, and show reasonable results on classiﬁcations tasks."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "While this technique outperforms manual prompt",
    "page": 2,
-   "text": "Inthispaper,weproposeprompttuningasa further simpliﬁcation for adapting language models. We freeze the entire pre-trained model and only al-"
+   "text": "In this paper, we propose prompt tuning as a further simpliﬁcation for adapting language models. We freeze the entire pre-trained model and only al-"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "While this technique outperforms manual prompt",
    "page": 2,
-   "text": "low an additional k tunable tokens per downstream task to be prepended to the input text.This “soft prompt”istrainedend-to-endandcancondense the signal from a full labeled dataset, allowing our method to outperform few-shot prompts and close the quality gap with model tuning (Figure 1).At the same time, since a single pre-trained model is recycled for all downstream tasks, we retain the efﬁcient serving beneﬁts of frozen models (Figure 2)."
+   "text": "low an additional k tunable tokens per downstream task to be prepended to the input text. This “soft prompt” is trained end-to-end and can condense the signal from a full labeled dataset, allowing our method to outperform few-shot prompts and close the quality gap with model tuning (Figure 1). At the same time, since a single pre-trained model is recycled for all downstream tasks, we retain the efﬁcient serving beneﬁts of frozen models (Figure 2)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "While we developed our method concurrently",
    "page": 2,
-   "text": "withLiandLiang(2021)andHambardzumyan et al. (2021), we are the ﬁrst to show that prompt tuning alone (with no intermediate-layer preﬁxes or task-speciﬁc output layers) is sufﬁcient to be competitive with model tuning.Through detailed experiments in sections 2–3, we demonstrate that language model capacity is a key ingredient for these approaches to succeed.As Figure 1 shows, prompt tuning becomes more competitive with scale."
+   "text": "with Li and Liang (2021) and Hambardzumyan et al. (2021), we are the ﬁrst to show that prompt tuning alone (with no intermediate-layer preﬁxes or task-speciﬁc output layers) is sufﬁcient to be competitive with model tuning. Through detailed experiments in sections 2–3, we demonstrate that language model capacity is a key ingredient for these approaches to succeed. As Figure 1 shows, prompt tuning becomes more competitive with scale."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "We compare with similar approaches in Sec-",
    "page": 2,
-   "text": "WecomparewithsimilarapproachesinSection 4.Explicitly separating task-speciﬁc parameters from the “generalist” parameters needed for general language-understanding has a range of additionalbeneﬁts.WeshowinSection5thatby capturing the task deﬁnition in the prompt while keeping the generalist parameters ﬁxed, we are able to achieve better resilience to domain shifts.In Section 6, we show that “prompt ensembling”, learning multiple prompts for the same task, can boost quality and is more efﬁcient than classic model ensembling.Finally, in Section 7, we investigate the interpretability of our learned soft prompts.In sum, our key contributions are:"
+   "text": "tion 4. Explicitly separating task-speciﬁc parameters from the “generalist” parameters needed for general language-understanding has a range of additional beneﬁts. We show in Section 5 that by capturing the task deﬁnition in the prompt while keeping the generalist parameters ﬁxed, we are able to achieve better resilience to domain shifts. In Section 6, we show that “prompt ensembling”, learning multiple prompts for the same task, can boost quality and is more efﬁcient than classic model ensembling. Finally, in Section 7, we investigate the interpretability of our learned soft prompts. In sum, our key contributions are:"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "1. Proposing prompt tuning and showing its com-",
    "page": 2,
-   "text": "1.Proposing prompt tuning and showing its competitiveness with model tuning in the regime of large language models. 2.Ablating many design choices, and showing quality and robustness improve with scale. 3.Showingprompttuningoutperformsmodel tuning on domain shift problems. 4.Proposing “prompt ensembling” and showing its effectiveness."
+   "text": "petitiveness with model tuning in the regime of large language models."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "2. Ablating many design choices, and showing",
    "page": 2,
-   "text": "Following the “text-to-text” approach of T5 (Raffel etal.,2020),wecastalltasksastextgeneration. Instead of modeling classiﬁcation as the probability of an output class given some input, Pr(y|X), where Xis a series of tokens and y is a single class label, we now model it as conditional generation, where Yis a sequence of tokens that represent a class label.T5 models classiﬁcation as Prθ(Y |X), parameterized by the weights, θ, of the transformers (Vaswani et al., 2017) that make up its encoder and decoder."
+   "text": "quality and robustness improve with scale."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Following the “text-to-text” approach of T5 (Raffel",
    "page": 2,
-   "text": "Promptingistheapproachofaddingextrainformation for the model to condition on during its generationofY .Normally,promptingisdone byprependingaseriesoftokens,P,totheinputX,such that the model maximizes the likelihood of the correct Y , Prθ(Y |[P; X]), while keep-"
+   "text": "et al., 2020), we cast all tasks as text generation."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Instead of modeling classiﬁcation as the probabil-",
+   "page": 2,
+   "text": "ity of an output class given some input, Pr(y|X), where X is a series of tokens and y is a single class label, we now model it as conditional generation, where Y is a sequence of tokens that represent a class label. T5 models classiﬁcation as Prθ(Y |X), parameterized by the weights, θ, of the transformers (Vaswani et al., 2017) that make up its encoder and decoder."
+  },
+  {
+   "section": "Method",
+   "heading": "Prompting is the approach of adding extra in-",
+   "page": 2,
+   "text": "formation for the model to condition on during its generation of Y . Normally, prompting is done by prepending a series of tokens, P, to the input X, such that the model maximizes the likelihood of the correct Y , Prθ(Y |[P; X]), while keep-"
+  },
+  {
+   "section": "Method",
+   "heading": "Prompting is the approach of adding extra in-",
    "page": 3,
-   "text": "ingthemodelparameters,θ,ﬁxed. InGPT-3, therepresentationsoftheprompttokens,P= {p1, p2, . . . , pn},arepartofthemodel’sembeddingtable,parameterizedbythefrozenθ.Finding an optimal prompt thus requires the selection ofprompttokens,througheithermanualsearch or non-differentiable search methods (Jiang et al., 2020; Shin et al., 2020).Prompt tuning removes the restriction that the prompt Pbe parameterized by θ; instead the prompt has its own dedicated parameters, θP , that can be updated.While prompt designinvolvesselectingprompttokensfroma ﬁxedvocabularyoffrozenembeddings,prompt tuning can be thought of as using a ﬁxed prompt of special tokens,where only the embeddings of these prompt tokens can be updated.Our new conditional generation is nowPrθ;θP (Y |[P; X]) and can be trained by maximizing the likelihood of Y via backpropagation, while only applying gradient updates to θP ."
+   "text": "ing the model parameters, θ, ﬁxed. In GPT-3, the representations of the prompt tokens, P = {p1, p2, . . . , pn}, are part of the model’s embedding table, parameterized by the frozen θ. Finding an optimal prompt thus requires the selection of prompt tokens, through either manual search or non-differentiable search methods (Jiang et al., 2020; Shin et al., 2020). Prompt tuning removes the restriction that the prompt P be parameterized by θ; instead the prompt has its own dedicated parameters, θP , that can be updated. While prompt design involves selecting prompt tokens from a ﬁxed vocabulary of frozen embeddings, prompt tuning can be thought of as using a ﬁxed prompt of special tokens, where only the embeddings of these prompt tokens can be updated. Our new conditional generation is now Prθ;θP (Y |[P; X]) and can be trained by maximizing the likelihood of Y via backpropagation, while only applying gradient updates to θP ."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Prompting is the approach of adding extra in-",
    "page": 3,
-   "text": "Given a series of n tokens, {x1, x2, . . . , xn}, the ﬁrstthingT5doesisembedthetokens,forming a matrix Xe∈Rn×ewhere e is the dimension of the embedding space.Our soft-prompts are represented as a parameter Pe∈Rp×e, where p is the length of the prompt.Our prompt is then concatenated to the embedded input forming a single matrix [Pe; Xe] ∈R(p+n)×ewhich then ﬂows though theencoder-decoderasnormal.Ourmodelsare trained to maximize the probability of Y , but only the prompt parameters Pe are updated."
+   "text": "Given a series of n tokens, {x1, x2, . . . , xn}, the ﬁrst thing T5 does is embed the tokens, forming a matrix Xe ∈ Rn×e where e is the dimension of the embedding space. Our soft-prompts are represented as a parameter Pe ∈ Rp×e, where p is the length of the prompt. Our prompt is then concatenated to the embedded input forming a single matrix [Pe; Xe] ∈ R(p+n)×e which then ﬂows though the encoder-decoder as normal. Our models are trained to maximize the probability of Y , but only the prompt parameters Pe are updated."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "2.1 Design Decisions",
    "page": 3,
-   "text": "Therearemanypossiblewaystoinitializethe promptrepresentations.Thesimplestistotrain from scratch, using random initialization.A more sophisticatedoptionistoinitializeeachprompt tokentoanembeddingdrawnfromthemodel’s vocabulary.Conceptually,oursoft-promptmodulates the frozen network’s behavior in the same way as text preceding the input, so it follows that a word-like representation might serve as a good initialization spot.For classiﬁcation tasks, a third option is to initialize the prompt with embeddings thatenumeratetheoutputclasses,similartothe “verbalizers” of Schick and Schütze (2021).Since"
+   "text": "There are many possible ways to initialize the prompt representations. The simplest is to train from scratch, using random initialization. A more sophisticated option is to initialize each prompt token to an embedding drawn from the model’s vocabulary. Conceptually, our soft-prompt modulates the frozen network’s behavior in the same way as text preceding the input, so it follows that a word-like representation might serve as a good initialization spot. For classiﬁcation tasks, a third option is to initialize the prompt with embeddings that enumerate the output classes, similar to the “verbalizers” of Schick and Schütze (2021). Since"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "2.1 Design Decisions",
    "page": 3,
    "text": "we want the model to produce these tokens in the output, initializing the prompt with the embeddings of the valid target tokens should prime the model to restrict its output to the legal output classes."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Another design consideration is the length of the",
    "page": 3,
-   "text": "Another design consideration is the length of the"
+   "text": "prompt. The parameter cost of our method is EP, where E is the token embedding dimension and P is the prompt length. The shorter the prompt, the fewer new parameters must be tuned, so we aim to ﬁnd a minimal length that still performs well."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Unlike autoregressive language models like GPT-3,",
    "page": 3,
-   "text": "prompt.The parameter cost of our method is EP, where Eis the token embedding dimension and P is the prompt length.The shorter the prompt, the fewer new parameters must be tuned, so we aim to ﬁnd a minimal length that still performs well."
+   "text": "the T5 models we experiment with use an encoderdecoder architecture and pre-train on a span corruption objective. Speciﬁcally, T5 is tasked with “reconstructing” masked spans in the input text,"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Unlike autoregressive language models like GPT-3,",
    "page": 3,
-   "text": "Unlike autoregressive language models like GPT-3, the T5 models we experiment with use an encoderdecoderarchitectureandpre-trainonaspancorruption objective.Speciﬁcally, T5 is tasked with “reconstructing”maskedspansintheinputtext,"
+   "text": "which are marked with unique sentinel tokens. The target output text consists of all the masked content, separated by sentinels, plus a ﬁnal sentinel. For instance, from the text “Thank you for inviting me to your party last week” we might construct a pre-training example where the input is “Thank you ⟨X⟩ me to your party ⟨Y⟩ week” and the target output is “⟨X⟩ for inviting ⟨Y⟩ last ⟨Z⟩”."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "While Raffel et al. (2020) ﬁnd this architecture",
    "page": 3,
-   "text": "which are marked with unique sentinel tokens.The targetoutputtextconsistsofallthemaskedcontent,separatedbysentinels,plusaﬁnalsentinel. For instance, from the text “Thank you for inviting metoyourpartylastweek”wemightconstruct a pre-training example where the input is “Thank you ⟨X⟩me to your party ⟨Y⟩week” and the target output is “⟨X⟩for inviting ⟨Y⟩last ⟨Z⟩”."
+   "text": "and pre-training objective more effective than traditional language modeling, we hypothesize that this setup is not a good ﬁt for producing a frozen model that can be readily controlled through prompt tuning. In particular, a T5 model pre-trained exclusively on span corruption, such as T5.1.1, has never seen truly natural input text (free of sentinel tokens), nor has it ever been asked to predict truly natural targets. In fact, due to the details of T5’s span corruption preprocessing, every pre-training target will begin with a sentinel. While this “unnatural” tendency to output sentinels is easy to overcome through ﬁne-tuning, we suspect that it would be much harder to override through a prompt alone, as the decoder priors cannot be adjusted."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "Given these concerns, we experiment with T5",
    "page": 3,
-   "text": "While Raffel et al. (2020) ﬁnd this architecture and pre-training objective more effective than traditional language modeling, we hypothesize that this setup is not a good ﬁt for producing a frozen model that can be readily controlled through prompt tuning.Inparticular,aT5modelpre-trainedexclusively on span corruption, such as T5.1.1, has never seentrulynaturalinputtext(freeofsentineltokens),norhasiteverbeenaskedtopredicttruly natural targets.In fact, due to the details of T5’s span corruption preprocessing, every pre-training target will begin with a sentinel.While this “unnatural” tendency to output sentinels is easy to overcome through ﬁne-tuning, we suspect that it would be much harder to override through a prompt alone, as the decoder priors cannot be adjusted."
+   "text": "models in three settings. (1) “Span Corruption”:"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "We use pre-trained T5 off-the-shelf as our frozen",
    "page": 3,
-   "text": "Giventheseconcerns,weexperimentwithT5 modelsinthreesettings.(1)“SpanCorruption”: We use pre-trained T5 off-the-shelf as our frozen"
+   "text": "model, and test its ability to output the expected text for downstream tasks. (2) “Span Corruption + Sentinel”: We use the same model, but prepend"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "We use pre-trained T5 off-the-shelf as our frozen",
    "page": 3,
-   "text": "model,andtestitsabilitytooutputtheexpected text for downstream tasks.(2) “Span Corruption + Sentinel”:We use the same model, but prepend"
+   "text": "all downstream targets with a sentinel, so as to more closely resemble the targets seen in pretraining. (3) “LM Adaptation”: We continue T5’s self-supervised training for a small number of additional steps, but using the “LM” objective discussed by Raffel et al. (2020); given a natural text preﬁx as input, the model must produce the natural text continuation as output. Crucially, this adaptation happens only once, producing a single frozen"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
-   "page": 3,
-   "text": "alldownstreamtargetswithasentinel,soasto morecloselyresemblethetargetsseeninpretraining.(3) “LM Adaptation”:We continue T5’s self-supervised training for a small number of additionalsteps,butusingthe“LM”objectivediscussed by Raffel et al. (2020); given a natural text preﬁx as input, the model must produce the natural text continuation as output.Crucially, this adaptation happens only once, producing a single frozen"
-  },
-  {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "We use pre-trained T5 off-the-shelf as our frozen",
    "page": 4,
    "text": "model that we can reuse for prompt tuning across any number of downstream tasks."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "We use pre-trained T5 off-the-shelf as our frozen",
    "page": 4,
-   "text": "Through LM adaptation, we hope to “quickly” transform T5 into a model more similar to GPT-3, which always outputs realistic text, and is known to respond well to prompts as a “few-shot learner”.It is not obvious how successful this late-stage transformationwill becompared topre-trainingfrom scratch, and it has not been investigated previously toourknowledge.Assuch,weexperimentwith various lengths of adaptation up to 100K steps."
+   "text": "Through LM adaptation, we hope to “quickly” transform T5 into a model more similar to GPT-3, which always outputs realistic text, and is known to respond well to prompts as a “few-shot learner”. It is not obvious how successful this late-stage transformation will be compared to pre-training from scratch, and it has not been investigated previously to our knowledge. As such, we experiment with various lengths of adaptation up to 100K steps."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 4,
    "text": "Our frozen models are built on top of pre-trained T5 checkpoints of all sizes (Small, Base, Large, XL, XXL). We leverage the public T5.1.1 checkpoints, which include improvements over the original T5.1"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Our “default” conﬁguration, plotted with a green",
    "page": 4,
-   "text": "Our “default” conﬁguration, plotted with a green ‘×’ ("
+   "text": ") throughout, uses an LM-adapted version of T5 trained for an additional 100K steps, initializes using class labels (see Section 3.2), and uses a prompt length of 100 tokens. While this is longer than the default 10-token preﬁx used by Li and Liang (2021), our method still uses fewer task-speciﬁc parameters, as we only tune the input layer, as opposed to overwriting activations in all network layers. See Figure 4 for a detailed comparison. We will also see shortly that even much shorter prompts are viable as model size increases."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "We measure performance on the SuperGLUE",
    "page": 4,
-   "text": ") throughout, uses an LM-adapted version ofT5trainedforanadditional100Ksteps,initializesusingclasslabels(seeSection3.2),and usesapromptlengthof100tokens.Whilethis is longer than the default 10-token preﬁx used by Li and Liang (2021), our method still uses fewer task-speciﬁc parameters, as we only tune the input layer, as opposed to overwriting activations in all network layers.See Figure 4 for a detailed comparison.We will also see shortly that even much shorter prompts are viable as model size increases."
+   "text": "benchmark (Wang et al., 2019a), a collection of eight challenging English language understanding tasks.2 We report metrics on the development set associated with each dataset."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "We measure performance on the SuperGLUE",
    "page": 4,
-   "text": "WemeasureperformanceontheSuperGLUE benchmark(Wangetal.,2019a),acollectionof eight challenging English language understanding tasks.2We report metrics on the development set associated with each dataset."
+   "text": "Each of our prompts train on a single Super- GLUE task; there was no multi-task setup or mixing of training data across tasks. We translate each SuperGLUE dataset into a text-to-text format following Raffel et al. (2020), except that we omit the task names prepended to inputs indicating which SuperGLUE task an example belongs to."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
-   "page": 4,
-   "text": "EachofourpromptstrainonasingleSuper- GLUE task; there was no multi-task setup or mixing of training data across tasks.We translate each SuperGLUE dataset into a text-to-text format following Raffel et al. (2020), except that we omit the task names prepended to inputs indicating which SuperGLUE task an example belongs to."
-  },
-  {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "We measure performance on the SuperGLUE",
    "page": 4,
    "text": "We train our prompts for 30,000 steps using T5’s standard cross-entropy loss, with a constant learn-"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "We measure performance on the SuperGLUE",
    "page": 4,
-   "text": "1These improvements are (1) the removal of all supervised datafrompre-training,(2)adjustmentstohyperparameters dmodelanddff,and(3)theuseofGeGLU(Shazeer,2020) over ReLU (Nair and Hinton, 2010) activations."
+   "text": "1These improvements are (1) the removal of all supervised data from pre-training, (2) adjustments to hyperparameters dmodel and dff, and (3) the use of GeGLU (Shazeer, 2020) over ReLU (Nair and Hinton, 2010) activations."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "We measure performance on the SuperGLUE",
    "page": 4,
-   "text": "ing rate of 0.3 and a batch size of 32.Checkpoints are selected via early stopping on the development set, where the stopping metric is the default metricforthedataset,ortheaverageofmetricsfor datasetsevaluatedwithmultiplemetrics.Allexperiments were run in JAX (Bradbury et al., 2018) using the Adafactor optimizer (Shazeer and Stern, 2018) with weight decay 1e−5, β2 decay 0.8, and parameterscalingoff.Themodelswereimplemented in Flax (Heek et al., 2020).More details are available in Appendix A."
+   "text": "ing rate of 0.3 and a batch size of 32. Checkpoints are selected via early stopping on the development set, where the stopping metric is the default metric for the dataset, or the average of metrics for datasets evaluated with multiple metrics. All experiments were run in JAX (Bradbury et al., 2018) using the Adafactor optimizer (Shazeer and Stern, 2018) with weight decay 1e−5, β2 decay 0.8, and parameter scaling off. The models were implemented in Flax (Heek et al., 2020). More details are available in Appendix A."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "To compare our method with standard model tun-",
    "page": 4,
-   "text": "To compare our method with standard model tuning,wetunethepublicT5.1.1checkpointson SuperGLUEusingthedefaulthyperparameters speciﬁedintheT5library(learningrate0.001, and Adafactor optimizer with pre-training parameterstatesrestored).Weconsidertwobaselines. (1) “Model Tuning”:For an apples-to-apples comparison, we tune on each task separately, as in our prompt tuning setup.3(2) “Model Tuning (Multitask)”:WeuseT5’smulti-tasktuningsetupto achieve a more competitive baseline.4In this case, a single model is tuned on all tasks jointly, with a text preﬁx indicating the task name."
+   "text": "ing, we tune the public T5.1.1 checkpoints on SuperGLUE using the default hyperparameters speciﬁed in the T5 library (learning rate 0.001, and Adafactor optimizer with pre-training parameter states restored). We consider two baselines. (1) “Model Tuning”: For an apples-to-apples comparison, we tune on each task separately, as in our prompt tuning setup.3 (2) “Model Tuning (Multitask)”: We use T5’s multi-task tuning setup to achieve a more competitive baseline.4 In this case, a single model is tuned on all tasks jointly, with a text preﬁx indicating the task name."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "To compare our method with standard model tun-",
    "page": 4,
-   "text": "InFigure1(p.1),weseethatprompttuning becomes more competitive with model tuning as scale increases.At the XXL size (11 billion parameters),prompttuningmatcheseventhestronger multi-task model tuning baseline, despite having over 20,000 times fewer task-speciﬁc parameters."
+   "text": "In Figure 1 (p. 1), we see that prompt tuning becomes more competitive with model tuning as scale increases. At the XXL size (11 billion parameters), prompt tuning matches even the stronger multi-task model tuning baseline, despite having over 20,000 times fewer task-speciﬁc parameters."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "GPT-3 few-shot performance on the SuperGLUE",
    "page": 4,
-   "text": "Tocomparewithpromptdesign,weinclude GPT-3 few-shot performance on the SuperGLUE devsplit,asreportedbyBrownetal.(2020).5"
+   "text": "dev split, as reported by Brown et al. (2020).5"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "GPT-3 few-shot performance on the SuperGLUE",
    "page": 4,
-   "text": "Figure1showsthatprompttuningbeatsGPT-3 promptdesignbyalargemargin,withprompttunedT5-SmallmatchingGPT-3XL(over16 times larger), and prompt-tuned T5-Large beating GPT-3 175B (over 220 times larger)."
+   "text": "Figure 1 shows that prompt tuning beats GPT-3 prompt design by a large margin, with prompttuned T5-Small matching GPT-3 XL (over 16 times larger), and prompt-tuned T5-Large beating GPT-3 175B (over 220 times larger)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "GPT-3 few-shot performance on the SuperGLUE",
    "page": 4,
-   "text": "3To improve this baseline, we performed a sweep over the batch size hyperparameter and selected 216tokens per batch."
+   "text": "3To improve this baseline, we performed a sweep over the batch size hyperparameter and selected 216 tokens per batch."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "GPT-3 few-shot performance on the SuperGLUE",
    "page": 4,
-   "text": "4TheT5SuperGLUEsubmissionusedamorecomplex setup, ﬁrst mixing multi-task supervised data into pre-training, andthenperformingsingle-taskﬁne-tuning.Sinceweuse T5.1.1 throughout, this setup is unavailable, as the pre-training phase is fully self-supervised.We follow Raffel et al. (2020) inusing220tokensperbatchandincludingDPRdatain themulti-taskmixture,whichisknowntoboostWSCtask performance (Kocijan et al., 2019)."
+   "text": "4The T5 SuperGLUE submission used a more complex setup, ﬁrst mixing multi-task supervised data into pre-training, and then performing single-task ﬁne-tuning. Since we use T5.1.1 throughout, this setup is unavailable, as the pre-training phase is fully self-supervised. We follow Raffel et al. (2020) in using 220 tokens per batch and including DPR data in the multi-task mixture, which is known to boost WSC task performance (Kocijan et al., 2019)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "GPT-3 few-shot performance on the SuperGLUE",
    "page": 4,
-   "text": "5We also experimented with using GPT-3’s manual text prompts directly with our LM-adapted T5 checkpoints.However performance was far below GPT-3 for comparable model sizes.This may be due to differences in pre-training data and model architecture, as well as T5’s shorter sequence length."
+   "text": "5We also experimented with using GPT-3’s manual text prompts directly with our LM-adapted T5 checkpoints. However performance was far below GPT-3 for comparable model sizes. This may be due to differences in pre-training data and model architecture, as well as T5’s shorter sequence length."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "GPT-3 few-shot performance on the SuperGLUE",
    "page": 5,
    "text": "Span Corruption Span Corruption + Sentinel LM Adaptation (100K)"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "GPT-3 few-shot performance on the SuperGLUE",
    "page": 5,
    "text": "Random Uniform Sampled Vocab Class Label"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "GPT-3 few-shot performance on the SuperGLUE",
    "page": 5,
    "text": "Figure 3: Ablations of various hyperparameters on prompt tuning performance (mean and stddev across 3 runs). In our “default” ("
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "GPT-3 few-shot performance on the SuperGLUE",
    "page": 5,
-   "text": ") conﬁguration, quality improves stably with model size.Across all ablations, the largest (XXL) model is the most robust to hyperparameter choice. (a) Prompt length: Increasing to 20+ tokens generally confers a large boost, but XXL performs well even with single-token prompts. (b) Prompt initialization: Random uniform initialization lags behind more “advanced” initializations using sampled vocabulary or class label embeddings, but the difference vanishes at XXL size. (c) Pre-training objective: LM adaptation outperforms span corruption, even when a sentinel is added to downstream task targets, but XXL works well with any method.(d) LM adaptation: Longer adaptation generally gives larger gains, but XXL is robust to even short adaptation."
+   "text": ") conﬁguration, quality improves stably with model size. Across all ablations, the largest (XXL) model is the most robust to hyperparameter choice. (a) Prompt length: Increasing to 20+ tokens generally confers a large boost, but XXL performs well even with single-token prompts. (b) Prompt initialization: Random uniform initialization lags behind more “advanced” initializations using sampled vocabulary or class label embeddings, but the difference vanishes at XXL size. (c) Pre-training objective: LM adaptation outperforms span corruption, even when a sentinel is added to downstream task targets, but XXL works well with any method. (d) LM adaptation: Longer adaptation generally gives larger gains, but XXL is robust to even short adaptation."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3.2 Ablation Study",
    "page": 5,
-   "text": "PromptLength Wetrainpromptsforeach modelsizewhilevaryingthepromptlengthin {1, 5, 20, 100, 150} and ﬁxing other settings to our default conﬁguration.Figure 3(a) shows that for most model sizes, increasing prompt length beyond asingletokeniscriticaltoachievegoodperformance.Notably, the XXL model still gives strong results with a single-token prompt, suggesting that the larger the model, the less conditioning signal is needed to achieve a target behavior.Across all models, increasing beyond 20 tokens only yields marginal gains.6"
+   "text": "Prompt Length We train prompts for each model size while varying the prompt length in {1, 5, 20, 100, 150} and ﬁxing other settings to our default conﬁguration. Figure 3(a) shows that for most model sizes, increasing prompt length beyond a single token is critical to achieve good performance. Notably, the XXL model still gives strong results with a single-token prompt, suggesting that the larger the model, the less conditioning signal is needed to achieve a target behavior. Across all models, increasing beyond 20 tokens only yields marginal gains.6"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3.2 Ablation Study",
    "page": 5,
-   "text": "PromptInitialization Weablatetheeffectof prompt initialization by training models at all sizes while ﬁxing other hyperparameters to their default values.For random initialization, we sample uni-"
+   "text": "Prompt Initialization We ablate the effect of prompt initialization by training models at all sizes while ﬁxing other hyperparameters to their default values. For random initialization, we sample uni-"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3.2 Ablation Study",
    "page": 5,
-   "text": "6Goingpast100tokensappearsmildlydetrimentalfor larger models.A similar pattern of diminishing performance past a certain preﬁx length is observed by Li and Liang (2021)."
+   "text": "6Going past 100 tokens appears mildly detrimental for larger models. A similar pattern of diminishing performance past a certain preﬁx length is observed by Li and Liang (2021)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3.2 Ablation Study",
    "page": 5,
-   "text": "formly from the range [−0.5,0.5].When initializing from sampled vocabulary, we restrict to the 5,000most“common”tokensinT5’sSentence- Piecevocabulary(KudoandRichardson,2018), which is ordered by likelihood in the pre-training corpus.For“classlabel”initialization,wetake theembeddingsforthestringrepresentationsof each class in the downstream task and use them to initialize one of the tokens in the prompt.When a class label is multi-token, we average the token embeddings.At longer prompt lengths, we often run out of class labels before we have initialized all of the prompt tokens.In this case we fall back to our sampled vocab strategy to ﬁll in the prompt.7"
+   "text": "formly from the range [−0.5, 0.5]. When initializing from sampled vocabulary, we restrict to the 5,000 most “common” tokens in T5’s Sentence- Piece vocabulary (Kudo and Richardson, 2018), which is ordered by likelihood in the pre-training corpus. For “class label” initialization, we take the embeddings for the string representations of each class in the downstream task and use them to initialize one of the tokens in the prompt. When a class label is multi-token, we average the token embeddings. At longer prompt lengths, we often run out of class labels before we have initialized all of the prompt tokens. In this case we fall back to our sampled vocab strategy to ﬁll in the prompt.7"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Figure 3(b) shows our ablation of initialization",
    "page": 5,
-   "text": "Figure 3(b) shows our ablation of initialization strategyacrossmodelsizes,whereweﬁndthat"
+   "text": "strategy across model sizes, where we ﬁnd that"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Figure 3(b) shows our ablation of initialization",
    "page": 5,
-   "text": "7T5’s handling of the ReCoRD and WSC tasks requires the model to generate short, free-form text.In these cases, we initialize the prompts with words related to the task:commonsense, reasoning, reading, and comprehension for ReCoRD and commonsense, pronoun, and resolution for WSC."
+   "text": "7T5’s handling of the ReCoRD and WSC tasks requires the model to generate short, free-form text. In these cases, we initialize the prompts with words related to the task: commonsense, reasoning, reading, and comprehension for ReCoRD and commonsense, pronoun, and resolution for WSC."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Figure 3(b) shows our ablation of initialization",
    "page": 6,
-   "text": "theclassbasedinitializationperformsbest.At smaller model sizes, there are large gaps between the different initializations, but once the model is scaled to XXL size, those differences disappear."
+   "text": "the class based initialization performs best. At smaller model sizes, there are large gaps between the different initializations, but once the model is scaled to XXL size, those differences disappear."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Figure 3(b) shows our ablation of initialization",
    "page": 6,
-   "text": "With “class label” initialization, we observe that theclasslabelstypicallypersistinthelearned prompts, such that the nearest token embeddings (in cosine distance) match the tokens used for initialization. Beyond this, we did not ﬁnd our learned prompts to be interpretable, similar to those of Shin et al. (2020).See Section 7 for details."
+   "text": "With “class label” initialization, we observe that the class labels typically persist in the learned prompts, such that the nearest token embeddings (in cosine distance) match the tokens used for initialization. Beyond this, we did not ﬁnd our learned prompts to be interpretable, similar to those of Shin et al. (2020). See Section 7 for details."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Pre-training Objective",
    "page": 6,
-   "text": "Pre-training Objective In Figures 3(c) and 3(d), we see pre-training objective has a clear effect on prompttuningquality.AshypothesizedinSection 2.2, T5’s default “span corruption” objective is not well-suited for training frozen models to be later conditioned by prompts.Intuitively, models pre-trainedtoreadandwritesentineltokensare hard to apply directly to tasks of reading and writing text without sentinels.As seen in Figure 3(c), even the “workaround” of adding a sentinel to the downstreamtargetshaslittlebeneﬁt.WhileLM adaptationaddsvalueacrossallmodelsizes,we note our largest XXL model is the most forgiving and gives strong results even with span corruption."
+   "text": "In Figures 3(c) and 3(d), we see pre-training objective has a clear effect on prompt tuning quality. As hypothesized in Section 2.2, T5’s default “span corruption” objective is not well-suited for training frozen models to be later conditioned by prompts. Intuitively, models pre-trained to read and write sentinel tokens are hard to apply directly to tasks of reading and writing text without sentinels. As seen in Figure 3(c), even the “workaround” of adding a sentinel to the downstream targets has little beneﬁt. While LM adaptation adds value across all model sizes, we note our largest XXL model is the most forgiving and gives strong results even with span corruption."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Pre-training Objective",
    "page": 6,
-   "text": "GiventhebeneﬁtofLMadaptation,wealso explore how long of an adaptation is helpful.Figure 3(d) shows that longer adaptation provides additionalgains,upto100Ksteps.Thissuggests that the “transition” from span corruption to a languagemodelingobjectiveisnotatrivialchange, and making an effective switch takes an investment of training resources (10% of the steps of the original T5 pre-training).At the same time, as in our otherablations,weobservethattheXXLmodel is robust to even non-ideal conﬁgurations.At this size, the gains from adaptation are quite modest."
+   "text": "Given the beneﬁt of LM adaptation, we also explore how long of an adaptation is helpful. Figure 3(d) shows that longer adaptation provides additional gains, up to 100K steps. This suggests that the “transition” from span corruption to a language modeling objective is not a trivial change, and making an effective switch takes an investment of training resources (10% of the steps of the original T5 pre-training). At the same time, as in our other ablations, we observe that the XXL model is robust to even non-ideal conﬁgurations. At this size, the gains from adaptation are quite modest."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Pre-training Objective",
    "page": 6,
-   "text": "In the non-optimal “span corruption” setting, we observeinstabilityacrossmodelsizes,withthe Small model outperforming the larger Base, Large, andXLmodels.Oninspection,weﬁndthatfor many tasks, these mid-sized models never learn to output a legal class label and thus score 0%.The twomostcommonerrormodesarecopyingsubspans from the input and predicting an empty string. Furthermore, this poor performance is not due to random variance in prompt tuning, as we observe lowvarianceacross3runsforeachsize.These results indicate that using models pre-trained with the “span corruption” objective can be unreliable, with only 2 out of 5 models working well, whereas"
+   "text": "In the non-optimal “span corruption” setting, we observe instability across model sizes, with the"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Small model outperforming the larger Base, Large,",
+   "page": 6,
+   "text": "and XL models. On inspection, we ﬁnd that for many tasks, these mid-sized models never learn to output a legal class label and thus score 0%. The two most common error modes are copying subspans from the input and predicting an empty string."
+  },
+  {
+   "section": "Results",
+   "heading": "Furthermore, this poor performance is not due to",
+   "page": 6,
+   "text": "random variance in prompt tuning, as we observe low variance across 3 runs for each size. These results indicate that using models pre-trained with the “span corruption” objective can be unreliable, with only 2 out of 5 models working well, whereas"
+  },
+  {
+   "section": "Results",
+   "heading": "Furthermore, this poor performance is not due to",
    "page": 6,
    "text": "Model Tuning Prefix Tuning (Train) Prefix Tuning (Infer)"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "Furthermore, this poor performance is not due to",
    "page": 6,
-   "text": "Figure4:Parameterusageofvariousadaptationtechniques, ﬁxing architecture to T5.1.1 and prompt/preﬁx length to 1–100 tokens (bands show mean and stddev). ModelTuning:Allparametersaretask-speciﬁc.Preﬁx Tuning:Activations are tuned in the preﬁx of each layer, requiring 0.1–1% task-speciﬁc parameters for inference,butmoreareusedfortraining.WARP:Task parametersarereducedtounder0.1%byonlytuning input and output layers.Prompt Tuning:Only prompt embeddings are tuned, reaching under 0.01% for most modelsizes. PromptDesign:Onlyasequenceof prompt IDs (500–2000 tokens) is required."
+   "text": "Figure 4: Parameter usage of various adaptation techniques, ﬁxing architecture to T5.1.1 and prompt/preﬁx length to 1–100 tokens (bands show mean and stddev). Model Tuning: All parameters are task-speciﬁc. Preﬁx Tuning: Activations are tuned in the preﬁx of each layer, requiring 0.1–1% task-speciﬁc parameters for inference, but more are used for training. WARP: Task parameters are reduced to under 0.1% by only tuning input and output layers. Prompt Tuning: Only prompt embeddings are tuned, reaching under 0.01% for most model sizes. Prompt Design: Only a sequence of prompt IDs (500–2000 tokens) is required."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "Furthermore, this poor performance is not due to",
    "page": 6,
    "text": "the LM adapated versions work reliably across all model sizes."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "Furthermore, this poor performance is not due to",
    "page": 6,
-   "text": "WehavereleasedT51.1checkpointsadapted using the LM objective for 100K steps for all model sizes.8"
+   "text": "We have released T5 1.1 checkpoints adapted using the LM objective for 100K steps for all model sizes.8"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4 Comparison to Similar Approaches",
    "page": 6,
-   "text": "Inthissection,wereviewrecentworkonlearningcontinuousprompts,anddrawcomparisons with our method.One important axis of comparison is the number of task-speciﬁc parameters each methodrequires,asshowninFigure4.Among methods with learnable parameters, prompt tuning is the most parameter efﬁcient, requiring less than 0.01% task-speciﬁc parameters for models over a billion parameters.9"
+   "text": "In this section, we review recent work on learning continuous prompts, and draw comparisons with our method. One important axis of comparison is the number of task-speciﬁc parameters each method requires, as shown in Figure 4. Among methods with learnable parameters, prompt tuning is the most parameter efﬁcient, requiring less than 0.01% task-speciﬁc parameters for models over a billion parameters.9"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4 Comparison to Similar Approaches",
    "page": 6,
-   "text": "LiandLiang(2021)propose“preﬁxtuning”: learning a sequence of preﬁxes that are prepended"
+   "text": "Li and Liang (2021) propose “preﬁx tuning”: learning a sequence of preﬁxes that are prepended"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4 Comparison to Similar Approaches",
    "page": 6,
    "text": "8https://github.com/google-research/ text-to-text-transfer-transformer/ blob/main/released_checkpoints.md# lm-adapted-t511lm100k"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4 Comparison to Similar Approaches",
    "page": 6,
-   "text": "9Tocomparewithpromptdesign,wecounteachtoken IDinthepromptasaparameter,andassumeapromptof between 500–2000 tokens to match the GPT-3 setting.While this technique is by far the most parameter efﬁcient, it comes at the cost of task quality."
+   "text": "9To compare with prompt design, we count each token ID in the prompt as a parameter, and assume a prompt of between 500–2000 tokens to match the GPT-3 setting. While this technique is by far the most parameter efﬁcient, it comes at the cost of task quality."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4 Comparison to Similar Approaches",
    "page": 7,
-   "text": "at every transformer layer.This is akin to learning transformer activations that are ﬁxed across examplesateverynetworklayer.Incontrast,prompt tuningusesasinglepromptrepresentationthat isprependedtotheembeddedinput.Beyondrequiring fewer parameters, our approach allows the transformer to update the intermediate-layer task representations, as contextualized by an input example.Their work builds on GPT-2 (Radford et al., 2019) and BART (Lewis et al., 2020), while ours focuses on T5 and examines changes in performance and robustness to design choices as model size increases.When using BART, preﬁx tuning includes preﬁxes on both the encoder and decoder network, while prompt tuning only requires prompts on the encoder.Li and Liang (2021) also rely on a reparameterizationofthepreﬁxtostabilizelearning, which adds a large number of parameters during training,whereasourconﬁgurationdoesnotrequire this reparameterization and is robust across SuperGLUE tasks and model sizes."
+   "text": "at every transformer layer. This is akin to learning transformer activations that are ﬁxed across examples at every network layer. In contrast, prompt tuning uses a single prompt representation that is prepended to the embedded input. Beyond requiring fewer parameters, our approach allows the transformer to update the intermediate-layer task representations, as contextualized by an input example. Their work builds on GPT-2 (Radford et al., 2019) and BART (Lewis et al., 2020), while ours focuses on T5 and examines changes in performance and robustness to design choices as model size increases. When using BART, preﬁx tuning includes preﬁxes on both the encoder and decoder network, while prompt tuning only requires prompts on the encoder. Li and Liang (2021) also rely on a reparameterization of the preﬁx to stabilize learning, which adds a large number of parameters during training, whereas our conﬁguration does not require this reparameterization and is robust across"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "SuperGLUE tasks and model sizes.",
    "page": 7,
-   "text": "Hambardzumyan et al. (2021) propose “WARP”, wherepromptparametersareaddedtotheinput layer.This method works with masked language models,relyingona[MASK]tokenandalearnable output layer to project the mask to class logits. This formulation restricts the model to producing a single output, limiting it to classiﬁcation.Prompt tuning does not require any changes to the input or a task-speciﬁc head.The performance of prompt tuning is also considerably closer to the strong performance of model tuning."
+   "text": "Hambardzumyan et al. (2021) propose “WARP”, where prompt parameters are added to the input layer. This method works with masked language models, relying on a [MASK] token and a learnable output layer to project the mask to class logits."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "This formulation restricts the model to producing a",
    "page": 7,
-   "text": "Liu et al. (2021) propose “P-tuning” where learnable continuous prompts are interleaved throughout the embedded input, using patterns based on human design.Our approach removes this complication by simply prepending the prompt to the input.To achieve strong SuperGLUE results, P-tuning has to be used in conjunction with model tuning, that is, models jointly update both the prompt and the main model parameters, whereas our approach keeps the original language model frozen.10"
+   "text": "single output, limiting it to classiﬁcation. Prompt tuning does not require any changes to the input or a task-speciﬁc head. The performance of prompt tuning is also considerably closer to the strong performance of model tuning."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "This formulation restricts the model to producing a",
    "page": 7,
-   "text": "Qin and Eisner (2021) use “soft words” to learn promptstoextractknowledgefrompre-trained LMs.Promptsarepositionedinrelationtothe input based on hand-designed prompt prototypes, andalearned∆ℓ"
+   "text": "Liu et al. (2021) propose “P-tuning” where learnable continuous prompts are interleaved throughout the embedded input, using patterns based on human design. Our approach removes this complication by simply prepending the prompt to the input. To achieve strong SuperGLUE results, P-tuning has to be used in conjunction with model tuning, that is, models jointly update both the prompt and the main model parameters, whereas our approach keeps the original language model frozen.10"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "This formulation restricts the model to producing a",
    "page": 7,
-   "text": "iparameterisincludedforeach layer, so parameter cost scales with model depth."
+   "text": "Qin and Eisner (2021) use “soft words” to learn prompts to extract knowledge from pre-trained LMs. Prompts are positioned in relation to the input based on hand-designed prompt prototypes, and a learned ∆ℓ"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "This formulation restricts the model to producing a",
+   "page": 7,
+   "text": "i parameter is included for each layer, so parameter cost scales with model depth."
+  },
+  {
+   "section": "Method",
+   "heading": "This formulation restricts the model to producing a",
    "page": 7,
    "text": "10As another difference, P-tuning requires the addition of “anchor” tokens in the input (e.g. a question mark following"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "This formulation restricts the model to producing a",
    "page": 7,
    "text": "the hypothesis in the RTE task) to achieve strong performance, while prompt tuning leaves inputs untouched."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 7,
-   "text": "Table1:F1meanandstddevformodelstrainedon SQuAD and evaluated on out-of-domain datasets from theMRQA2019sharedtask.Prompttuningtendsto givestrongerzero-shotperformancethanmodeltuning, especially on datasets with large domain shifts like TextbookQA."
+   "text": "Table 1: F1 mean and stddev for models trained on SQuAD and evaluated on out-of-domain datasets from the MRQA 2019 shared task. Prompt tuning tends to give stronger zero-shot performance than model tuning, especially on datasets with large domain shifts like TextbookQA."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 7,
-   "text": "Logeswaranetal.(2020)usealearnable prepended token to adapt transformer models to various tasks, but focus on small synthetic datasets designed to accommodate a compositional task representation, as opposed to larger real-world datasets. Their base models are small transformers trained from scratch jointly with the task representations, whereas we keep the base model frozen and investigate scaling laws using larger transformers."
+   "text": "Logeswaran et al. (2020) use a learnable prepended token to adapt transformer models to various tasks, but focus on small synthetic datasets designed to accommodate a compositional task representation, as opposed to larger real-world datasets."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Their base models are small transformers trained",
    "page": 7,
-   "text": "More generally, work on task prompts is closely alignedwithworkon“adapters”(Rebufﬁetal., 2017; Houlsby et al., 2019), small bottleneck layersinsertedbetweenfrozenpre-trainednetwork layers.Adaptersofferanothermeansofreducingtask-speciﬁcparameters,withHoulsbyetal. (2019) achieving GLUE performance close to full model tuning when freezing BERT-Large and only adding 2–4% additional parameters.Pfeiffer et al. (2020) use multiple adapters in a multilingual context to explicitly separate language understanding from task speciﬁcation, similar to our approach.A core difference between adapters and prompt tuning is how the approaches change model behavior. Adapters modify the actual function that acts on the input representation, parameterized by the neural network, by allowing the rewriting of activations at any given layer.Prompt tuning modiﬁes behavior byleavingthefunctionﬁxedandaddingnewinput representations that can affect how subsequent input is processed."
+   "text": "from scratch jointly with the task representations, whereas we keep the base model frozen and investigate scaling laws using larger transformers."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Their base models are small transformers trained",
    "page": 7,
-   "text": "By freezing the core language model parameters, prompttuningpreventsthemodelfrommodifying its general understanding of language.Instead, prompt representations indirectly modulate the representation of the input.This reduces the model’s ability to overﬁt to a dataset by memorizing spe-"
+   "text": "More generally, work on task prompts is closely aligned with work on “adapters” (Rebufﬁet al., 2017; Houlsby et al., 2019), small bottleneck layers inserted between frozen pre-trained network layers. Adapters offer another means of reducing task-speciﬁc parameters, with Houlsby et al. (2019) achieving GLUE performance close to full model tuning when freezing BERT-Large and only adding 2–4% additional parameters. Pfeiffer et al. (2020) use multiple adapters in a multilingual context to explicitly separate language understanding from task speciﬁcation, similar to our approach. A core difference between adapters and prompt tuning is how the approaches change model behavior. Adapters modify the actual function that acts on the input representation, parameterized by the neural network, by allowing the rewriting of activations at any given layer. Prompt tuning modiﬁes behavior by leaving the function ﬁxed and adding new input representations that can affect how subsequent input is processed."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "By freezing the core language model parameters,",
+   "page": 7,
+   "text": "prompt tuning prevents the model from modifying its general understanding of language. Instead, prompt representations indirectly modulate the representation of the input. This reduces the model’s ability to overﬁt to a dataset by memorizing spe-"
+  },
+  {
+   "section": "Method",
+   "heading": "By freezing the core language model parameters,",
    "page": 8,
-   "text": "Table 2:Mean and stddev of zero-shot domain transfer between two paraphrase detection tasks."
+   "text": "Table 2: Mean and stddev of zero-shot domain transfer between two paraphrase detection tasks."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "By freezing the core language model parameters,",
    "page": 8,
-   "text": "ciﬁc lexical cues and spurious correlations.This restriction suggests that prompt tuning may improve robustness to domain shifts, where the distribution of inputs differs between training and evaluation."
+   "text": "ciﬁc lexical cues and spurious correlations. This restriction suggests that prompt tuning may improve robustness to domain shifts, where the distribution of inputs differs between training and evaluation."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "By freezing the core language model parameters,",
    "page": 8,
-   "text": "We investigate zero-shot domain transfer on two tasks:question answering (QA) and paraphrase detection.For question answering, we use the MRQA 2019sharedtaskongeneralization(Fischetal., 2019).ThistaskcollectsextractiveQAdatasets in a uniﬁed format and tests how models trained on “in-domain” datasets perform when evaluated on “out-of-domain” datasets.For our experiments, we train on SQuAD (Rajpurkaret al., 2016) and evaluate on each of the out-of-domain datasets.11"
+   "text": "We investigate zero-shot domain transfer on two tasks: question answering (QA) and paraphrase detection. For question answering, we use the MRQA 2019 shared task on generalization (Fisch et al., 2019). This task collects extractive QA datasets in a uniﬁed format and tests how models trained on “in-domain” datasets perform when evaluated on “out-of-domain” datasets. For our experiments, we train on SQuAD (Rajpurkar et al., 2016) and evaluate on each of the out-of-domain datasets.11"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "By freezing the core language model parameters,",
    "page": 8,
-   "text": "Table 1 shows that prompt tuning outperforms modeltuningonthemajorityofout-of-domain datasets, with a remarkable 12.5 point F1 gap between the two approaches on TextbookQA. We observe larger gains from prompt tuning in cases of larger domain shifts (e.g. to Biomedical in BioASQ or to Textbooks in TextbookQA). Of the datasets wheremodeltuningisbetter,weseethatDROP shares a domain (Wikipedia) with SQuAD and is thus one of the smallest domain transfers."
+   "text": "Table 1 shows that prompt tuning outperforms model tuning on the majority of out-of-domain datasets, with a remarkable 12.5 point F1 gap between the two approaches on TextbookQA. We observe larger gains from prompt tuning in cases of larger domain shifts (e.g. to Biomedical in BioASQ or to Textbooks in TextbookQA). Of the datasets where model tuning is better, we see that DROP shares a domain (Wikipedia) with SQuAD and is thus one of the smallest domain transfers."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "By freezing the core language model parameters,",
    "page": 8,
-   "text": "As a second test of robustness to domain shift, we explore transfer between two paraphrase detection tasks from GLUE (Wang et al., 2019b).The ﬁrsttaskisQQP(Iyeretal.,2017),whichasks iftwoquestionsfromthecommunityQ&Asite Quora are “duplicates”.The second task is MRPC (Dolan and Brockett, 2005), which asks if two sentences drawn from news articles are paraphrases. We test transfer in both directions (QQP ⇔MRPC). As before, we train on the “in-domain” task, select checkpoints using in-domain validation, and evaluate zero-shot on the “out-of-domain” task."
+   "text": "As a second test of robustness to domain shift, we explore transfer between two paraphrase detection tasks from GLUE (Wang et al., 2019b). The ﬁrst task is QQP (Iyer et al., 2017), which asks if two questions from the community Q&A site Quora are “duplicates”. The second task is MRPC (Dolan and Brockett, 2005), which asks if two sentences drawn from news articles are paraphrases. We test transfer in both directions (QQP ⇔ MRPC). As before, we train on the “in-domain” task, select checkpoints using in-domain validation, and evaluate zero-shot on the “out-of-domain” task."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Table 2 shows that training a lightweight prompt",
    "page": 8,
-   "text": "Table 2 shows that training a lightweight prompt on the QQP data and evaluating on MRPC gives muchbetterperformancethantuningtheentire"
+   "text": "on the QQP data and evaluating on MRPC gives much better performance than tuning the entire"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Table 2 shows that training a lightweight prompt",
    "page": 8,
-   "text": "11WeselectcheckpointsbasedonSQuADvalidationF1. The out-of-domain datasets are TextbookQA (Kembhavi et al., 2017), RACE (Lai et al., 2017), BioASQ (http://bioasq. org/),RE(Levyetal.,2017),DuoRC(Sahaetal.,2018), and DROP (Dua et al., 2019)."
+   "text": "11We select checkpoints based on SQuAD validation F1. The out-of-domain datasets are TextbookQA (Kembhavi et al., 2017), RACE (Lai et al., 2017), BioASQ (http://bioasq. org/), RE (Levy et al., 2017), DuoRC (Saha et al., 2018), and DROP (Dua et al., 2019)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Table 2 shows that training a lightweight prompt",
    "page": 8,
-   "text": "Table3:Performanceofaﬁve-promptensemblebuilt fromasinglefrozenT5-XXLmodelexceedsboththe average and the best among the ﬁve prompts."
+   "text": "Table 3: Performance of a ﬁve-prompt ensemble built from a single frozen T5-XXL model exceeds both the average and the best among the ﬁve prompts."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Table 2 shows that training a lightweight prompt",
    "page": 8,
-   "text": "model(+3.2accuracyand+3.1F1).Theresults are much closer in the other direction, with prompt tuning showing a small improvement in accuracy and a small drop in F1.These results support the view that model tuning may be over-parameterized and more prone to overﬁt the training task, to the detriment of similar tasks in different domains."
+   "text": "model (+3.2 accuracy and +3.1 F1). The results are much closer in the other direction, with prompt tuning showing a small improvement in accuracy and a small drop in F1. These results support the view that model tuning may be over-parameterized and more prone to overﬁt the training task, to the detriment of similar tasks in different domains."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Ensembles of neural models trained from different",
    "page": 8,
-   "text": "Ensembles of neural models trained from different initializations on the same data are widely observed to improve task performance (Hansen and Salamon, 1990) and are useful for estimating model uncertainty (Lakshminarayanan et al., 2017).However, as model size increases, ensembling can become impractical.Beyond the space required to store N models(e.g.42GiBforeachcopyofT5-XXL), there is a substantial inference cost to running N distinct models, whether in parallel or in series."
+   "text": "initializations on the same data are widely observed to improve task performance (Hansen and Salamon, 1990) and are useful for estimating model uncertainty (Lakshminarayanan et al., 2017). However, as model size increases, ensembling can become impractical. Beyond the space required to store N models (e.g. 42 GiB for each copy of T5-XXL), there is a substantial inference cost to running N distinct models, whether in parallel or in series."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Ensembles of neural models trained from different",
    "page": 8,
-   "text": "Prompt tuning provides a more efﬁcient way to ensemble multiple adaptations of a pre-trained language model.By training Nprompts on the same task,wecreateNseparate“models”foratask, while still sharing the core language modeling parameters throughout.Beyond drastically reducing storagecosts,thepromptensemblemakesinference more efﬁcient.To process one example, rather than computing forward passes of Ndifferent models,wecanexecuteasingleforwardpasswitha batchsizeofN,replicatingtheexampleacross the batch and varying the prompt.These savings mirror those seen for multi-tasking in Figure 2."
+   "text": "Prompt tuning provides a more efﬁcient way to ensemble multiple adaptations of a pre-trained language model. By training N prompts on the same task, we create N separate “models” for a task, while still sharing the core language modeling parameters throughout. Beyond drastically reducing storage costs, the prompt ensemble makes inference more efﬁcient. To process one example, rather than computing forward passes of N different models, we can execute a single forward pass with a batch size of N, replicating the example across the batch and varying the prompt. These savings mirror those seen for multi-tasking in Figure 2."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Ensembles of neural models trained from different",
    "page": 8,
-   "text": "To demonstrate the viability of prompt ensembling, we train ﬁve prompts for each SuperGLUE task,usingasinglefrozenT5-XXLmodelwith our default hyperparameters.We use simple majority voting to compute predictions from the ensemble.Table 3 shows that across all tasks, the ensemble beats the single-prompt average and beats, or"
+   "text": "To demonstrate the viability of prompt ensembling, we train ﬁve prompts for each SuperGLUE task, using a single frozen T5-XXL model with our default hyperparameters. We use simple majority voting to compute predictions from the ensemble. Table 3 shows that across all tasks, the ensemble beats the single-prompt average and beats, or"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "7 Interpretability",
    "page": 9,
-   "text": "An ideally interpretable prompt would consist of natural language that clearly describes the task at hand, explicitly asks the model for some result or action,andmakesiteasytounderstandwhythe prompt elicited such behavior from the model."
+   "text": "An ideally interpretable prompt would consist of natural language that clearly describes the task at hand, explicitly asks the model for some result or action, and makes it easy to understand why the prompt elicited such behavior from the model."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "7 Interpretability",
    "page": 9,
-   "text": "As prompt tuning works in the continuous embedding space rather than the discrete token space, interpretingpromptsbecomesmoredifﬁcult.To test the interpretability of our learned soft prompts, we compute the nearest neighbors to each prompt token from the frozen model’s vocabulary.We use cosine distance between the vocabulary embedding vector and the prompt token representation as the similarity metric."
+   "text": "As prompt tuning works in the continuous embedding space rather than the discrete token space, interpreting prompts becomes more difﬁcult. To test the interpretability of our learned soft prompts, we compute the nearest neighbors to each prompt token from the frozen model’s vocabulary. We use cosine distance between the vocabulary embedding vector and the prompt token representation as the similarity metric."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "7 Interpretability",
    "page": 9,
-   "text": "We observe that for a given learned prompt token, the top-5 nearest neighbors form tight semantic clusters.For example, we see lexically similar clusters such as { Technology / technology / Technologies / technological / technologies }, as well as more diverse but still strongly related clusters such as { entirely / completely / totally / altogether / 100% }.The nature of these clusters suggests that the prompts are in fact learning “word-like” representations.We found that random vectors drawn from the embedding space do not show this sort of semantic clustering."
+   "text": "We observe that for a given learned prompt token, the top-5 nearest neighbors form tight semantic clusters. For example, we see lexically similar clusters such as { Technology / technology / Technologies / technological / technologies }, as well as more diverse but still strongly related clusters such as { entirely / completely / totally / altogether / 100% }. The nature of these clusters suggests that the prompts are in fact learning “word-like” representations. We found that random vectors drawn from the embedding space do not show this sort of semantic clustering."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "7 Interpretability",
    "page": 9,
-   "text": "When initializing the prompts using the “classlabel” strategy, we often ﬁnd that the class labels persist through training.Speciﬁcally, if a prompt tokenisinitializedtoagivenlabel,thatlabelis often among the learned token’s nearest neighbors after tuning.When initializing with the “Random Uniform” or “Sampled Vocab” methods, the class labels can also be found in the nearest neighbors oftheprompts;howevertheytendtoappearas neighbors to multiple prompt tokens.This suggests thatthemodelislearningtostoretheexpected outputclassesinthepromptsasreference,and initializingtheprompttooutputsclassesmakes this easier and more centralized."
+   "text": "When initializing the prompts using the “classlabel” strategy, we often ﬁnd that the class labels persist through training. Speciﬁcally, if a prompt token is initialized to a given label, that label is often among the learned token’s nearest neighbors after tuning. When initializing with the “Random"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Uniform” or “Sampled Vocab” methods, the class",
    "page": 9,
-   "text": "When examining longer prompts (e.g. size 100), we often ﬁnd several prompt tokens with the same nearestneighbors.Thissuggeststhereiseither excess capacity in the prompt, or that the lack of sequentialstructureinthepromptrepresentation makes it difﬁcult for the model to localize information to a speciﬁc position."
+   "text": "labels can also be found in the nearest neighbors of the prompts; however they tend to appear as neighbors to multiple prompt tokens. This suggests that the model is learning to store the expected output classes in the prompts as reference, and initializing the prompt to outputs classes makes this easier and more centralized."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Uniform” or “Sampled Vocab” methods, the class",
+   "page": 9,
+   "text": "When examining longer prompts (e.g. size 100), we often ﬁnd several prompt tokens with the same nearest neighbors. This suggests there is either excess capacity in the prompt, or that the lack of sequential structure in the prompt representation makes it difﬁcult for the model to localize information to a speciﬁc position."
+  },
+  {
+   "section": "Method",
+   "heading": "Uniform” or “Sampled Vocab” methods, the class",
    "page": 9,
    "text": "While the learned prompts taken as sequences"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Uniform” or “Sampled Vocab” methods, the class",
    "page": 9,
-   "text": "show little interpretability,we do observe a high frequencyofwordslikescience,technologyand engineering as the nearest neighbors for prompts trainedontheBoolQdatasetandapproximately 20% of the questions are in the “Nature/Science” category.While more investigation is needed, this suggeststhatoneroleofthepromptmaybeto primethemodeltointerpretinputsinaspeciﬁc domain or context (e.g. “scientiﬁc”)."
+   "text": "show little interpretability, we do observe a high frequency of words like science, technology and engineering as the nearest neighbors for prompts trained on the BoolQ dataset and approximately 20% of the questions are in the “Nature/Science” category. While more investigation is needed, this suggests that one role of the prompt may be to prime the model to interpret inputs in a speciﬁc domain or context (e.g. “scientiﬁc”)."
   },
   {
    "section": "Conclusion",
-   "heading": "Conclusion",
+   "heading": "8 Conclusion",
    "page": 9,
-   "text": "Inthispaper,weshowedthatprompttuningis acompetitivetechniqueforadaptingfrozenpretrained language models to downstream tasks.On the popular SuperGLUE benchmark, its task performance rivals that of traditional model tuning, with the gap vanishing as model size increases.On zeroshot domain transfer, we found that prompt tuning leads to improved generalization.This plausibly indicates that freezing general-purpose language understanding parameters and restricting downstream learning to a lightweight parameter footprint can help to avoid overﬁtting to a speciﬁc domain."
+   "text": "In this paper, we showed that prompt tuning is a competitive technique for adapting frozen pretrained language models to downstream tasks. On the popular SuperGLUE benchmark, its task performance rivals that of traditional model tuning, with the gap vanishing as model size increases. On zeroshot domain transfer, we found that prompt tuning leads to improved generalization. This plausibly indicates that freezing general-purpose language understanding parameters and restricting downstream learning to a lightweight parameter footprint can help to avoid overﬁtting to a speciﬁc domain."
   },
   {
    "section": "Conclusion",
-   "heading": "Conclusion",
+   "heading": "8 Conclusion",
    "page": 9,
-   "text": "Beyond task quality metrics,we discussed the appeal of moving to frozen pre-trained models in termsofstorageandservingcosts.Thismove enables both efﬁcient multi-task serving,as well asefﬁcienthigh-performingpromptensembling. Lookingforward,webelievethatfactoringout task-deﬁning parameters as distinct from general language-modeling parameters is an exciting step that opens up many avenues for new research."
+   "text": "Beyond task quality metrics, we discussed the appeal of moving to frozen pre-trained models in terms of storage and serving costs. This move enables both efﬁcient multi-task serving, as well as efﬁcient high-performing prompt ensembling. Looking forward, we believe that factoring out task-deﬁning parameters as distinct from general language-modeling parameters is an exciting step that opens up many avenues for new research."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experimental Settings",
+   "page": 13,
+   "text": "We evaluate each GLUE and SuperGLUE dataset"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experimental Settings",
+   "page": 13,
+   "text": "using the metric speciﬁed in the benchmark. We reuse the evaluation code from the publicly available T5 open-source release to compute metrics.12"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experimental Settings",
+   "page": 13,
+   "text": "For the SQuAD and MRQA datasets, we evaluate using F1, one of the metrics used by the SQuAD benchmark, where partial answer spans are considered. Again, we use the T5 open-source release for metric calculation.13 All of our models use T5 1.1 as the base frozen model, additional details and pretrained checkpoints can be found on GitHub.1415"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experimental Settings",
+   "page": 13,
+   "text": "All prompts for T5 Small and Base models were trained on 4 TPU v2 chips, while prompts for larger models were trained on 16 TPU v3 chips."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experimental Settings",
+   "page": 13,
+   "text": "Parameter counts for each prompt can be found in Table 4. Average runtimes until convergence can be found in Table 5."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experimental Settings",
+   "page": 13,
+   "text": "This work used 77 hyperparameter search trials (40 for prompt tuning and 37 for single-task model tuning), and 3 training runs (with validation evaluation) for each baseline conﬁguration and ablation setting, for a total of 195 runs for our main result and ablations. There were an additional 18 runs for the domain shift experiments and 24 extra runs to create the ensemble. Hyperparameter bounds can be found in Table 6. Hyperparameter tuning was done via manual tuning and settings were selected based on the SuperGLUE score. All experiments in this work, outside of the hyperparameter being ablated, use our default conﬁguration of 100K steps of LM Adapation, a prompt length of 100, and “class-label” initialization."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "mean and standard deviation over 3 runs as computed by Seaborn (Waskom, 2021). Some settings have such low variance that the standard deviation"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "12https://github.com/google-research/ text-to-text-transfer-transformer/blob/ master/t5/evaluation/metrics.py"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "13https://github.com/google-research/ text-to-text-transfer-transformer/blob/ master/t5/evaluation/metrics.py#L151"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "14https://github.com/google-research/ text-to-text-transfer-transformer/blob/ master/released_checkpoints.md#t511"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "15https://github.com/google-research/ text-to-text-transfer-transformer/ blob/main/released_checkpoints.md# lm-adapted-t511lm100k"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "is hidden behind the line itself, such as “Model Tuning (Multi-task)” in Figure 1 and the Base, Large, and XL prompts trained on the “Span Corruption” pretraining objective in Figure 3(b). Figure 4 also shows mean and standard deviation for the number of parameters each method uses as the prompt length varies from 1–100. The “Preﬁx Tuning (Train)” curves appears to have no standard deviation because the parameter count is so strongly dominated by the cost of the reparameterization parameters that the standard deviation bands are occluded. For our experiments on domain transfer, we report mean and standard deviation over 3 runs."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "All datasets used are in English. For the GLUE16,17"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "and SuperGLUE18 datasets, we used the training, validation, and test splits that ship with TensorFlow Datasets. We used version 1.0.0 for GLUE and 1.0.2 for SuperGLUE datasets. For SQuAD19"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "we used v1.1:3.0.0 from Tensorﬂow Datasets and follow the provided training, validation, and test splits. For the out-of-domain datasets we used the development splits distributed as part of the MRQA shared task.20 Dataset sizes can be found in Table 7. The label distributions for each dataset can be found in Table 8 (BoolQ), Table 9 (CB), Table 10 (COPA), Table 11 (MultiRC), Table 14 (RTE), Table 12 (WiC), Table 13 (WSC), Table 15 (MRPC) and Table 16 (QQP)."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "The question answering datasets are extractive datasets with a variety of answers, so there isn’t a label distribution to report. Similarly, the ReCoRD dataset is a multiple choice dataset where the model must predict the masked out entity from a list of possible entities. Due to this formulation there isn’t a meaningful label distribution."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "We followed the open-source T5 preprocessing procedure21 for each dataset, except that we omit the dataset preﬁx denoting which SuperGLUE dataset an example belongs to. For the SQuAD and"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "16https://www.tensorflow.org/datasets/ catalog/glue#gluemrpc"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "17https://www.tensorflow.org/datasets/ catalog/glue#glueqqp"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "18https://www.tensorflow.org/datasets/ catalog/super_glue"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "19https://www.tensorflow.org/datasets/ catalog/squad#squadv11_default_config"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "20https://github.com/mrqa/ MRQA-Shared-Task-2019#out-of-domain"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 13,
+   "text": "21https://github.com/google-research/ text-to-text-transfer-transformer/blob/ master/t5/data/preprocessors.py"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 14,
+   "text": "T5 Size Prompt Length Trainable Parameters Total Parameters Percent Trainable"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 14,
+   "text": "Table 4: Number of parameters used for various prompt lengths and T5 model sizes. Trainable parameters is the number of parameters in the prompt itself, while total parameters includes the prompt plus the original T5 parameters. The T5 parameters are frozen and shared across all tasks, and include the SentencePiece lookup table parameters. The ﬁnal column is the percentage of total parameters that are trainable."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 14,
+   "text": "MRQA datasets we used the T5 SQuAD preprocessing code22. By following the T5 preprocessing and text-to-text format, we recast the WSC dataset as a text generation task. Instead of predicting whether a supplied referent is correct for a highlighted span, our model predicts the correct referent directly. As such, we can only learn from training examples where the referent is correct, so WSC training data where the supplied referent is incorrect are omitted."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 14,
+   "text": "No new data was collected for this work."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 14,
+   "text": "22https://github.com/google-research/ text-to-text-transfer-transformer/blob/ master/t5/data/preprocessors.py#L264"
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 14,
+   "text": "Table 5: Mean and standard deviation of the runtime until convergence for the BoolQ dataset and various prompt lengths and model sizes. Convergence is deﬁned as reaching a performance within 1% of the mean value for that model conﬁguration. A few conﬁgurations have been omitted because their runtimes were artiﬁcially extended due to preemption."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 6: Search space for each hyperparameter considered. Parameter Scaling refers to the Adafactor setting where an update is scaled by the norm of the parameter it will be applied to. Warmup Steps is the number of steps before a linearly increasing learning rate reaches the Learning Rate value, starting from zero. Decay Factor is the reduction in Learning Rate size that occurs every “Steps per Decay” steps."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 7: Sizes for training, validation, and testing splits of each dataset used. ∗Following T5, our casting of WSC as a text generation problems means we can only train on examples where the supplied referent is correct. This means our training dataset is smaller than the normal WSC training dataset, which has 554 examples."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 8: Label distribution for the BoolQ dataset."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 9: Label distribution for the CB dataset."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 10: Label distribution for the COPA dataset."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 11: Label distribution for the MultiRC dataset."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 12: Label distribution for the WiC dataset."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 13: Label distribution for the WSC dataset. Following T5, we cast the WSC dataset to a free-form text generation task where the model generates the referent to the highlighted span instead predicting if the supplied entity is the correct referent of the highlighted span. Thus, we only use training data where the supplied referent is correct making our training label distribution focused entirely on True."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 14: Label distribution for the RTE dataset."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 15: Label distribution for the MRPC dataset."
+  },
+  {
+   "section": "Appendix",
+   "heading": "All graphs of our experimental results plot the",
+   "page": 15,
+   "text": "Table 16: Label distribution for the QQP dataset."
   }
  ]
 }

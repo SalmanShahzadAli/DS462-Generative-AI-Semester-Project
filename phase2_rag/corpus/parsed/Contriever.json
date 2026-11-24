@@ -13,519 +13,669 @@
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Documentretrievalisthetaskofﬁndingrelevantdocumentsinalargecollectiontoanswerspeciﬁcqueries. Thisisanimportanttaskbyitselfandacorecomponenttosolvemanynaturallanguageprocessing(NLP) problems,suchasopendomainquestionanswering(Chenetal.,2017a)orfactchecking(Thorneetal.,2018). Traditionally,retrievalsystems,orretrievers,leveragelexicalsimilaritiestomatchqueriesanddocuments, using,forinstance,TF-IDForBM25weighting(Robertson&Zaragoza,2009).Theseapproaches,based onnear-exactmatchesbetweentokensofthequeriesanddocuments,suﬀerfromthelexicalgapanddo notgeneralizewell(Bergeretal.,2000).Bycontrast,approachesbasedonneuralnetworksallowlearning beyondlexicalsimilarities,resultinginstate-of-the-artperformanceonquestionansweringbenchmarks,such asMSMARCO(Nguyenetal.,2016)orNaturalQuestions(Kwiatkowskietal.,2019)."
+   "text": "Document retrieval is the task of ﬁnding relevant documents in a large collection to answer speciﬁc queries. This is an important task by itself and a core component to solve many natural language processing (NLP) problems, such as open domain question answering (Chen et al., 2017a) or fact checking (Thorne et al., 2018). Traditionally, retrieval systems, or retrievers, leverage lexical similarities to match queries and documents, using, for instance, TF-IDF or BM25 weighting (Robertson & Zaragoza, 2009). These approaches, based on near-exact matches between tokens of the queries and documents, suﬀer from the lexical gap and do not generalize well (Berger et al., 2000). By contrast, approaches based on neural networks allow learning beyond lexical similarities, resulting in state-of-the-art performance on question answering benchmarks, such as MS MARCO (Nguyen et al., 2016) or NaturalQuestions (Kwiatkowski et al., 2019)."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Thestrongretrievalresultsofneuralnetworkshavebeenpossiblefordomainsandapplicationswhere largetrainingdatasetsareavailable.Inthecaseofretrieval,creatingthesedatasetsrequiresmanually matchingqueriestotherelevantdocumentsinthecollection.Thisishardlypossiblewhenthecollection"
+   "text": "The strong retrieval results of neural networks have been possible for domains and applications where large training datasets are available. In the case of retrieval, creating these datasets requires manually matching queries to the relevant documents in the collection. This is hardly possible when the collection"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "containsmillionsorbillionsofelements,resultinginmanyscenarioswhereonlyafewin-domainexamples, ifany,areavailable.Apotentialsolutionistotrainadenseretrieveronalargeretrievaldatasetsuchas MSMARCO,andthenapplyittonewdomains,asettingreferredtoaszero-shot.Unfortunately,inthis setting,denseretrieversareoftenoutperformedbyclassicalmethodsbasedonterm-frequency,whichdonot requiresupervision(Thakuretal.,2021).Moreoverlargeannotateddatasetsaregenerallynotavailable inlanguagesotherthanEnglish.Thus,usinglargecollectionsofsuperviseddataisnotsuitabletotrain multilingualretrievalsystems."
+   "text": "contains millions or billions of elements, resulting in many scenarios where only a few in-domain examples, if any, are available. A potential solution is to train a dense retriever on a large retrieval dataset such as MS MARCO, and then apply it to new domains, a setting referred to as zero-shot. Unfortunately, in this setting, dense retrievers are often outperformed by classical methods based on term-frequency, which do not require supervision (Thakur et al., 2021). Moreover large annotated datasets are generally not available in languages other than English. Thus, using large collections of supervised data is not suitable to train multilingual retrieval systems."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "Anaturalalternativetotransferlearningisunsupervisedlearning,whichraisesthefollowingquestion:isit possibletotraindenseretrieverswithoutsupervision,andmatchtheperformanceofBM25?Trainingdense retrieverswithoutsupervisioncanbeachievedbyusinganauxiliarytaskthatapproximatesretrieval.Given adocument,onecangenerateasyntheticqueryandthentrainthenetworktoretrievetheoriginaldocument, amongmanyothers,giventhequery.TheinverseClozetask(ICT),proposedbyLeeetal.(2019)topre-train retrievers,usesagivensentenceasaqueryandpredictsthecontextsurroundingit.Whileshowingpromising resultsaspre-training(Changetal.,2020;Sachanetal.,2021),thisapproachstilllagsbehindBM25when usedasazero-shotretriever.ICTisstronglyrelatedtocontrastivelearning(Wuetal.,2018),whichhas beenwidelyappliedincomputervision(Chenetal.,2020;Heetal.,2020).Inparticular,computervision modelstrainedwiththelatestcontrastivelearningmethodsledtofeatureswellsuitedtoretrieval(Caron etal.,2021).Wethusproposetorevisithowwellcontrastivelearningperformstotraindenseretrievers withoutsupervision."
+   "text": "A natural alternative to transfer learning is unsupervised learning, which raises the following question: is it possible to train dense retrievers without supervision, and match the performance of BM25? Training dense retrievers without supervision can be achieved by using an auxiliary task that approximates retrieval. Given a document, one can generate a synthetic query and then train the network to retrieve the original document, among many others, given the query. The inverse Cloze task (ICT), proposed by Lee et al. (2019) to pre-train retrievers, uses a given sentence as a query and predicts the context surrounding it. While showing promising results as pre-training (Chang et al., 2020; Sachan et al., 2021), this approach still lags behind BM25 when used as a zero-shot retriever. ICT is strongly related to contrastive learning (Wu et al., 2018), which has been widely applied in computer vision (Chen et al., 2020; He et al., 2020). In particular, computer vision models trained with the latest contrastive learning methods led to features well suited to retrieval (Caron et al., 2021). We thus propose to revisit how well contrastive learning performs to train dense retrievers without supervision."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "Inthispaper,wemakethefollowingcontributions.First,weshowthatcontrastivelearningcanleadto strongunsupervisedretrievers:ourmodelachievesRecall@100resultscompetitivewithBM25onmostofthe BEIRbenchmark.Second,inafew-shotsetting,weshowthatourmodelbeneﬁtsfromfewtrainingexamples, andobtainsbetterresultsthantransferringmodelsfromlargedatasetssuchasMSMARCO.Third,when usedasapre-trainingmethodbeforeﬁne-tuningonMSMARCO,ourtechniqueleadstostrongperformance ontheBEIRbenchmark.Weperformablationstomotivateourdesignchoices,andshowthatcropping worksbetterthantheinverseClozetask.Finallywetrainamultilingualdenseretrieverwithcontrastive learningandshowthatitachievesstate-of-the-artperformance."
+   "text": "In this paper, we make the following contributions. First, we show that contrastive learning can lead to strong unsupervised retrievers: our model achieves Recall@100 results competitive with BM25 on most of the BEIR benchmark. Second, in a few-shot setting, we show that our model beneﬁts from few training examples, and obtains better results than transferring models from large datasets such as MS MARCO. Third, when used as a pre-training method before ﬁne-tuning on MS MARCO, our technique leads to strong performance on the BEIR benchmark. We perform ablations to motivate our design choices, and show that cropping works better than the inverse Cloze task. Finally we train a multilingual dense retriever with contrastive learning and show that it achieves state-of-the-art performance."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "Codeandpre-trainedmodelsareavailablehere:https://github.com/facebookresearch/contriever."
+   "text": "Code and pre-trained models are available here: https://github.com/facebookresearch/contriever."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Background",
+   "heading": "2 Related work",
    "page": 2,
-   "text": "Inthissection,webrieﬂyreviewrelevantworkininformationretrieval,andapplicationofmachinelearning tothisproblem.Thisisnotanexhaustivereview,andwereferthereadertoManningetal.(2008),Mitra etal.(2018)andLinetal.(2020)foramorecompleteintroductiontotheﬁeld."
+   "text": "In this section, we brieﬂy review relevant work in information retrieval, and application of machine learning to this problem. This is not an exhaustive review, and we refer the reader to Manning et al. (2008), Mitra et al. (2018) and Lin et al. (2020) for a more complete introduction to the ﬁeld."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Background",
+   "heading": "2 Related work",
    "page": 2,
-   "text": "Term-frequencybasedinformationretrieval. Historically,ininformationretrieval,documentsand queriesarerepresentedassparsevectorswhereeachelementofthevectorscorrespondstoatermofthe vocabulary.Diﬀerentweighingschemeshavebeenproposed,todeterminehowimportantaparticulartermis toadocumentinalargedataset.OneofthemostusedweighingschemeisknownasTF-IDF,andisbased oninversedocumentfrequency,ortermspeciﬁcity(Jones,1972).BM25,whichisstillwidelyusedtoday, extendsTF-IDF(Robertsonetal.,1995).Awellknownlimitationoftheseapproachesisthattheyrelyon near-exactmatchtoretrievedocuments.Thisledtotheintroductionoflatentsemanticanalysis(Deerwester etal.,1990),inwhichdocumentsarerepresentedaslowdimensionaldensevectors."
+   "text": "Term-frequency based information retrieval. Historically, in information retrieval, documents and queries are represented as sparse vectors where each element of the vectors corresponds to a term of the vocabulary. Diﬀerent weighing schemes have been proposed, to determine how important a particular term is to a document in a large dataset. One of the most used weighing scheme is known as TF-IDF, and is based on inverse document frequency, or term speciﬁcity (Jones, 1972). BM25, which is still widely used today, extends TF-IDF (Robertson et al., 1995). A well known limitation of these approaches is that they rely on near-exact match to retrieve documents. This led to the introduction of latent semantic analysis (Deerwester et al., 1990), in which documents are represented as low dimensional dense vectors."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Background",
+   "heading": "2 Related work",
    "page": 2,
-   "text": "Neuralnetworkbasedinformationretrieval. Followingthesuccessfulapplicationofdeeplearning methodstonaturallanguageprocessing,neuralnetworkstechniqueswereintroducedforinformationretrieval. Huang et al. (2013) proposed a deep bag-of-words model, in which representations of queries and documents are computed independently.A relevance score is then obtained by taking the dot product between representations, andthemodelistrainedend-to-endonclickdatafromasearchengine.Thismethodwaslaterreﬁnedby replacingthebag-of-wordsmodelbyconvolutionalneuralnetworks(Shenetal.,2014)orrecurrentneural network(Palangietal.,2016).Alimitationofbi-encodersisthatqueriesanddocumentsarerepresented byasinglevector,preventingthemodeltocaptureﬁne-grainedinteractionsbetweenterms.Nogueira&Cho"
+   "text": "Neural network based information retrieval. Following the successful application of deep learning methods to natural language processing, neural networks techniques were introduced for information retrieval. Huang et al. (2013) proposed a deep bag-of-words model, in which representations of queries and documents are computed independently. A relevance score is then obtained by taking the dot product between representations, and the model is trained end-to-end on click data from a search engine. This method was later reﬁned by replacing the bag-of-words model by convolutional neural networks (Shen et al., 2014) or recurrent neural network (Palangi et al., 2016). A limitation of bi-encoders is that queries and documents are represented by a single vector, preventing the model to capture ﬁne-grained interactions between terms. Nogueira & Cho"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Background",
+   "heading": "2 Related work",
    "page": 3,
-   "text": "(2019)introducedacross-encodermodel,basedontheBERTmodel(Devlinetal.,2019),whichjointly"
+   "text": "(2019) introduced a cross-encoder model, based on the BERT model (Devlin et al., 2019), which jointly"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Background",
+   "heading": "2 Related work",
    "page": 3,
-   "text": "encodesqueriesanddocuments.Theapplicationofastrongpre-trainedmodel,aswellasthecross-encoder architecture,leadtoimportantimprovementontheMSMARCObenchmark(Bajajetal.,2016)."
+   "text": "encodes queries and documents. The application of a strong pre-trained model, as well as the cross-encoder architecture, lead to important improvement on the MS MARCO benchmark (Bajaj et al., 2016)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Background",
+   "heading": "2 Related work",
    "page": 3,
-   "text": "Themethodsdescribedinthepreviousparagraphwereappliedtore-rankdocuments,whichwereretrieved withatraditionalIRsystemsuchasBM25.Gillicketal.(2018)ﬁrststudiedwhethercontinuousretrievers, basedonbi-encoderneuralmodels,couldbeviablealternativetore-ranking.Inthecontextofquestion answering,Karpukhinetal.(2020)introducedadensepassageretriever(DPR)basedonthebi-encoder architecture.ThismodelisinitializedwithaBERTnetwork,andtraineddiscriminativelyusingpairsof queriesandrelevantdocuments,withhardnegativesfromBM25.Xiongetal.(2020)furtherextendedthis workbymininghardnegativeswiththemodelitselfduringoptimization,andtrainedontheMSMARCO dataset.Onceacollectionofdocuments,suchasWikipediaarticles,isencoded,retrievalisperformed withafastk-nearestneighborslibrarysuchasFAISSJohnsonetal.(2019).Toalleviatethelimitationsof bi-encoders,Humeauetal.(2019)introducesthepoly-encoderarchitecture,wheredocumentsareencoded bymultiplevectors.Similarly,Khattabetal.(2020)proposestheColBERTmodel,whichkeepsavector representationforeachtermofthequeriesanddocuments.Tomaketheretrievaltractable,theterm-level functionisapproximatedtoﬁrstretrieveaninitialsetofcandidates,whicharethenre-rankedwiththetrue score.Inthecontextofquestionanswering,knowledgedistillationhasbeenusedtotrainretrievers,either usingtheattentionscoresofthereaderofthedownstreamtaskassyntheticlabels(Izacard&Grave,2020a), or the relevance score from a cross encoder (Yang & Seo, 2020).Luan et al. (2020) compares, theoretically and empirically,theperformanceofsparseanddenseretrievers,includingbi-,cross-andpoly-encoders. Dense retrievers,suchasDPR,canleadtoindicesweighingnearly100GBwhenencodingdocumentcollectionssuch asWikipedia.Izacardetal.(2020)showshowtocompresssuchindices,withlimitedimpactonperformance, makingthemmorepracticaltouse."
+   "text": "The methods described in the previous paragraph were applied to re-rank documents, which were retrieved with a traditional IR system such as BM25. Gillick et al. (2018) ﬁrst studied whether continuous retrievers, based on bi-encoder neural models, could be viable alternative to re-ranking. In the context of question answering, Karpukhin et al. (2020) introduced a dense passage retriever (DPR) based on the bi-encoder architecture. This model is initialized with a BERT network, and trained discriminatively using pairs of queries and relevant documents, with hard negatives from BM25. Xiong et al. (2020) further extended this work by mining hard negatives with the model itself during optimization, and trained on the MS MARCO dataset. Once a collection of documents, such as Wikipedia articles, is encoded, retrieval is performed with a fast k-nearest neighbors library such as FAISS Johnson et al. (2019). To alleviate the limitations of bi-encoders, Humeau et al. (2019) introduces the poly-encoder architecture, where documents are encoded by multiple vectors. Similarly, Khattab et al. (2020) proposes the ColBERT model, which keeps a vector representation for each term of the queries and documents. To make the retrieval tractable, the term-level function is approximated to ﬁrst retrieve an initial set of candidates, which are then re-ranked with the true score. In the context of question answering, knowledge distillation has been used to train retrievers, either using the attention scores of the reader of the downstream task as synthetic labels (Izacard & Grave, 2020a), or the relevance score from a cross encoder (Yang & Seo, 2020). Luan et al. (2020) compares, theoretically and empirically, the performance of sparse and dense retrievers, including bi-, cross- and poly-encoders. Dense retrievers, such as DPR, can lead to indices weighing nearly 100GB when encoding document collections such as Wikipedia. Izacard et al. (2020) shows how to compress such indices, with limited impact on performance, making them more practical to use."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Background",
+   "heading": "2 Related work",
    "page": 3,
-   "text": "Self-supervisedlearningforNLP. Followingthesuccessofword2vec(Mikolovetal.,2013),many self-supervisedtechniqueshavebeenproposedtolearnrepresentationoftext.Here,webrieﬂyreviewtheones thataremostrelatedtoourapproach:sentencelevelmodelsandcontrastivetechniques.Jerniteetal.(2017) introduceddiﬀerentobjectivefunctionstolearnsentencerepresentations,includingnextsentenceprediction andsentenceorderprediction.Theseobjectiveswerelaterusedinpre-trainedmodelsbasedontransformers, suchasBERT(Devlinetal.,2019)andAlBERT(Lanetal.,2019).Inthecontextofretrieval,Leeetal. (2019)introducedtheinverseclozetask(ICT),whosepurposeistopredictthecontextsurroundingaspanof"
+   "text": "Self-supervised learning for NLP. Following the success of word2vec (Mikolov et al., 2013), many self-supervised techniques have been proposed to learn representation of text. Here, we brieﬂy review the ones that are most related to our approach: sentence level models and contrastive techniques. Jernite et al. (2017) introduced diﬀerent objective functions to learn sentence representations, including next sentence prediction and sentence order prediction. These objectives were later used in pre-trained models based on transformers, such as BERT (Devlin et al., 2019) and AlBERT (Lan et al., 2019). In the context of retrieval, Lee et al. (2019) introduced the inverse cloze task (ICT), whose purpose is to predict the context surrounding a span of"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Background",
+   "heading": "2 Related work",
    "page": 3,
-   "text": "text.Guuetal.(2020)integratedabi-encoderretrievermodelinaBERTpre-trainingscheme.Theretrieved documentsareusedasadditionalcontextintheBERTtask,andthewholesystemistrainedend-to-endin anunsupervisedway.Similarly,Lewisetal.(2020)proposedtojointlylearnaretrieverandagenerative seq2seqmodel,usingself-supervisedtraining.Changetal.(2020)comparesdiﬀerentpre-trainingtasksfor retrieval,includingtheinverseclozetask.Inthecontextofnaturallanguageprocessing,Fangetal.(2020) proposedtoapplyMoCowherepositivepairsofsentencesareobtainedusingback-translation.Diﬀerent worksaugmentedthemaskedlanguagemodelingobjectivewithacontrastiveloss(Giorgietal.,2020;Wu etal.,2020;Mengetal.,2021).SBERT(Reimers&Gurevych,2019)usesaSiamesenetworksimilarto contrastivelearningtolearnaBERT-likemodelthatisadaptedtomatchingsentenceembeddings.Their formulationissimilartoourworkbutrequiresalignedpairsofsentencestoformpositivepairswhilewe proposetousedataaugmentationtoleveragelargeunalignedtextualcorpora.Concurrenttothiswork,Gao & Callan (2021) have also shown the potential of contrastive learning for information retrieval;building on the sameobservationthatbothtasksshareasimilarstructure.Spider(Rametal.,2021),acontemporarywork, usesspansappearingmultipletimesinadocumenttocreatepseudoexamplesforcontrastivelearninginorder totrainunsupervisedretrievers.Finally,Chenetal.(2021)trainadenseretrievertoimitateunsupervised lexical-basedmethods.Thisimprovesperformanceonarangeoftasksandachievesstate-of-the-artresults whencombiningtheresultingdenseretriever withContriever,ourmodel pre-trainedwithcontrastivelearning."
+   "text": "text. Guu et al. (2020) integrated a bi-encoder retriever model in a BERT pre-training scheme. The retrieved documents are used as additional context in the BERT task, and the whole system is trained end-to-end in an unsupervised way. Similarly, Lewis et al. (2020) proposed to jointly learn a retriever and a generative seq2seq model, using self-supervised training. Chang et al. (2020) compares diﬀerent pre-training tasks for retrieval, including the inverse cloze task. In the context of natural language processing, Fang et al. (2020) proposed to apply MoCo where positive pairs of sentences are obtained using back-translation. Diﬀerent works augmented the masked language modeling objective with a contrastive loss (Giorgi et al., 2020; Wu et al., 2020; Meng et al., 2021). SBERT (Reimers & Gurevych, 2019) uses a Siamese network similar to contrastive learning to learn a BERT-like model that is adapted to matching sentence embeddings. Their formulation is similar to our work but requires aligned pairs of sentences to form positive pairs while we propose to use data augmentation to leverage large unaligned textual corpora. Concurrent to this work, Gao & Callan (2021) have also shown the potential of contrastive learning for information retrieval; building on the same observation that both tasks share a similar structure. Spider (Ram et al., 2021), a contemporary work, uses spans appearing multiple times in a document to create pseudo examples for contrastive learning in order to train unsupervised retrievers. Finally, Chen et al. (2021) train a dense retriever to imitate unsupervised lexical-based methods. This improves performance on a range of tasks and achieves state-of-the-art results when combining the resulting dense retriever with Contriever, our model pre-trained with contrastive learning."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3 Method",
    "page": 3,
-   "text": "Inthissection,wedescribehowtotrainadenseretrieverwithnosupervision.Wereviewthemodel architectureandthendescribecontrastivelearning—akeycomponentofitstraining."
+   "text": "In this section, we describe how to train a dense retriever with no supervision. We review the model architecture and then describe contrastive learning — a key component of its training."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3 Method",
    "page": 4,
-   "text": "Theobjectiveofaretrieveristoﬁndrelevantdocumentsinalargecollectionforagivenquery.Thus,the retrievertakesasinputthesetofdocumentsandthequeryandoutputsarelevancescoreforeachdocument. Astandardapproachistoencodeeachquery-documentpairwithaneuralnetwork(Nogueira&Cho,2019). Thisprocedurerequiresre-encodingeverydocumentforanynewqueryandhencedoesnotscaletolarge collectionsofdocuments.Instead,wefollowstandardapproaches(Huangetal.,2013;Karpukhinetal., 2020)ininformationretrievalanduseabi-encoderarchitecturewheredocumentsandqueriesareencoded independently.The relevance score between a query and a document is given by the dot product between their representationsafterapplyingtheencoder.Moreprecisely,givenaqueryqanddocumentd,weencodeeach ofthemindependentlyusingthesamemodel,fθ,parameterizedbyθ.Therelevancescores(q, d)betweena queryqandadocumentdisthenthedotproductoftheresultingrepresentations:"
+   "text": "The objective of a retriever is to ﬁnd relevant documents in a large collection for a given query. Thus, the retriever takes as input the set of documents and the query and outputs a relevance score for each document. A standard approach is to encode each query-document pair with a neural network (Nogueira & Cho, 2019). This procedure requires re-encoding every document for any new query and hence does not scale to large collections of documents. Instead, we follow standard approaches (Huang et al., 2013; Karpukhin et al., 2020) in information retrieval and use a bi-encoder architecture where documents and queries are encoded independently. The relevance score between a query and a document is given by the dot product between their representations after applying the encoder. More precisely, given a query q and document d, we encode each of them independently using the same model, fθ, parameterized by θ. The relevance score s(q, d) between a query q and a document d is then the dot product of the resulting representations:"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3 Method",
    "page": 4,
-   "text": "Inpractice,weuseatransformernetworkforfθtoembedbothqueriesanddocuments.Alternatively,two diﬀerentencoderscanbeusedtoencodequeriesanddocumentsrespectivelyasinDPR(Karpukhinetal., 2020).Empirically,weobservedthatusingthesameencoder,suchasinXiongetal.(2020)andReimers &Gurevych(2019),generallyimprovesrobustnessinthecontextofzero-shottransferorfew-shotlearning, whilehavingnoimpactonothersettings.Finally,therepresentationfθ(q)(resp.fθ(d))foraquery(resp. document)isobtainedbyaveragingthehiddenrepresentationsofthelastlayer.Followingpreviousworkon denseretrievalwithneuralnetworks,weusetheBERTbaseuncasedarchitectureandreferthereaderto Devlinetal.(2019)formoredetails."
+   "text": "In practice, we use a transformer network for fθ to embed both queries and documents. Alternatively, two diﬀerent encoders can be used to encode queries and documents respectively as in DPR (Karpukhin et al., 2020). Empirically, we observed that using the same encoder, such as in Xiong et al. (2020) and Reimers & Gurevych (2019), generally improves robustness in the context of zero-shot transfer or few-shot learning, while having no impact on other settings. Finally, the representation fθ(q) (resp. fθ(d)) for a query (resp. document) is obtained by averaging the hidden representations of the last layer. Following previous work on dense retrieval with neural networks, we use the BERT base uncased architecture and refer the reader to Devlin et al. (2019) for more details."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1 Unsupervised training on unaligned documents",
    "page": 4,
-   "text": "3.1 Unsupervisedtrainingonunaligneddocuments"
+   "text": "In this section, we describe our unsupervised training method. We brieﬂy review the loss function traditionally used in contrastive learning and also used in ICT (Lee et al., 2019). We then discuss obtaining positive pairs from a single text document, a critical ingredient for this training paradigm."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.1 Contrastive learning",
    "page": 4,
-   "text": "In this section, we describe our unsupervised training method.We brieﬂy review the loss function traditionally usedincontrastivelearningandalsousedinICT(Leeetal.,2019).Wethendiscussobtainingpositivepairs fromasingletextdocument,acriticalingredientforthistrainingparadigm."
+   "text": "Contrastive learning is an approach that relies on the fact that every document is, in some way, unique. This signal is the only information available in the absence of manual supervision. A contrastive loss is used to learn by discriminating between documents. This loss compares either positive (from the same document) or negative (from diﬀerent documents) pairs of document representations. Formally, given a query q with an associated positive document k+, and a pool of negative documents (ki)i=1..K, the contrastive InfoNCE loss is deﬁned as:"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.1 Contrastive learning",
    "page": 4,
-   "text": "Contrastivelearningisanapproachthatreliesonthefactthateverydocumentis,insomeway,unique.This signalistheonlyinformationavailableintheabsenceofmanualsupervision.Acontrastivelossisusedto learnbydiscriminatingbetweendocuments.Thislosscompareseitherpositive(fromthesamedocument)or negative(fromdiﬀerentdocuments)pairsofdocumentrepresentations.Formally,givenaqueryqwithan associatedpositivedocumentk+,andapoolofnegativedocuments(ki)i=1..K,thecontrastiveInfoNCEloss isdeﬁnedas:"
+   "text": "where τ is a temperature parameter. This loss encourages positive pairs to have high scores and negative pairs to have low scores. Another interpretation of this loss function is the following: given the query representation q, the goal is to recover, or retrieve, the representation k+ corresponding to the positive document, among all the negatives ki. In the following, we refer to the left-hand side representations in the score s as queries and the right-hand side representations as keys."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.2 Building positive pairs from a single document",
    "page": 4,
-   "text": "where τis a temperature parameter.This loss encourages positive pairs to have high scores and negative pairs to have low scores.Another interpretation of this loss function is the following:given the query representation q,thegoalistorecover,orretrieve,therepresentationk+correspondingtothepositivedocument,amongall thenegativeski.Inthefollowing,werefertotheleft-handsiderepresentationsinthescoresasqueriesand theright-handsiderepresentationsaskeys."
+   "text": "A crucial element of contrastive learning is how to build positive pairs from a single input. In computer vision, this step relies on applying two independent data augmentations to the same image, resulting in two “views” that form a positive pair (Wu et al., 2018; Chen et al., 2020). While we consider similar independent text transformation, we also explore dependent transformations designed to reduce the correlation between views."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.2 Building positive pairs from a single document",
    "page": 4,
-   "text": "3.1.2 Buildingpositivepairsfromasingledocument"
+   "text": "Inverse Cloze Task is a data augmentation that generates two mutually exclusive views of a document, introduced in the context of retrieval by Lee et al. (2019). The ﬁrst view is obtained by randomly sampling a span of tokens from a segment of text, while the complement of the span forms the second view. Speciﬁcally, given a sequence of text (w1, ..., wn), ICT samples a span (wa, ..., wb), where 1 ≤ a ≤ b ≤ n, uses the"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
-   "page": 4,
-   "text": "A crucial element of contrastive learning is how to build positive pairs from a single input.In computer vision, thisstepreliesonapplyingtwoindependentdataaugmentationstothesameimage,resultingintwo“views” thatformapositivepair(Wuetal.,2018;Chenetal.,2020).Whileweconsidersimilarindependenttext transformation,wealsoexploredependenttransformationsdesignedtoreducethecorrelationbetweenviews."
-  },
-  {
-   "section": "Introduction",
-   "heading": "Introduction",
-   "page": 4,
-   "text": "InverseClozeTask isadataaugmentationthatgeneratestwomutuallyexclusiveviewsofadocument, introducedinthecontextofretrievalbyLeeetal.(2019).Theﬁrstviewisobtainedbyrandomlysamplinga spanoftokensfromasegmentoftext,whilethecomplementofthespanformsthesecondview.Speciﬁcally, givenasequenceoftext(w1, ..., wn),ICTsamplesaspan(wa, ..., wb),where1≤a≤b≤n,usesthe"
-  },
-  {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.2 Building positive pairs from a single document",
    "page": 5,
-   "text": "Figure1:Unsupervisedretrieval.Wecompareourpre-trainingwithoutusinganyannotateddatato REALM(Guuetal.,2020),SimCSE(Gaoetal.,2021)andBM25.ForSimCSEwereportresultsofthe modelusingRoBERTalarge.REALMusesannotatedentityrecognitiondatafortraining.Wehighlightthat ourunsupervisedpre-trainingisonparwithBM25buton2datasets."
+   "text": "Figure 1: Unsupervised retrieval. We compare our pre-training without using any annotated data to REALM (Guu et al., 2020), SimCSE (Gao et al., 2021) and BM25. For SimCSE we report results of the model using RoBERTa large. REALM uses annotated entity recognition data for training. We highlight that our unsupervised pre-training is on par with BM25 but on 2 datasets."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.2 Building positive pairs from a single document",
    "page": 5,
-   "text": "tokensofthespanasthequeryandthecomplement(w1, ..., wa−1, wb+1, ..., wn)asthekey.Intheoriginal implementationbyLeeetal.(2019)thespancorrespondstoasentence,andiskeptinthedocument10%of thetimetoencouragelexicalmatching.TheInverseClozeTaskiscloselyrelatedtotheClozetaskwhich usesthespancomplement(w1, ..., wa−1, wb+1, ..., wn)asthequery."
+   "text": "tokens of the span as the query and the complement (w1, ..., wa−1, wb+1, ..., wn) as the key. In the original implementation by Lee et al. (2019) the span corresponds to a sentence, and is kept in the document 10% of the time to encourage lexical matching. The Inverse Cloze Task is closely related to the Cloze task which uses the span complement (w1, ..., wa−1, wb+1, ..., wn) as the query."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.2 Building positive pairs from a single document",
    "page": 5,
-   "text": "Independentcropping isacommonindependentdataaugmentationusedforimageswhereviewsare generatedindependentlybycroppingtheinput.Inthecontextoftext,croppingisequivalenttosamplinga spanoftokens.Thisstrategythussamplesindependentlytwospansfromadocumenttoformapositive pair.AsopposedtotheinverseClozetask,incroppingbothviewsoftheexamplecorrespondtocontiguous subsequenceoftheoriginaldata.AseconddiﬀerencebetweencroppingandICTisthefactthatindependent randomcroppingissymmetric:boththequeriesanddocumentsfollowthesamedistribution.Independent croppingalsoleadtooverlapbetweenthetwoviewsofthedata,henceencouragingthenetworktolearn exactmatchesbetweenthequeryanddocument,inawaythatissimilartolexicalmatchingmethodslike BM25.Inpractice,wecaneitherﬁxthelengthofthespanforthequeryandthekey,orsamplethem."
+   "text": "Independent cropping is a common independent data augmentation used for images where views are generated independently by cropping the input. In the context of text, cropping is equivalent to sampling a span of tokens. This strategy thus samples independently two spans from a document to form a positive pair. As opposed to the inverse Cloze task, in cropping both views of the example correspond to contiguous subsequence of the original data. A second diﬀerence between cropping and ICT is the fact that independent random cropping is symmetric: both the queries and documents follow the same distribution. Independent cropping also lead to overlap between the two views of the data, hence encouraging the network to learn exact matches between the query and document, in a way that is similar to lexical matching methods like BM25. In practice, we can either ﬁx the length of the span for the query and the key, or sample them."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.2 Building positive pairs from a single document",
    "page": 5,
-   "text": "Additionaldataaugmentation. Finally,wealsoconsideradditionaldataaugmentationssuchasrandom worddeletion,replacementormasking.Weusetheseperturbationsinadditiontorandomcropping."
+   "text": "Additional data augmentation. Finally, we also consider additional data augmentations such as random word deletion, replacement or masking. We use these perturbations in addition to random cropping."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.3 Building large set of negative pairs",
    "page": 5,
-   "text": "Animportantaspectofcontrastivelearningistosamplealargesetofnegatives.Moststandardframeworks diﬀer from each other in terms of how the negatives are handled,and we brieﬂy describe two of them,in-batch negativesamplingandMoCo,thatweuseinthiswork."
+   "text": "An important aspect of contrastive learning is to sample a large set of negatives. Most standard frameworks diﬀer from each other in terms of how the negatives are handled, and we brieﬂy describe two of them, in-batch negative sampling and MoCo, that we use in this work."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.3 Building large set of negative pairs",
    "page": 5,
-   "text": "Negativeswithinabatch. Aﬁrstsolutionistogeneratethenegativesbyusingtheotherexamplesfrom thesamebatch:eachexampleinabatchistransformedtwicetogeneratepositivepairs,andwegenerate negatives by using the views from the other examples in the batch.We will refer to this technique as “in-batch negatives”.Inthatcase,thegradientisback-propagatedthroughtherepresentationsofboththequeries andthekeys.AdownsideofthisapproachisthatitrequiresextremelylargebatchsizestoworkwellChen etal.(2020),withQuetal.(2021)reportingimprovementinthecontextofinformationretrievalupto8192 negatives.ThismethodhasbeenwidelyusedtotraininformationretrievalmodelswithsuperviseddataChen etal.(2017b);Karpukhinetal.(2020)andwasalsoconsideredwhenusingICTtopre-trainretrieversbyLee etal.(2019)."
+   "text": "Negatives within a batch. A ﬁrst solution is to generate the negatives by using the other examples from the same batch: each example in a batch is transformed twice to generate positive pairs, and we generate negatives by using the views from the other examples in the batch. We will refer to this technique as “in-batch negatives”. In that case, the gradient is back-propagated through the representations of both the queries and the keys. A downside of this approach is that it requires extremely large batch sizes to work well Chen et al. (2020), with Qu et al. (2021) reporting improvement in the context of information retrieval up to 8192 negatives. This method has been widely used to train information retrieval models with supervised data Chen et al. (2017b); Karpukhin et al. (2020) and was also considered when using ICT to pre-train retrievers by Lee et al. (2019)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.3 Building large set of negative pairs",
    "page": 6,
-   "text": "Negativepairsacrossbatches. An alternative approach is to store representations from previous batches inaqueueandusethemasnegativeexamplesintheloss(Wuetal.,2018).Thisallowsforsmallerbatch sizebutslightlychangesthelossbymakingitasymmetricbetween“queries”(oneoftheviewgenerated fromtheelementsofthecurrentbatch),and“keys”(theelementsstoredinthequeue).Gradientisonly backpropagatedthroughthe“queries”,andtherepresentationofthe“keys”areconsideredasﬁxed.In practice,thefeaturesstoredinthequeuefrompreviousbatchescomesformpreviousiterationsofthenetwork. Thisleadstoadropofperformancewhenthenetworkrapidlychangesduringtraining.Instead,Heetal. (2020)proposedtogeneraterepresentationsofkeysfromasecondnetworkthatisupdatedmoreslowly.This"
+   "text": "Negative pairs across batches. An alternative approach is to store representations from previous batches in a queue and use them as negative examples in the loss (Wu et al., 2018). This allows for smaller batch size but slightly changes the loss by making it asymmetric between “queries” (one of the view generated from the elements of the current batch), and “keys” (the elements stored in the queue). Gradient is only backpropagated through the “queries”, and the representation of the “keys” are considered as ﬁxed. In practice, the features stored in the queue from previous batches comes form previous iterations of the network. This leads to a drop of performance when the network rapidly changes during training. Instead, He et al. (2020) proposed to generate representations of keys from a second network that is updated more slowly. This"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.3 Building large set of negative pairs",
    "page": 6,
-   "text": "approach,calledMoCo,considerstwonetworks:oneforthekeys,parametrizedbyθk,andoneofthequery, parametrizedbyθq.Theparametersofthequerynetworkareupdatedwithbackpropagationandstochastic gradientdescent,similarlytowhenusingin-batchnegatives,whiletheparametersofthekeynetwork,or Momentumencoder,isupdatedfromtheparametersofthequerynetworkbyusingaexponentialmoving average:"
+   "text": "approach, called MoCo, considers two networks: one for the keys, parametrized by θk, and one of the query, parametrized by θq. The parameters of the query network are updated with backpropagation and stochastic gradient descent, similarly to when using in-batch negatives, while the parameters of the key network, or Momentum encoder, is updated from the parameters of the query network by using a exponential moving average:"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "3.1.3 Building large set of negative pairs",
    "page": 6,
-   "text": "wheremisthemomentumparameterthattakesitsvaluein[0, 1]."
+   "text": "where m is the momentum parameter that takes its value in [0, 1]."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4 Experiments",
    "page": 6,
-   "text": "Inthissection,weempiricallyevaluateourbestretrievertrainedwithcontrastivelearning,calledContriever (contrastiveretriever),whichusesMoCowithrandomcropping.Weuseacontrastivelearningprocedurethat"
+   "text": "In this section, we empirically evaluate our best retriever trained with contrastive learning, called Contriever (contrastive retriever), which uses MoCo with random cropping. We use a contrastive learning procedure that"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4 Experiments",
    "page": 6,
-   "text": "diﬀersfromICT(Leeetal.,2019)mainlyinthreeaspects.First,positivepairsaresampledusingrandom croppingandtokensfromeachelementofthepairaredeletedwithaprobabilityof10%.Secondweuse MoCowherenegativesconsistsofelementsfrompreviousbatchesstoredinaqueue.Thisallowstoscaletoa largenumberofnegatives.ThirdweusedatafromWikipediaandCCNet(Wenzeketal.,2020)fortraining. AblationstudiesmotivatingthesetechnicalchoicesareperformedinSection6.Moretechnicaldetailsabout ourmodelaregiveninAppendixA.1."
+   "text": "diﬀers from ICT (Lee et al., 2019) mainly in three aspects. First, positive pairs are sampled using random cropping and tokens from each element of the pair are deleted with a probability of 10%. Second we use MoCo where negatives consists of elements from previous batches stored in a queue. This allows to scale to a large number of negatives. Third we use data from Wikipedia and CCNet (Wenzek et al., 2020) for training. Ablation studies motivating these technical choices are performed in Section 6. More technical details about our model are given in Appendix A.1."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.1 Datasets",
    "page": 6,
-   "text": "ContrieveristrainedwithcontrastivelearningondocumentssampledfromamixbetweenWikipediadata andCCNetdata(Wenzeketal.,2020),wherehalfthebatchesaresampledfromeachsource."
+   "text": "Contriever is trained with contrastive learning on documents sampled from a mix between Wikipedia data and CCNet data (Wenzek et al., 2020), where half the batches are sampled from each source."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.1 Datasets",
    "page": 6,
-   "text": "First,weevaluateourmodelontwoquestionansweringdatasets:NaturalQuestions(Kwiatkowskietal., 2019)andTriviaQA(Joshietal.,2017).Forbothdatasets,weusetheopendomainversionsasintroduced byLeeetal.(2019),andtheEnglishWikipediadumpfromDec.20,2018asthecollectionofdocumentsto retrievefrom.Wereportthetop-kretrievalaccuracy,i.e.thenumberofquestionsforwhichatleastoneof thetop-kpassagescontaintheanswer."
+   "text": "First, we evaluate our model on two question answering datasets: NaturalQuestions (Kwiatkowski et al., 2019) and TriviaQA (Joshi et al., 2017). For both datasets, we use the open domain versions as introduced by Lee et al. (2019), and the English Wikipedia dump from Dec. 20, 2018 as the collection of documents to retrieve from. We report the top-k retrieval accuracy, i.e. the number of questions for which at least one of the top-k passages contain the answer."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.1 Datasets",
    "page": 6,
-   "text": "Second,we use the BEIR benchmark,introduced by Thakur et al. (2021),which contains 18 retrieval datasets, correspondingtoninetasks,suchasfactcheckingorcitationprediction,andcoveringdiﬀerentdomains,such asWikipediaorscientiﬁcpublications.MostdatasetsfromBEIRdonotcontainatrainingset,andthefocus ofthebenchmarkiszero-shotretrieval.However,mostmachinelearningbasedretrieversarestilltrained onsuperviseddata,suchasthelargescaleretrievaldatasetMSMARCO(Bajajetal.,2016).Following standardpractice,wereporttwometricsonthisbenchmark:nDCG@10andRecall@100.ThenDCG@10 focusesontherankingofthetop10retrieveddocuments,andisgoodatevaluatingrankingsreturnedto humans,forexampleinasearchengine.Ontheotherhand,Recall@100isrelevanttoevaluateretrieversthat areusedinmachinelearningsystems,suchasquestionanswering.Indeed,suchmodelscanprocesshundreds ofdocuments,andignoretheirranking(Izacard&Grave,2020b).WhilenDCG@10isthemainmetricof BEIR,wearemoreinterestedintheRecall@100toevaluatebi-encoders,asourgoalistodevelopretrievers thatcanbeusedinMLsystems.Moreover,inmanysettings,retrieveddocumentscanbere-rankedwitha morepowerfulmodelsuchasacross-encoder,thusimprovingthenDCG@10."
+   "text": "Second, we use the BEIR benchmark, introduced by Thakur et al. (2021), which contains 18 retrieval datasets, corresponding to nine tasks, such as fact checking or citation prediction, and covering diﬀerent domains, such as Wikipedia or scientiﬁc publications. Most datasets from BEIR do not contain a training set, and the focus of the benchmark is zero-shot retrieval. However, most machine learning based retrievers are still trained on supervised data, such as the large scale retrieval dataset MS MARCO (Bajaj et al., 2016). Following standard practice, we report two metrics on this benchmark: nDCG@10 and Recall@100. The nDCG@10 focuses on the ranking of the top 10 retrieved documents, and is good at evaluating rankings returned to humans, for example in a search engine. On the other hand, Recall@100 is relevant to evaluate retrievers that are used in machine learning systems, such as question answering. Indeed, such models can process hundreds of documents, and ignore their ranking (Izacard & Grave, 2020b). While nDCG@10 is the main metric of BEIR, we are more interested in the Recall@100 to evaluate bi-encoders, as our goal is to develop retrievers that can be used in ML systems. Moreover, in many settings, retrieved documents can be re-ranked with a more powerful model such as a cross-encoder, thus improving the nDCG@10."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.1 Datasets",
    "page": 7,
-   "text": "Table1:Unsupervisedrecall@konthetestsetsofNaturalQuestionsandTriviaQA.ForInverseCloze TaskandMaskedSalientSpanswereporttheresultsofSachanetal.(2021).TheMaskedSalientSpans modelusesannotatednamedentityrecognitiondata.ForBM25wereporttheresultsofMaetal.(2021)"
+   "text": "Table 1: Unsupervised recall@k on the test sets of NaturalQuestions and TriviaQA. For Inverse Cloze Task and Masked Salient Spans we report the results of Sachan et al. (2021). The Masked Salient Spans model uses annotated named entity recognition data. For BM25 we report the results of Ma et al. (2021)"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.2 Baselines",
    "page": 7,
-   "text": "First,wecompareContrievertoBM25,whichdoesnotrequiresupervision.OnQAdatasets,wecompareto denseretrieverstrainedwithICTandtheMaskedSalientSpansfromSachanetal.(2021).OnBEIR,we considertheretrieverfromREALM(Guuetal.,2020),andRoBERTalargeﬁne-tunedwithSimCSE(Gao et al., 2021), as unsupervised dense retrievers.We also compare to ML-based retrievers trained on MS MARCO, classiﬁedinthreecategories:sparse,denseandlate-interaction.Forsparsemethods,wecomparetoSplade v2(Formaletal.,2021),whichcomputessparserepresentationsofdocumentswithBERTpre-trained"
+   "text": "First, we compare Contriever to BM25, which does not require supervision. On QA datasets, we compare to dense retrievers trained with ICT and the Masked Salient Spans from Sachan et al. (2021). On BEIR, we consider the retriever from REALM (Guu et al., 2020), and RoBERTa large ﬁne-tuned with SimCSE (Gao et al., 2021), as unsupervised dense retrievers. We also compare to ML-based retrievers trained on MS MARCO, classiﬁed in three categories: sparse, dense and late-interaction. For sparse methods, we compare to Splade v2 (Formal et al., 2021), which computes sparse representations of documents with BERT pre-trained"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.2 Baselines",
    "page": 7,
-   "text": "model.Fordensemethods,weuseDPR(Karpukhinetal.,2020)andANCE(Xiongetal.,2020),which arebi-encoderstrainedonsuperviseddatasuchasNaturalQuestionsorMSMARCO.Wealsocompare toTAS-B(Hofstätteretal.,2021),whichperformsdistillationfromacross-encodertoabi-encoder,and GenQ,whichcreatessyntheticquery-documentpairswithagenerativemodel.1Forlate-interaction,weuse ColBERT(Khattabetal.,2020),whichcomputespairwisescoresbetweencontextualizedrepresentationsof queriesanddocuments,aswellasacross-encoderusedtore-rankdocumentsretrievedwithBM25."
+   "text": "model. For dense methods, we use DPR (Karpukhin et al., 2020) and ANCE (Xiong et al., 2020), which are bi-encoders trained on supervised data such as NaturalQuestions or MS MARCO. We also compare to TAS-B (Hofstätter et al., 2021), which performs distillation from a cross-encoder to a bi-encoder, and GenQ, which creates synthetic query-document pairs with a generative model.1 For late-interaction, we use ColBERT (Khattab et al., 2020), which computes pairwise scores between contextualized representations of queries and documents, as well as a cross-encoder used to re-rank documents retrieved with BM25."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 7,
-   "text": "First,wecomparetheperformanceoffullyunsupervisedmodels,i.e.,withoutﬁne-tuningonMSMARCOor otherannotateddata.InTable1,wereporttheretrievalperformanceontwoquestionansweringdatasets: NaturalQuestions (Kwiatkowski et al., 2019) and TriviaQA (Joshi et al., 2017).Here, our model is competitive with a strong BM25 baseline (Ma et al., 2021), for example leading to 3 points improvement for the recall@100 onNaturalQuestions.ItalsooutperformspreviouslyproposeddenseretrieverswhichweretrainedwithICT orsalientspanmasking.InFigure1wereporttherecall@100performanceofunsupervisedmodelsonthe BEIRbenchmark.Interestingly,weobservethatinthissetting,ContrieveriscompetitivecomparedtoBM25 onalldatasets,butTREC-COVIDandTóuche-2020.Inparticular,itobtainsbetterperformancethanBM25 on11outof15datasetsfromthebenchmarkfortherecall@100.Contrieveralsooutperformspreviously proposedunsuperviseddenseretrievers,whichobtainslowerperformancethanBM25ingeneral.Forthe nDCG@10,whichputsmoreemphasisontheveryﬁrstretrieveddocuments,whileContrieverlargelycloses thegapbetweenunsupervisedretrieversandBM25,itisstilloutperformedbyBM25asreportedinTable11. ThediﬀerenceismainlyduetothefactthatBM25largelyoutperformsContrieverontwodatasetswith speciﬁcfeatures:Trec-COVIDandTóuche-2020.Trec-COVIDisaninformationretrievaldatasetrelatedto COVID.HoweverdatausedtotrainContrieverwerecollectedbeforetheCOVIDoutbreak,thustheymay notbeadapted.Tóuche-2020containslongdocuments,whichdoesnotseemtobeverywellsupportedby denseneuralretrievers:evenaftersupervisedtraining,modelsarestilllaggingbehindBM25.Overall,these resultsshowthepotentialofcontrastivelearningtotrainfullyunsuperviseddenseretrievers."
+   "text": "First, we compare the performance of fully unsupervised models, i.e., without ﬁne-tuning on MS MARCO or other annotated data. In Table 1, we report the retrieval performance on two question answering datasets: NaturalQuestions (Kwiatkowski et al., 2019) and TriviaQA (Joshi et al., 2017). Here, our model is competitive with a strong BM25 baseline (Ma et al., 2021), for example leading to 3 points improvement for the recall@100 on NaturalQuestions. It also outperforms previously proposed dense retrievers which were trained with ICT or salient span masking. In Figure 1 we report the recall@100 performance of unsupervised models on the BEIR benchmark. Interestingly, we observe that in this setting, Contriever is competitive compared to BM25 on all datasets, but TREC-COVID and Tóuche-2020. In particular, it obtains better performance than BM25 on 11 out of 15 datasets from the benchmark for the recall@100. Contriever also outperforms previously proposed unsupervised dense retrievers, which obtains lower performance than BM25 in general. For the nDCG@10, which puts more emphasis on the very ﬁrst retrieved documents, while Contriever largely closes the gap between unsupervised retrievers and BM25, it is still outperformed by BM25 as reported in Table 11. The diﬀerence is mainly due to the fact that BM25 largely outperforms Contriever on two datasets with speciﬁc features: Trec-COVID and Tóuche-2020. Trec-COVID is an information retrieval dataset related to COVID. However data used to train Contriever were collected before the COVID outbreak, thus they may not be adapted. Tóuche-2020 contains long documents, which does not seem to be very well supported by dense neural retrievers: even after supervised training, models are still lagging behind BM25. Overall, these results show the potential of contrastive learning to train fully unsupervised dense retrievers."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 7,
-   "text": "1GenQthusleadstoonediﬀerentmodelforeachdataset."
+   "text": "1GenQ thus leads to one diﬀerent model for each dataset."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 8,
-   "text": "Table 2:BEIRBenchmark.We report nDCG@10 on the test sets from the BEIR benchmark for bi-encoder methodswithoutre-ranker.Wealsoreporttheaverageandnumberofdatasetswhereamethodisthebest (“Beston”)overtheentireBEIRbenchmark(excludingthreedatasetsbecauseoftheirlicence).Boldisthe"
+   "text": "Table 2: BEIR Benchmark. We report nDCG@10 on the test sets from the BEIR benchmark for bi-encoder methods without re-ranker. We also report the average and number of datasets where a method is the best (“Best on”) over the entire BEIR benchmark (excluding three datasets because of their licence). Bold is the"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 8,
-   "text": "bestoverall.MSMARCOisexcludedfromtheaverage.“CE”referstocross-encoder."
+   "text": "best overall. MS MARCO is excluded from the average. “CE” refers to cross-encoder."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 8,
-   "text": "BM25 BM25+CE DPR ANCE TAS-B Gen-Q ColBERT Spladev2 Ours Ours+CE"
+   "text": "BM25 BM25+CE DPR ANCE TAS-B Gen-Q ColBERT Splade v2 Ours Ours+CE"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 8,
-   "text": "Table3:Few-shotretrieval.TestnDCG@10aftertrainingonasmallin-domaintrainingset.Wecompare BERTandourmodel,withandwithoutanintermediateﬁne-tuningsteponMSMARCO.Notethatour unsupervisedpre-trainingaloneoutperformsBERTwithintermediateMSMARCOﬁne-tuning."
+   "text": "Table 3: Few-shot retrieval. Test nDCG@10 after training on a small in-domain training set. We compare BERT and our model, with and without an intermediate ﬁne-tuning step on MS MARCO. Note that our unsupervised pre-training alone outperforms BERT with intermediate MS MARCO ﬁne-tuning."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 8,
-   "text": "Next,wereportnDCG@10ontheBEIRbenchmarkfordiﬀerentretrieverstrainedonMSMARCOinTable2 (recall@100canbefoundinTable10ofappendix).Weindividuallyreportresultsoneachdatasetaswellas"
+   "text": "Next, we report nDCG@10 on the BEIR benchmark for diﬀerent retrievers trained on MS MARCO in Table 2 (recall@100 can be found in Table 10 of appendix). We individually report results on each dataset as well as"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 8,
-   "text": "theaverageover14datasetsoftheBEIRBenchmark(excluding3forlicensereasons).Weobservethatwhen usedaspre-training,contrastivelearningleadstostrongperformance:contrieverobtainsthebestresults amongdensebi-encodermethodsforthenDCG@10,andisstate-of-the-artfortherecall@100(improvingthe averagerecall@100from65.0to67.1).Thisstrongrecall@100performancecanbefurtherexploitedbyusing across-encoder2tore-ranktheretrieveddocuments:thisleadstothestate-of-the-arton8datasetsofthe BEIRbenchmarkforthenDCG@10,aswellasonaverage.Itshouldbenotedthatourﬁne-tuningprocedure onMSMARCOissimplerthanforotherretrievers,asweuseasimplestrategyfornegativemininganddo notusedistillation.Ourmodelwouldprobablyalsobeneﬁtsfromimprovementsproposedbytheseretrievers, butthisisbeyondthescopeofthispaper."
+   "text": "the average over 14 datasets of the BEIR Benchmark (excluding 3 for license reasons). We observe that when used as pre-training, contrastive learning leads to strong performance: contriever obtains the best results among dense bi-encoder methods for the nDCG@10, and is state-of-the-art for the recall@100 (improving the average recall@100 from 65.0 to 67.1). This strong recall@100 performance can be further exploited by using a cross-encoder2 to re-rank the retrieved documents: this leads to the state-of-the-art on 8 datasets of the BEIR benchmark for the nDCG@10, as well as on average. It should be noted that our ﬁne-tuning procedure on MS MARCO is simpler than for other retrievers, as we use a simple strategy for negative mining and do not use distillation. Our model would probably also beneﬁts from improvements proposed by these retrievers, but this is beyond the scope of this paper."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 8,
-   "text": "Finally,weillustratethebeneﬁtofourretrievercomparedtoBM25inafew-shotsetting,wherewehave accesstoasmallnumberofin-domainretrievalexamples.Thissettingiscommoninpractice,andlexical basedmethods,likeBM25,cannotleveragethesmalltrainingsetstoadaptitsweights.InTable3,wereport nDCG@10onthreedatasetsfromBEIRassociatedwiththesmallesttrainingsets,rangingfrom729to"
+   "text": "Finally, we illustrate the beneﬁt of our retriever compared to BM25 in a few-shot setting, where we have access to a small number of in-domain retrieval examples. This setting is common in practice, and lexical based methods, like BM25, cannot leverage the small training sets to adapt its weights. In Table 3, we report nDCG@10 on three datasets from BEIR associated with the smallest training sets, ranging from 729 to"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 8,
-   "text": "2Weusetheexistingms-marco-MiniLM-L-6-v2cross-encodermodeltoperformthere-ranking."
+   "text": "2We use the existing ms-marco-MiniLM-L-6-v2 cross-encoder model to perform the re-ranking."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4.3 Results",
    "page": 9,
-   "text": "5,500queries.Weobservethatonthesesmalldatasets,ourpre-trainingleadstobetterresultsthanBERT pre-training,evenwhenBERTisﬁne-tunedonMSMARCOasanintermediatestep.Ourpre-trainedmodel alsooutperformsBM25,showingtheadvantageofdenseretrieveroverlexicalmethodsinthefew-shotsetting. MoredetailsaregiveninAppendixA.3."
+   "text": "5,500 queries. We observe that on these small datasets, our pre-training leads to better results than BERT pre-training, even when BERT is ﬁne-tuned on MS MARCO as an intermediate step. Our pre-trained model also outperforms BM25, showing the advantage of dense retriever over lexical methods in the few-shot setting. More details are given in Appendix A.3."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5 Multilingual retrieval",
    "page": 9,
-   "text": "Inthissection,weillustrateanotheradvantageoflearningunsuperviseddenseretrievers,whenperforming multi-lingualretrieval.WhilelargelabeleddatasetsareavailableinEnglish,allowingtotrainstrongdense retrievers(asshowninprevioussections),thisisunfortunatelynotthecaseforlowerresourceslanguages. Here,weshowhowunsupervisedtrainingisapromisingdirection.First,weshowthatourapproachleadsto strongperformance,eitherinafullunsupervisedsetting,orbyﬁne-tuningamulti-lingualmodelonEnglish datasuchasMSMARCO.Second,wedemonstratethatourmodelcanalsoperformcross-lingualretrieval, byretrievingEnglishdocumentsfromotherlanguagesqueries.Unsupervisedretrieversbasedonlexical matching,suchasBM25,wouldobtainpoorperformance,especiallyforpairsoflanguageswithdiﬀerent scriptssuchasEnglishandArabic."
+   "text": "In this section, we illustrate another advantage of learning unsupervised dense retrievers, when performing multi-lingual retrieval. While large labeled datasets are available in English, allowing to train strong dense retrievers (as shown in previous sections), this is unfortunately not the case for lower resources languages. Here, we show how unsupervised training is a promising direction. First, we show that our approach leads to strong performance, either in a full unsupervised setting, or by ﬁne-tuning a multi-lingual model on English data such as MS MARCO. Second, we demonstrate that our model can also perform cross-lingual retrieval, by retrieving English documents from other languages queries. Unsupervised retrievers based on lexical matching, such as BM25, would obtain poor performance, especially for pairs of languages with diﬀerent scripts such as English and Arabic."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.1 Multilingual pre-training",
    "page": 9,
-   "text": "Ourmultilingualmodel,calledmContriever,isjointlypre-trainedon29languages.Themultilingualpretraininglargelyfollowsthemethoddiscussedinprevioussections,butitdiﬀersbyfewparticularitiesrelated tothepre-trainingdataandthehyperparametersused.Themodelisinitializedwiththemultilingualversion ofBERT,mBERT,trainedon104languages.Forthepre-trainingdata,weconsiderthelanguagescontained inCCNet(Wenzeketal.,2020)thatarealsopartofourevaluationdatasets.Thisresultsinatrainingset containing the CCNet data for 29 languages detailed in Table 12.During pre-training,examples are uniformly sampledoverlanguages,i.e.theprobabilitythatatrainingsamplecomesfromaspeciﬁclanguageisthesame foralllanguages.Weobservedthatincreasingthenumberoflanguagesconsideredforpre-traininggenerally deterioratesperformanceasreportedinAppendixB.3similarlytowhathasbeenobservedformultilingual maskedlanguagemodels(Conneauetal.,2019).Wepre-trainedourmultilingualmContrieverwithaqueue sizeof32768.Thisgenerallyimprovesstability,andisabletocompensatefortheadditionalinstabilities observedinthemultilingualsetting.MoredetailedhyperparametersaregiveninAppendixB.1."
+   "text": "Our multilingual model, called mContriever, is jointly pre-trained on 29 languages. The multilingual pretraining largely follows the method discussed in previous sections, but it diﬀers by few particularities related to the pre-training data and the hyperparameters used. The model is initialized with the multilingual version of BERT, mBERT, trained on 104 languages. For the pre-training data, we consider the languages contained in CCNet (Wenzek et al., 2020) that are also part of our evaluation datasets. This results in a training set containing the CCNet data for 29 languages detailed in Table 12. During pre-training, examples are uniformly sampled over languages, i.e. the probability that a training sample comes from a speciﬁc language is the same for all languages. We observed that increasing the number of languages considered for pre-training generally deteriorates performance as reported in Appendix B.3 similarly to what has been observed for multilingual masked language models (Conneau et al., 2019). We pre-trained our multilingual mContriever with a queue size of 32768. This generally improves stability, and is able to compensate for the additional instabilities observed in the multilingual setting. More detailed hyperparameters are given in Appendix B.1."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.2 Fine-tuning",
    "page": 9,
-   "text": "LargelabeleddatasetsforinformationretrievalaregenerallyavailableonlyinEnglish.Itisthereforenatural toinvestigatewhetherlargemonolingualdatasetscanbeleveragedformultilingualretrieval.Weconsider ﬁne-tuningourpre-trainedmContrievermodelonMSMARCO.Thisgenerallyimprovesperformanceinall languages.The model trained on MS MARCO can be further ﬁne-tuned on Mr. TyDi achieving state-of-the-art performanceonthisdataset.Furtherdetailsregardingﬁne-tuningaregiveninAppendixB.2."
+   "text": "Large labeled datasets for information retrieval are generally available only in English. It is therefore natural to investigate whether large monolingual datasets can be leveraged for multilingual retrieval. We consider ﬁne-tuning our pre-trained mContriever model on MS MARCO. This generally improves performance in all languages. The model trained on MS MARCO can be further ﬁne-tuned on Mr. TyDi achieving state-of-the-art performance on this dataset. Further details regarding ﬁne-tuning are given in Appendix B.2."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.3 Evaluation",
    "page": 9,
-   "text": "Weevaluatetheperformanceofourpre-trainedmodelwithandwithoutﬁne-tuningonEnglishdataon"
+   "text": "We evaluate the performance of our pre-trained model with and without ﬁne-tuning on English data on"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.3 Evaluation",
    "page": 9,
-   "text": "twodiﬀerentbenchmarks.First,weconsiderMr.TyDi(Zhangetal.,2021),amultilingualinformation retrievalbenchmarkderivedfromTyDiQA(Clarketal.,2020).Givenaquestion,thegoalistoﬁndrelevant documentsinapoolofWikipediadocumentsinthesamelanguage."
+   "text": "two diﬀerent benchmarks. First, we consider Mr. TyDi (Zhang et al., 2021), a multilingual information retrieval benchmark derived from TyDi QA (Clark et al., 2020). Given a question, the goal is to ﬁnd relevant documents in a pool of Wikipedia documents in the same language."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.3 Evaluation",
    "page": 9,
-   "text": "InMr.TyDithepoolofdocumentsisrestrictedtothelanguageofthequery.Beingabletoretrieverelevant documentsfromanotherlanguageisdesirabletoleveragelargesourceofinformationthatmaynobeavailable inalllanguages.Inordertoevaluatecross-lingualretrievalperformancewederiveanevaluationsetting fromMKQA(Longpreetal.,2020).Givenaquestioninaspeciﬁclanguage,weperformretrievalinEnglish Wikipedia,andevaluateiftheEnglishanswerisintheretrieveddocuments.TheMKQAdatasetmakesthis"
+   "text": "In Mr. TyDi the pool of documents is restricted to the language of the query. Being able to retrieve relevant documents from another language is desirable to leverage large source of information that may no be available in all languages. In order to evaluate cross-lingual retrieval performance we derive an evaluation setting from MKQA (Longpre et al., 2020). Given a question in a speciﬁc language, we perform retrieval in English Wikipedia, and evaluate if the English answer is in the retrieved documents. The MKQA dataset makes this"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.3 Evaluation",
    "page": 9,
-   "text": "possiblebyprovidingthesamequestionsandanswersin26languages.Weremoveunanswerablequestions, questionsacceptingabinaryyes/noanswerandquestionswithlonganswersfromtheoriginalMKQAdataset."
+   "text": "possible by providing the same questions and answers in 26 languages. We remove unanswerable questions, questions accepting a binary yes/no answer and questions with long answers from the original MKQA dataset."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.3 Evaluation",
    "page": 10,
-   "text": "Table4:MultilingualretrievalonMr.TyDi.WereportMRR@100andRecall@100onthetestsetsof Mr.TyDi.mContrieverﬁne-tunedonMSMARCOiscomparedagainstitscounterpartswithoutcontrastive pre-trainingusingasimilarﬁne-tuningrecipe,referredtoasmBERT+MSMARCO,aswellasamodel initializedwithXLM-RreferredtoasXLM-R+MSMARCO.Wealsoreporttheresultsafterﬁne-tuningon Mr.TyDiforthemodeltrainedonMSMARCO."
+   "text": "Table 4: Multilingual retrieval on Mr. TyDi. We report MRR@100 and Recall@100 on the test sets of Mr. TyDi. mContriever ﬁne-tuned on MS MARCO is compared against its counterparts without contrastive pre-training using a similar ﬁne-tuning recipe, referred to as mBERT + MS MARCO, as well as a model initialized with XLM-R referred to as XLM-R + MS MARCO. We also report the results after ﬁne-tuning on Mr. TyDi for the model trained on MS MARCO."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.3 Evaluation",
    "page": 10,
-   "text": "Thisresultsinanevaluationsetof6619queries.Itshouldbenotedthatmethodsbasedontermmatching suchasBM25areintrinsicallylimitedinthiscross-lingualretrievalsettingbecausesimilartermsindiﬀerent languagesmaynotmatch."
+   "text": "This results in an evaluation set of 6619 queries. It should be noted that methods based on term matching such as BM25 are intrinsically limited in this cross-lingual retrieval setting because similar terms in diﬀerent languages may not match."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.4 Baselines",
    "page": 10,
-   "text": "OnMr.TyDi(Zhangetal.,2021)wereportresultsfromtheoriginalpaper.ThisincludesaBM25baseline, amodelﬁne-tunedonNaturalQuestionsusingtheDPRpipeline,andanhybridmodelcombiningthetwo."
+   "text": "On Mr. TyDi (Zhang et al., 2021) we report results from the original paper. This includes a BM25 baseline, a model ﬁne-tuned on NaturalQuestions using the DPR pipeline, and an hybrid model combining the two."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.4 Baselines",
    "page": 10,
-   "text": "Onourcross-lingualevaluationbenchmarkderivedfromMKQA,weconsidertheretrieveroftheCORA questionansweringpipeline(Asaietal.,2021),trainedonacombinationofdatasetscontainingtheEnglish NaturalQuestionsandthecross-lingualXOR-TyDiQA,withdataaugmentationbasedontranslation."
+   "text": "On our cross-lingual evaluation benchmark derived from MKQA, we consider the retriever of the CORA question answering pipeline (Asai et al., 2021), trained on a combination of datasets containing the English NaturalQuestions and the cross-lingual XOR-TyDi QA, with data augmentation based on translation."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.4 Baselines",
    "page": 10,
-   "text": "Additionally,toisolatetheeﬀectofcontrastivepre-training,wealsocomparemContrieverﬁne-tunedon MSMARCOtoitscounterpartswithoutcontrastivepre-training,initializedfrommBERT.Thismodelis referred as mBERT+MSMARCOin tables.We also report results obtained by ﬁne-tuning XLM-R (Conneau et al., 2019) on MS-MARCO. For both models we use the same hyper-parameters used to ﬁne-tune mContriever onMSMARCOexceptforthetemperature,additionaldetailsarereportedinAppendixB.2."
+   "text": "Additionally, to isolate the eﬀect of contrastive pre-training, we also compare mContriever ﬁne-tuned on MS MARCO to its counterparts without contrastive pre-training, initialized from mBERT. This model is referred as mBERT + MSMARCO in tables. We also report results obtained by ﬁne-tuning XLM-R (Conneau et al., 2019) on MS-MARCO. For both models we use the same hyper-parameters used to ﬁne-tune mContriever on MS MARCO except for the temperature, additional details are reported in Appendix B.2."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.5 Results",
    "page": 10,
-   "text": "WereportresultsonMr.TyDiinTable4.Theeﬀectivenessofthemultilingualpre-trainingappearsclearlyas"
+   "text": "We report results on Mr. TyDi in Table 4. The eﬀectiveness of the multilingual pre-training appears clearly as"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.5 Results",
    "page": 10,
-   "text": "the pre-trained model ﬁne-tuned on MS MARCO achieve signiﬁcantly better performance than its counterparts withoutpre-trainingwhenﬁne-tunedusingthesamepipeline.Interestinglyﬁne-tuningontheseEnglish-only datasetsimprovesperformanceonalllanguages.MoreoverourunsupervisedmContrieveroutperformsBM25 fortheRecall@100,andafterﬁne-tuningonMSMARCOitachievesstate-of-the-artperformanceforthis metric.Performancecanbefurtherimprovedbyﬁne-tuningonthetrainsetofMr.TyDi.Thisappearstobe"
+   "text": "the pre-trained model ﬁne-tuned on MS MARCO achieve signiﬁcantly better performance than its counterparts without pre-training when ﬁne-tuned using the same pipeline. Interestingly ﬁne-tuning on these English-only datasets improves performance on all languages. Moreover our unsupervised mContriever outperforms BM25 for the Recall@100, and after ﬁne-tuning on MS MARCO it achieves state-of-the-art performance for this metric. Performance can be further improved by ﬁne-tuning on the train set of Mr. TyDi. This appears to be"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.5 Results",
    "page": 11,
-   "text": "Table5:Cross-lingualretrievalonMKQA.WereporttheaverageonalllanguagesincludedinMKQA fortheRecall@100andtheRecall@20,andreporttheRecall@100forasubsetoflanguages.Completeresults arereportedinTable13andTable14ofappendix."
+   "text": "Table 5: Cross-lingual retrieval on MKQA. We report the average on all languages included in MKQA for the Recall@100 and the Recall@20, and report the Recall@100 for a subset of languages. Complete results are reported in Table 13 and Table 14 of appendix."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.5 Results",
    "page": 11,
-   "text": "Table6:MoCovs.in-batchnegatives.Inthistable,wereportnDCG@10ontheBEIRbenchmarkfor in-batchnegativesandMoCo,withoutﬁne-tuningontheMSMARCOdataset."
+   "text": "Table 6: MoCo vs. in-batch negatives. In this table, we report nDCG@10 on the BEIR benchmark for in-batch negatives and MoCo, without ﬁne-tuning on the MS MARCO dataset."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.5 Results",
    "page": 11,
    "text": "NFCorpus NQ FiQA ArguAna Quora DBPedia SciDocs FEVER AVG"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.5 Results",
    "page": 11,
-   "text": "particularlyimportantfortheMRR@100metricwhichputemphasisonthequalityoftheﬁrstdocuments retrieved.ForthismetricourunsupervisedmodelisstilllaggingbehindBM25."
+   "text": "particularly important for the MRR@100 metric which put emphasis on the quality of the ﬁrst documents retrieved. For this metric our unsupervised model is still lagging behind BM25."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "5.5 Results",
    "page": 11,
-   "text": "Resultsonthecross-lingualretrievalbenchmarkderivedfromMKQAarereportedinTable5,withper language details for the Recall@100 and Recall@20 reported in Table 13 and Table 14 of appendix.Interestingly usingonlysupervisedtrainingdatainEnglish,ourmContrieverﬁne-tunedonMSMARCOoutperforms theCORAretriever.Also,similarlytotheresultsreportedonMr.TyDi,addingmultilingualcontrastive pre-training before ﬁne-tuning on MS MARCO improves performance over its counterpart without pre-training. OnMKQA,evaluationisperformedbylowercasingbothqueriesanddocuments,weobservedthatthis improvesperformance.ThisdoesnotimpacttheCORAretrieverwhichisbasedonanuncasedversionof mBERT."
+   "text": "Results on the cross-lingual retrieval benchmark derived from MKQA are reported in Table 5, with per language details for the Recall@100 and Recall@20 reported in Table 13 and Table 14 of appendix. Interestingly using only supervised training data in English, our mContriever ﬁne-tuned on MS MARCO outperforms the CORA retriever. Also, similarly to the results reported on Mr. TyDi, adding multilingual contrastive pre-training before ﬁne-tuning on MS MARCO improves performance over its counterpart without pre-training. On MKQA, evaluation is performed by lowercasing both queries and documents, we observed that this improves performance. This does not impact the CORA retriever which is based on an uncased version of mBERT."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "6 Ablation studies",
    "page": 11,
-   "text": "Inthissection,weinvestigatetheinﬂuenceofdiﬀerentdesignchoicesonourmethod.Intheseablations,all themodelsarepre-trainedonEnglishWikipediafor200kgradientsteps,withabatchsizeof2,048(on32 GPUs).Eachﬁne-tuningonMSMARCOtakes20kgradientstepswithabatchsizeof512(on8GPUs), usingAdamWandnohardnegatives."
+   "text": "In this section, we investigate the inﬂuence of diﬀerent design choices on our method. In these ablations, all the models are pre-trained on English Wikipedia for 200k gradient steps, with a batch size of 2,048 (on 32 GPUs). Each ﬁne-tuning on MS MARCO takes 20k gradient steps with a batch size of 512 (on 8 GPUs), using AdamW and no hard negatives."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "6 Ablation studies",
    "page": 11,
-   "text": "MoCovs.in-batchnegatives. First,wecomparethetwocontrastivepre-trainingmethods:MoCoand in-batchnegatives.Asinin-batchnegatives,thenumberofnegativeexamplesisequaltothebatchsize,we trainmodelswithabatchsizeof4,096andrestrictthequeueinMoCotothesamenumberofelements.This experimentmeasurestheeﬀectofusingofmomentumencoderforthekeysinsteadofthesamenetworkas forthequeries.Usingamomentumalsopreventsfrombackpropagatingthegradientthroughthekeys.We reportresults,withoutﬁne-tuningonMSMARCOinTable6.Weobservethatthediﬀerenceofperformance betweenthetwomethodsissmall,especiallyafterﬁne-tuningonMSMARCO.WethusproposetouseMoCo asourcontrastivelearningframework,sinceitscalestoalargernumberofnegativeexampleswithoutthe needtoincreasethebatchsize."
+   "text": "MoCo vs. in-batch negatives. First, we compare the two contrastive pre-training methods: MoCo and in-batch negatives. As in in-batch negatives, the number of negative examples is equal to the batch size, we train models with a batch size of 4,096 and restrict the queue in MoCo to the same number of elements. This experiment measures the eﬀect of using of momentum encoder for the keys instead of the same network as for the queries. Using a momentum also prevents from backpropagating the gradient through the keys. We report results, without ﬁne-tuning on MS MARCO in Table 6. We observe that the diﬀerence of performance between the two methods is small, especially after ﬁne-tuning on MS MARCO. We thus propose to use MoCo as our contrastive learning framework, since it scales to a larger number of negative examples without the need to increase the batch size."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "6 Ablation studies",
    "page": 11,
-   "text": "Numberofnegativeexamples. Next,westudytheinﬂuenceofthenumberofnegativesusedinthe contrastiveloss,byvaryingthequeuesizeoftheMoCoalgorithm.Weconsidervaluesrangingfrom2,048to 131,072,andreportresultsinFigure2.WeseethatonaverageovertheBEIRbenchmark,increasingthe numberofnegativesleadstobetterretrievalperformance,especiallyintheunsupervisedsetting.However, wenotethatthiseﬀectisnotequallystrongforalldatasets."
+   "text": "Number of negative examples. Next, we study the inﬂuence of the number of negatives used in the contrastive loss, by varying the queue size of the MoCo algorithm. We consider values ranging from 2,048 to 131,072, and report results in Figure 2. We see that on average over the BEIR benchmark, increasing the number of negatives leads to better retrieval performance, especially in the unsupervised setting. However, we note that this eﬀect is not equally strong for all datasets."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "25 CLIMATE-FEVER",
    "page": 12,
-   "text": "Figure2:Impactofthenumberofnegatives.WereportnDCG@10asafunctionofthequeuesize,with andwithoutﬁne-tuningonMSMARCO.WereportnumbersusingtheMoCoframeworkwherethekeysfor thenegativesarecomputedwiththemomentumencoderandstoredinaqueue."
+   "text": "Figure 2: Impact of the number of negatives. We report nDCG@10 as a function of the queue size, with and without ﬁne-tuning on MS MARCO. We report numbers using the MoCo framework where the keys for the negatives are computed with the momentum encoder and stored in a queue."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "25 CLIMATE-FEVER",
    "page": 12,
-   "text": "Dataaugmentations. Third,wecomparediﬀerentwaystogeneratepairsofpositiveexamplesfroma singledocumentorchunkoftext.Inparticular,wecomparerandomcropping,whichleadstopairswith overlap,andtheinverseclozetask,whichwaspreviouslyconsideredtopre-trainretrievers.Interestingly, asshowninTable7,therandomcroppingstrategyoutperformstheinverseclozetaskinoursetting.We believethatrandomcropping,leadingtotheidenticaldistributionsofkeysandqueries,leadstomorestable trainingwithMoCocomparedtoICT.Thismightexplainspartofthediﬀerenceofperformancebetweenthe twomethods.Wealsoinvestigatewhetheradditionaldataperturbations,suchasrandomworddeletionor replacement,arebeneﬁcialforretrieval."
+   "text": "Data augmentations. Third, we compare diﬀerent ways to generate pairs of positive examples from a single document or chunk of text. In particular, we compare random cropping, which leads to pairs with overlap, and the inverse cloze task, which was previously considered to pre-train retrievers. Interestingly, as shown in Table 7, the random cropping strategy outperforms the inverse cloze task in our setting. We believe that random cropping, leading to the identical distributions of keys and queries, leads to more stable training with MoCo compared to ICT. This might explains part of the diﬀerence of performance between the two methods. We also investigate whether additional data perturbations, such as random word deletion or replacement, are beneﬁcial for retrieval."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Training data.",
    "page": 12,
-   "text": "Trainingdata. Finally,westudytheimpactofthepre-trainingdataontheperformanceofourretriever, bytrainingonWikipedia,CCNetoramixofbothsourcesofdata.WereportresultsinTable8,andobserve thatthereisnoclearwinnerbetweenthetwodatasources.Unsurprisingly,trainingonthemorediverse CCNetdataleadstostrongimprovementsondatasetsfromdiﬀerentdomainsthanWikipedia,suchasFiQA orQuora.Ontheotherhand,onadatasetlikeFEVER,trainingonWikipedialeadstobetterresults.Toget thebestofbothworlds,weconsidertwostrategiestomixthetwodatasources.Inthe“50/50%”strategy, examplesaresampleduniformlyacrossdomain,meaningthathalfthebatchesarefromWikipediaandthe otherhalffromCCNet.Inthe“uniform”strategy,examplesaresampleduniformlyovertheunionofthe dataset.SinceCCNetissigniﬁcantlylargerthanWikipedia,thismeansthatmostofthebatchesarefrom CCNet."
+   "text": "Finally, we study the impact of the pre-training data on the performance of our retriever, by training on Wikipedia, CCNet or a mix of both sources of data. We report results in Table 8, and observe that there is no clear winner between the two data sources. Unsurprisingly, training on the more diverse CCNet data leads to strong improvements on datasets from diﬀerent domains than Wikipedia, such as FiQA or Quora. On the other hand, on a dataset like FEVER, training on Wikipedia leads to better results. To get the best of both worlds, we consider two strategies to mix the two data sources. In the “50/50%” strategy, examples are sampled uniformly across domain, meaning that half the batches are from Wikipedia and the other half from CCNet. In the “uniform” strategy, examples are sampled uniformly over the union of the dataset. Since CCNet is signiﬁcantly larger than Wikipedia, this means that most of the batches are from CCNet."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Training data.",
    "page": 12,
-   "text": "Impactofﬁne-tuningonMSMARCO. Toisolatetheimpactofpre-trainingfromtheimpactof ﬁne-tuningonMSMARCO,weapplythesameﬁne-tuningtotheBERTbaseuncasedmodel.Wereport resultsinTable9,andobservethatwhenappliedtoBERT,ourﬁne-tuningleadstoresultsthatarelower thanthestate-of-the-art.Hence,webelievethatmostoftheimprovementcomparedtothestate-of-the-art retrieverscanbeattributedtoourcontrastivepre-trainingstrategy."
+   "text": "Impact of ﬁne-tuning on MS MARCO. To isolate the impact of pre-training from the impact of ﬁne-tuning on MS MARCO, we apply the same ﬁne-tuning to the BERT base uncased model. We report results in Table 9, and observe that when applied to BERT, our ﬁne-tuning leads to results that are lower than the state-of-the-art. Hence, we believe that most of the improvement compared to the state-of-the-art retrievers can be attributed to our contrastive pre-training strategy."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Training data.",
    "page": 13,
-   "text": "Table7:Impactofdataaugmentions.WereportnDCG@10withoutﬁne-tuningonMSMARCO."
+   "text": "Table 7: Impact of data augmentions. We report nDCG@10 without ﬁne-tuning on MS MARCO."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Training data.",
    "page": 13,
    "text": "NFCorpus NQ ArguAna Quora DBPedia SciDocs FEVER Overall"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Training data.",
    "page": 13,
-   "text": "Table8:Trainingdata.WereportnDCG@10withoutﬁne-tuningonMSMARCO."
+   "text": "Table 8: Training data. We report nDCG@10 without ﬁne-tuning on MS MARCO."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Training data.",
    "page": 13,
    "text": "NFCorpus NQ FiQA ArguAna Quora DBPedia SciDocs FEVER Overall"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Training data.",
    "page": 13,
-   "text": "Table9:Fine-tuning.WereportnDCG@10afterﬁne-tuningBERTandourmodelonMSMARCO."
+   "text": "Table 9: Fine-tuning. We report nDCG@10 after ﬁne-tuning BERT and our model on MS MARCO."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Training data.",
    "page": 13,
    "text": "NFCorpus NQ FiQA ArguAna Quora DBPedia SciDocs FEVER Overall"
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "7 Discussion",
    "page": 13,
-   "text": "In this work,we propose to explore the limits of contrastive pre-training to learn dense text retrievers.We use the MoCo technique, which allows to train models with a large number of negative examples.We make several interestingobservations:ﬁrst,weshowthatneuralnetworkstrainedwithoutsupervisionusingcontrastive learningexhibitgoodretrievalperformance,whicharecompetitivewithBM25(albeitnotstate-of-the-art). Theseresultscanbefurtherimprovedbyﬁne-tuningonthesupervisedMSMARCOdataset,leadingto strongresults,inparticularforrecall@100.Basedonthatobservation,weuseacross-encodertore-rank documentsretrievedwithourmodel,leadingtonewstate-of-the-artonthecompetitiveBEIRbenchmark. Wealsoperformedextensiveablationexperiments,andobservedthatindependentrandomcroppingseemsto"
+   "text": "In this work, we propose to explore the limits of contrastive pre-training to learn dense text retrievers. We use the MoCo technique, which allows to train models with a large number of negative examples. We make several interesting observations: ﬁrst, we show that neural networks trained without supervision using contrastive learning exhibit good retrieval performance, which are competitive with BM25 (albeit not state-of-the-art). These results can be further improved by ﬁne-tuning on the supervised MS MARCO dataset, leading to strong results, in particular for recall@100. Based on that observation, we use a cross-encoder to re-rank documents retrieved with our model, leading to new state-of-the-art on the competitive BEIR benchmark. We also performed extensive ablation experiments, and observed that independent random cropping seems to"
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "7 Discussion",
    "page": 13,
-   "text": "beastrongalternativetotheinverseClozetaskfortrainingretrievers."
+   "text": "be a strong alternative to the inverse Cloze task for training retrievers."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Contrastive pre-training",
+   "page": 17,
+   "text": "For the model with ﬁne-tuning on MS MARCO, we use the MoCo algorithm He et al. (2020) with a queue of size 131,072, a momentum value of 0.9995 and a temperature of 0.05. We use the random cropping data augmentation, with documents of 256 tokens and span sizes sampled between 5% and 50% of the document length. Documents are simply random piece of text sampled from a mix between Wikipedia and CCNet data (Wenzek et al., 2020), where half the batches are sampled from each source. We also apply token deletion with a probability of 10%. We optimize the model with the AdamW (Loshchilov & Hutter, 2019) optimizer, with learning rate of 5 · 10−5, batch size of 2,048 and 500,000 steps. We initialize the network with the publicly available BERT base uncased model."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Contrastive pre-training",
+   "page": 17,
+   "text": "For the ﬁne-tuning on MS MARCO we do not use the MoCo algorithm and simply use in-batch negatives. We use the ASAM optimizer (Kwon et al., 2021), with a learning rate of 10−5 and a batch size of 1024 with a"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Contrastive pre-training",
+   "page": 17,
+   "text": "temperature of 0.05, also used during pre-training. We train an initial model with random negative examples for 20000 steps, mine hard negatives with this ﬁrst model, and re-train a second model with those. Each query is associated with a gold document and a negative document, which is a random document in the ﬁrst phase and a hard negative 10% of the time in the second phase. For each query, all documents from the current batch aside of the gold document are used as negatives."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Few-shot training",
+   "page": 17,
+   "text": "For the few-shot evaluation presented in Table 3, we train for 500 epochs on each dataset with a batch size of 256 with in-batch random negatives. We evaluate performance performance on the development set every 100 gradient updates and perform early stopping based on this metric. For SciFact, we hold out randomly 10% of the training data and use them as development set, leading to a train set containing 729 samples."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Few-shot training",
+   "page": 18,
+   "text": "Table 10: BEIR Benchmark. We report the recall@100 on the test sets from the BEIR benchmark for bi-encoder methods. We report the capped recall@100 on Trec-COVID following the original BEIR setup. Note that using a cross-encoder to re-rank the top-100 documents do not change the recall@100, hence, we do not include these methods in this table. We also report the average and number of datasets where a method is the best (“Best on”) over the entire BEIR benchmark (excluding three datasets because of their licence). Bold is the best overall. On Trec-COVID we report the capped Recall@100, see Thakur et al. (2021) for more details. MS MARCO is excluded from the average."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Few-shot training",
+   "page": 18,
+   "text": "BM25 DPR ANCE TAS-B Gen-Q ColBERT Splade v2 Ours"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Few-shot training",
+   "page": 18,
+   "text": "B Multilingual retrieval with mContriever"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 18,
+   "text": "The pre-trained mContriever model is pre-trained for 500,000 steps with a queue of size 32768, and temperature of 0.05 and a momentum value of 0.999. We optimize the model with the AdamW (Loshchilov & Hutter, 2019) optimizer, with learning rate of 5 · 10−5. The learning rate follows a linear warmup for 20,000 steps followed by linear decay until the end of training. Languages used for pre-training are detailed in Table 12."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 18,
+   "text": "B.2 Hyperparameters for multilingual ﬁne-tuning"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 18,
+   "text": "We ﬁne-tune mContriever using in-batch negatives, AdamW optimizer (Loshchilov & Hutter, 2019), a learning"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 18,
+   "text": "rate of 10−5, and a batch size of 1024 samples with a temperature τ of 0.05. On MS MARCO and Mr. TyDi the model is trained for 20k gradient steps. We notice overﬁtting on NaturalQuestions, and thus reduced the training to 1k gradient steps. We use a warmup of 1000 gradient steps with linear decay afterwards in all cases. Hard negatives are mined on Mr. TyDi with the model trained on MS MARCO. We did not observe signiﬁcant improvements using hard negatives on MS MARCO and NaturalQuestions."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 18,
+   "text": "For the ﬁne-tuning on MS MARCO of the models initiliazed from mBERT (resp. XLM-R) without contrastive pre-training, we use a temperature τ of 1 (resp. 5). We tried temperatures in {10, 5, 2, 1, 0.1, 0.05} and chose the one leading to the best performance. We observed a decrease in performance for lower temperatures. We ﬁne-tuned mContriever with τ = 0.05 following the temperature used during pre-training. We followed"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 18,
+   "text": "the temperature τ = 0.05 used for the training of Contriever, and did not test other temperatures for the contrastive pre-training of the multilingual model, mContriever."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 19,
+   "text": "Table 11: Unsupervised retrieval. Performance of unsupervised methods on the BEIR datasets. We report the capped recall@100 on Trec-COVID following the original BEIR setup. For SimCSE we report results of the model using RoBERTa large. REALM uses annotated entity recognition data for training. On Trec-COVID we report the capped Recall@100, see Thakur et al. (2021) for more details."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 19,
+   "text": "Model (→) BM25 BERT SimCSE REALM Contriever"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 19,
+   "text": "We tried to pre-train models on diﬀerent sets of languages. We generally observed performance deterioration when scaling to more languages similarly to what has been observed for general multilingual masked language models Conneau et al. (2019). In Table 15 we report results on Mr. TyDi with a model pre-trained on the 11 languages of Mr. TyDi versus the model used in the rest of the paper which has been pre-trained on 29 languages including the 11 languages of Mr. TyDi as detailed in Table 12. We also report performance of these models after training on MS MARCO, eventually followed by further ﬁne-tuning on Mr. TyDi. It appears that the performance of the unsupervised model and the performance after ﬁne-tuning on MS MARCO are better for the model pre-trained only on 11 languages. The diﬀerence is mitigated after ﬁne-tuning on Mr. TyDi."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 20,
+   "text": "Table 12: List of languages used for multilingual retrieval."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 20,
+   "text": "ﬁ fr he hu it id Language Finnish French Hebrew Hungarian Italian Indonesian Pre-training \u0013 \u0013 \u0013 \u0013 \u0013 \u0013 Mr. TyDi \u0013 \u0017 \u0017 \u0017 \u0017 \u0013 MKQA \u0013 \u0013 \u0013 \u0013 \u0013 \u0017"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 20,
+   "text": "pl pt ru sv sw te Language Polish Portugese Russian Swedish Swahili Telugu Pre-training \u0013 \u0013 \u0013 \u0013 \u0013 \u0013 Mr. TyDi \u0017 \u0017 \u0013 \u0017 \u0013 \u0013 MKQA \u0013 \u0013 \u0013 \u0013 \u0017 \u0017"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 20,
+   "text": "th tr vi zh-cn zh-hk zh-tw Language Thai Turkish Vietnamese Chinese (Simpliﬁed) Chinese (Hong Kong) Chinese (Traditional) Pre-training \u0013 \u0013 \u0013 \u0013 \u0017 \u0013 Mr. TyDi \u0013 \u0017 \u0017 \u0017 \u0017 \u0017 MKQA \u0013 \u0013 \u0013 \u0013 \u0013 \u0013"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 20,
+   "text": "Table 13: Recall@100 on MKQA for cross-lingual retrieval in the setting described in Section 5.3."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 20,
+   "text": "avg en ar ﬁ ja ko ru es sv he th da de fr"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 20,
+   "text": "it nl pl pt hu vi ms km no tr zh-cn zh-hk zh-tw"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 20,
+   "text": "Table 14: Recall@20 on MKQA for cross-lingual retrieval in the setting described in Section 5.3."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 20,
+   "text": "avg en ar ﬁ ja ko ru es sv he th da de fr"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 20,
+   "text": "it nl pl pt hu vi ms km no tr zh-cn zh-hk zh-tw"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Hyperparameters for multilingual contrastive pre-training",
+   "page": 21,
+   "text": "Table 15: Performance dilution for multilingual retrievers. We report MRR@100 and R@100 on the test set of Mr. TyDi after pre-training on two diﬀerent sets of languages, one containing the 11 languages of Mr. TyDi which is included in the set of 29 languages used to train mContriever used in the rest of the paper. We also report results of these models after ﬁne-tuning on MS MARCO, potentially followed by a ﬁnal ﬁne-tuning stage on Mr. TyDi."
   }
  ]
 }

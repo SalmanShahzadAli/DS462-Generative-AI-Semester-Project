@@ -12,370 +12,406 @@
    "text": "We introduce Ragas (Retrieval Augmented Generation Assessment), a framework for reference-free evaluation of Retrieval Augmented Generation (RAG) pipelines. RAG systems are composed of a retrieval and an LLM based generation module, and provide LLMs with knowledge from a reference textual database, which enables them to act as a natural language layer between a user and textual databases, reducing the risk of hallucinations. Evaluating RAG architectures is, however, challenging because there are several dimensions to consider: the ability of the retrieval system to identify relevant and focused context passages, the ability of the LLM to exploit such passages in a faithful way, or the quality of the generation itself. With Ragas, we put forward a suite of metrics which can be used to evaluate these different dimensions \\textit{without having to rely on ground truth human annotations}. We posit that such a framework can crucially contribute to faster evaluation cycles of RAG architectures, which is especially important given the fast adoption of LLMs."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
    "page": 1,
-   "text": "LanguageModels(LMs)captureavastamount of knowledge about the world, which allows them to answer questions without accessing any externalsources.ThisideaofLMsasrepositoriesof knowledge emerged shortly after the introduction ofBERT(Devlinetal.,2019)andbecamemore firmlyestablishedwiththeintroductionofever larger LMs (Roberts et al., 2020).While the most recentLargeLanguageModels(LLMs)capture enoughknowledgetorivalhumanperformance across a wide variety of question answering benchmarks(Bubecketal.,2023),theideaofusing LLMs as knowledge bases still has two fundamental limitations.First, LLMs are not able to answer questionsabouteventsthathavehappenedafter they were trained.Second, even the largest models"
+   "text": "Shahul Es†, Jithin James†, Luis Espinosa-Anke∗♢, Steven Schockaert∗"
+  },
+  {
+   "section": "Results",
+   "heading": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
+   "page": 1,
+   "text": "†Exploding Gradients ∗CardiffNLP, Cardiff University, United Kingdom"
+  },
+  {
+   "section": "Results",
+   "heading": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
+   "page": 1,
+   "text": "♢AMPLYFI, United Kingdom shahules786@gmail.com,jamesjithin97@gmail.com"
+  },
+  {
+   "section": "Results",
+   "heading": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
+   "page": 1,
+   "text": "{espinosa-ankel,schockaerts1}@cardiff.ac.uk"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "struggle to memorise knowledge that is only rarely mentioned in the training corpus (Kandpal et al., 2022; Mallen et al., 2023).The standard solution to these issues is to rely on Retrieval Augmented Generation (RAG) (Lee et al., 2019; Lewis et al., 2020;Guuetal.,2020).Answeringaquestion thenessentiallyinvolvesretrievingrelevantpassagesfromacorpusandfeedingthesepassages, along with the original question, to the LM. While initialapproachesreliedonspecialisedLMsfor retrieval-augmented language modelling (Khandelwal et al., 2020; Borgeaud et al., 2022), recent work has suggested that simply adding retrieved documents to the input of a standard LM can also work well(Khattabetal.,2022;Rametal.,2023;Shi et al., 2023), thus making it possible to use retrievalaugmented strategies in combination with LLMs that are only available through APIs."
+   "text": "Language Models (LMs) capture a vast amount of knowledge about the world, which allows them to answer questions without accessing any external sources. This idea of LMs as repositories of knowledge emerged shortly after the introduction of BERT (Devlin et al., 2019) and became more firmly established with the introduction of ever larger LMs (Roberts et al., 2020). While the most recent Large Language Models (LLMs) capture enough knowledge to rival human performance across a wide variety of question answering benchmarks (Bubeck et al., 2023), the idea of using LLMs as knowledge bases still has two fundamental limitations. First, LLMs are not able to answer questions about events that have happened after they were trained. Second, even the largest models"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Whiletheusefulnessofretrieval-augmented strategiesisclear,theirimplementationrequires a significant amount of tuning, as the overall performance will be affected by the retrieval model, the considered corpus, the LM, or the prompt formulation, among others.Automated evaluation of retrieval-augmented systems is thus paramount.In practice, RAG systems are often evaluated in terms of the language modelling task itself, i.e. by measuring perplexity on some reference corpus.However,suchevaluationsarenotalwayspredictive of downstream performance (Wang et al., 2023c). Moreover, this evaluation strategy relies on the LM probabilities,whicharenotaccessibleforsome closed models (e.g. ChatGPT and GPT-4).Question answering is another common evaluation task, but usually only datasets with short extractive answers are considered, which may not be representative of how the system will be used."
+   "text": "struggle to memorise knowledge that is only rarely mentioned in the training corpus (Kandpal et al., 2022; Mallen et al., 2023). The standard solution to these issues is to rely on Retrieval Augmented Generation (RAG) (Lee et al., 2019; Lewis et al., 2020; Guu et al., 2020). Answering a question then essentially involves retrieving relevant passages from a corpus and feeding these passages, along with the original question, to the LM. While initial approaches relied on specialised LMs for retrieval-augmented language modelling (Khandelwal et al., 2020; Borgeaud et al., 2022), recent work has suggested that simply adding retrieved documents to the input of a standard LM can also work well (Khattab et al., 2022; Ram et al., 2023; Shi et al., 2023), thus making it possible to use retrievalaugmented strategies in combination with LLMs that are only available through APIs."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
+   "page": 1,
+   "text": "While the usefulness of retrieval-augmented strategies is clear, their implementation requires a significant amount of tuning, as the overall performance will be affected by the retrieval model, the considered corpus, the LM, or the prompt formulation, among others. Automated evaluation of retrieval-augmented systems is thus paramount. In practice, RAG systems are often evaluated in terms of the language modelling task itself, i.e. by measuring perplexity on some reference corpus. However, such evaluations are not always predictive of downstream performance (Wang et al., 2023c). Moreover, this evaluation strategy relies on the LM probabilities, which are not accessible for some closed models (e.g. ChatGPT and GPT-4). Question answering is another common evaluation task, but usually only datasets with short extractive answers are considered, which may not be representative of how the system will be used."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
    "text": "To address these issues, in this paper we present Ragas1, a framework for the automated assessment"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
    "text": "1Ragas is available at https://github.com/ explodinggradients/ragas."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "of retrieval augmented generation systems.We focus on settings where reference answers may not be available, and where we want to estimate different proxies for correctness,in addition to the usefulness of the retrieved passages.The Ragas framework provides an integration with both llama-index and Langchain, the most widely used frameworks for building RAG solutions,thus enabling developers to easily integrate Ragas into their standard workflow."
+   "text": "of retrieval augmented generation systems. We focus on settings where reference answers may not be available, and where we want to estimate different proxies for correctness, in addition to the usefulness of the retrieved passages. The Ragas framework provides an integration with both llama-index and Langchain, the most widely used frameworks for building RAG solutions, thus enabling developers to easily integrate Ragas into their standard workflow."
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 2,
-   "text": "Estimating faithfulness using LLMs The problem of detecting hallucinations in LLM generated responseshasbeenextensivelystudied(Jietal., 2023).Severalauthorshavesuggestedtheidea ofpredictingfactualityusingafew-shotpromptingstrategy(Zhangetal.,2023).Recentanalyses, however, suggest that existing models struggle with detecting hallucination when using standard promptingstrategies(Lietal.,2023;Azariaand Mitchell, 2023).Other approaches rely on linking the generated responses to facts from an external knowledge base (Min et al., 2023), but this is not always possible."
+   "text": "Estimating faithfulness using LLMs The problem of detecting hallucinations in LLM generated responses has been extensively studied (Ji et al., 2023). Several authors have suggested the idea of predicting factuality using a few-shot prompting strategy (Zhang et al., 2023). Recent analyses, however, suggest that existing models struggle with detecting hallucination when using standard prompting strategies (Li et al., 2023; Azaria and Mitchell, 2023). Other approaches rely on linking the generated responses to facts from an external knowledge base (Min et al., 2023), but this is not always possible."
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 2,
-   "text": "Yet another strategy is to inspect the probabilities assigned to individual tokens, where we would expectthemodeltobelessconfidentinhallucinated answers than in factual ones.For instance, BARTScore (Yuan et al., 2021) estimates factuality by looking at the conditional probability of the generated text given the input.Kadavath et al. (2022) use a variation of this idea.Starting from the observation that LLMs provide well-calibrated probabilities when answering multiple-choice questions, they essentially convert the problem of validating modelgeneratedanswersintoamultiple-choice question which asks whether the answer is true or false.Rather than looking at the output probabilities, Azaria and Mitchell (2023) propose to train a supervised classifier on the weights from one of the hidden layers of the LLM, to predict whether a given statement is true or not.While the approach performs well, the need to access the hidden states of the model makes it unsuitable for systems that access LLMs through an API."
+   "text": "Yet another strategy is to inspect the probabilities assigned to individual tokens, where we would expect the model to be less confident in hallucinated answers than in factual ones. For instance, BARTScore (Yuan et al., 2021) estimates factuality by looking at the conditional probability of the generated text given the input. Kadavath et al. (2022) use a variation of this idea. Starting from the observation that LLMs provide well-calibrated probabilities when answering multiple-choice questions, they essentially convert the problem of validating model generated answers into a multiple-choice question which asks whether the answer is true or false. Rather than looking at the output probabilities, Azaria and Mitchell (2023) propose to train a supervised classifier on the weights from one of the hidden layers of the LLM, to predict whether a given statement is true or not. While the approach performs well, the need to access the hidden states of the model makes it unsuitable for systems that access LLMs through an API."
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 2,
-   "text": "For models that do not provide access to token probabilities, such as ChatGPT and GPT-4, different methods are needed.SelfCheckGPT (Manakul et al., 2023) addresses this problem by instead samplingmultipleanswers.Theircoreideaisthat"
+   "text": "For models that do not provide access to token probabilities, such as ChatGPT and GPT-4, different methods are needed. SelfCheckGPT (Manakul et al., 2023) addresses this problem by instead sampling multiple answers. Their core idea is that"
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 2,
-   "text": "factual answers are more stable:when an answer is factual, we can expect that different samples will tend to be semantically similar, whereas this is less likely to be the case for hallucinated answers."
+   "text": "factual answers are more stable: when an answer is factual, we can expect that different samples will tend to be semantically similar, whereas this is less likely to be the case for hallucinated answers."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "Automated evaluation of text generation systems",
    "page": 2,
-   "text": "Automated evaluation of text generation systems LLMs have also been leveraged to automatically evaluate other aspects of generated text fragments, beyondfactuality.Forinstance,GPTScore(Fu et al., 2023) uses a prompt that specifies the considered aspect (e.g. fluency) and then scores passages based on the average probability of the generated tokens,accordingtoagivenautoregressiveLM. Thisideaofusingpromptswaspreviouslyalso consideredbyYuanetal.(2021),althoughthey used a smaller fine-tuned LM (i.e. BART) and did not observe a clear benefit from using prompts.Another approach directly asks ChatGPT to evaluate a particular aspect of the given answer by providing a score between 0 and 100, or by providing a rating on a 5-star scale (Wang et al., 2023a).Remarkably,strongresultscanbeobtainedinthis way, although it comes with the limitation of being sensitive to the design of the prompt.Rather than scoring individual answers, some authors have also focused on using an LLM to select the best answer among a number of candidates (Wang et al., 2023b), typically to compare the performance of different LLMs.However, care is needed with this approach, as the order in which the answers is presented can influence the result (Wang et al., 2023b)."
+   "text": "LLMs have also been leveraged to automatically evaluate other aspects of generated text fragments, beyond factuality. For instance, GPTScore (Fu et al., 2023) uses a prompt that specifies the considered aspect (e.g. fluency) and then scores passages based on the average probability of the generated tokens, according to a given autoregressive LM. This idea of using prompts was previously also considered by Yuan et al. (2021), although they used a smaller fine-tuned LM (i.e. BART) and did not observe a clear benefit from using prompts. Another approach directly asks ChatGPT to evaluate a particular aspect of the given answer by providing a score between 0 and 100, or by providing a rating on a 5-star scale (Wang et al., 2023a). Remarkably, strong results can be obtained in this way, although it comes with the limitation of being sensitive to the design of the prompt. Rather than scoring individual answers, some authors have also focused on using an LLM to select the best answer among a number of candidates (Wang et al., 2023b), typically to compare the performance of different LLMs. However, care is needed with this approach, as the order in which the answers is presented can influence the result (Wang et al., 2023b)."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "Automated evaluation of text generation systems",
    "page": 2,
-   "text": "In terms of how ground truth answers or, more generally,generations,havebeentypicallyused intheliterature,mostapproacheshavereliedon the availability of one or more reference answers. Forinstance,BERTScore(Zhangetal.,2020) andMoverScore(Zhaoetal.,2019)usecontextualisedembeddings,producedbyapre-trained BERT model,to compare the similarity between thegeneratedanswerandthereferenceanswers. BARTScore (Yuan et al., 2021) similarly uses reference answers to compute aspects such as precision (estimated as the probability of generating the generated answer given the reference) and recall (estimated as the probability of generating the reference given the generated answer)."
+   "text": "In terms of how ground truth answers or, more generally, generations, have been typically used in the literature, most approaches have relied on the availability of one or more reference answers. For instance, BERTScore (Zhang et al., 2020) and MoverScore (Zhao et al., 2019) use contextualised embeddings, produced by a pre-trained BERT model, to compare the similarity between the generated answer and the reference answers. BARTScore (Yuan et al., 2021) similarly uses reference answers to compute aspects such as precision (estimated as the probability of generating the generated answer given the reference) and recall (estimated as the probability of generating the reference given the generated answer)."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 2,
    "text": "We consider a standard RAG setting, where given a"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 2,
-   "text": "question q, the system first retrieves some context c(q) and then uses the retrieved context to generate anansweras(q).WhenbuildingaRAGsystem,"
+   "text": "question q, the system first retrieves some context c(q) and then uses the retrieved context to generate an answer as(q). When building a RAG system,"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "we usually do not have access to human-annotated datasetsorreferenceanswers.Wethereforefocusonmetricsthatarefullyself-containedand reference-free.We focus in particular three quality aspects, which we argue are of central importance. First,Faithfulnessreferstotheideathattheanswer should be grounded in the given context.This is important to avoid hallucinations, and to ensure that the retrieved context can act as a justification for the generated answer.Indeed, RAG systems are oftenusedinapplicationswherethefactualconsistency of the generated text w.r.t. the grounded sources is highly important, e.g. in domains such as law, where information is constantly evolving.Second, Answer Relevance refers to the idea that the generated answer should address the actual question that was provided. Finally, Context Relevance refers to the idea that the retrieved context should be focused, containing as little irrelevant information as possible.This is important given the cost associated with feeding long context passages to LLMs.Moreover, when context passages are too long,LLMs are often less effective in exploiting that context, especially for information that is providedinthemiddleofthecontextpassage(Liu et al., 2023)."
+   "text": "we usually do not have access to human-annotated datasets or reference answers. We therefore focus on metrics that are fully self-contained and reference-free. We focus in particular three quality aspects, which we argue are of central importance. First, Faithfulness refers to the idea that the answer should be grounded in the given context. This is important to avoid hallucinations, and to ensure that the retrieved context can act as a justification for the generated answer. Indeed, RAG systems are often used in applications where the factual consistency of the generated text w.r.t. the grounded sources is highly important, e.g. in domains such as law, where information is constantly evolving. Second, Answer Relevance refers to the idea that the generated answer should address the actual question that was provided. Finally, Context Relevance refers to the idea that the retrieved context should be focused, containing as little irrelevant information as possible. This is important given the cost associated with feeding long context passages to LLMs. Moreover, when context passages are too long, LLMs are often less effective in exploiting that context, especially for information that is provided in the middle of the context passage (Liu et al., 2023)."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "We now explain how these three quality aspects canbemeasuredinafullyautomatedway,by promptinganLLM.Inourimplementationand experiments,allpromptsareevaluatedusingthe gpt-3.5-turbo-16kmodel,whichisavailable through the OpenAI API2."
+   "text": "We now explain how these three quality aspects can be measured in a fully automated way, by prompting an LLM. In our implementation and experiments, all prompts are evaluated using the gpt-3.5-turbo-16k model, which is available through the OpenAI API2."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "Faithfulness Wesaythattheansweras(q)is faithfultothecontextc(q)iftheclaimsthatare made in the answer can be inferred from the context.To estimate faithfulness, we first use an LLM to extract a set of statements, S(as(q)).The aim of this step is to decompose longer sentences into shorter and more focused assertions.We use the following prompt for this step3:"
+   "text": "Faithfulness We say that the answer as(q) is faithful to the context c(q) if the claims that are made in the answer can be inferred from the context. To estimate faithfulness, we first use an LLM to extract a set of statements, S(as(q)). The aim of this step is to decompose longer sentences into shorter and more focused assertions. We use the following prompt for this step3:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "Given a question and answer, create one or more statements from each sentence in the given answer. question:[question] answer:[answer]"
+   "text": "Given a question and answer, create one or more statements from each sentence in the given answer. question: [question] answer: [answer]"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "where[question]and[answer]refertothe given question and answer.For each statement si"
+   "text": "where [question] and [answer] refer to the given question and answer. For each statement si"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "2https://platform.openai.com 3To help clarify the task, we include a demonstration as part of the prompt.This demonstration is not explicitly shown in the listing of the prompts throughout this paper."
+   "text": "2https://platform.openai.com 3To help clarify the task, we include a demonstration as part of the prompt. This demonstration is not explicitly shown in the listing of the prompts throughout this paper."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "in S, the LLM determines if si can be inferred from c(q) using a verification function v(si, c(q)).This verification step is carried out using the following prompt:"
+   "text": "in S, the LLM determines if si can be inferred from c(q) using a verification function v(si, c(q)). This verification step is carried out using the following prompt:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "Consider the given context and following statements, then determine whether they are supported by the information present in the context.Provide a brief explanation for each statement before arriving at the verdict (Yes/No).Provide a final verdict for each statement in order at the end in the given format.Do not deviate from the specified format. statement:[statement1] ... statement:[statementn]"
+   "text": "Consider the given context and following statements, then determine whether they are supported by the information present in the context. Provide a brief explanation for each statement before arriving at the verdict (Yes/No). Provide a final verdict for each statement in order at the end in the given format. Do not deviate from the specified format. statement: [statement 1] ... statement: [statement n]"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "The final faithfulness score, F, is then computed as F=|V |"
+   "text": "The final faithfulness score, F, is then computed as F = |V |"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
    "text": "|S|, where |V | is the number of statements that were supported according to the LLM and |S| is the total number of statements."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "Answer relevance We say that the answer as(q) is relevant if it directly addresses the question in an appropriate way.In particular, our assessment of answer relevance does not take into account factuality,butpenalisescaseswheretheansweris incomplete or where it contains redundant information.To estimate answer relevance, for the given answer as(q), we prompt the LLM to generate n potential questions qi based on as(q), as follows:"
+   "text": "Answer relevance We say that the answer as(q) is relevant if it directly addresses the question in an appropriate way. In particular, our assessment of answer relevance does not take into account factuality, but penalises cases where the answer is incomplete or where it contains redundant information. To estimate answer relevance, for the given answer as(q), we prompt the LLM to generate n potential questions qi based on as(q), as follows:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "Generate a question for the given answer. answer:[answer]"
+   "text": "Generate a question for the given answer. answer: [answer]"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "Wethenobtainembeddingsforallquestionsus-"
+   "text": "We then obtain embeddings for all questions us-"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "ingthetext-embedding-ada-002model,availablefromtheOpenAIAPI.Foreachqi,wecalculatethesimilaritysim(q, qi)withtheoriginal question q, as the cosine between the corresponding embeddings.The answer relevance score, AR, for question q is then computed as:"
+   "text": "ing the text-embedding-ada-002 model, available from the OpenAI API. For each qi, we calculate the similarity sim(q, qi) with the original question q, as the cosine between the corresponding embeddings. The answer relevance score, AR, for question q is then computed as:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
    "text": "This metric evaluates how closely the generated answer aligns with the initial question or instruction."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 3,
-   "text": "Contextrelevance Thecontextc(q)isconsidered relevant to the extent that it exclusively contains information that is needed to answer the question.In particular, this metric aims to penalise the"
+   "text": "Context relevance The context c(q) is considered relevant to the extent that it exclusively contains information that is needed to answer the question. In particular, this metric aims to penalise the"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 4,
-   "text": "inclusionofredundantinformation.Toestimate context relevance, given a question qand its context c(q), the LLM extracts a subset of sentences, Sext, from c(q) that are crucial to answer q, using the following prompt:"
+   "text": "inclusion of redundant information. To estimate context relevance, given a question q and its context c(q), the LLM extracts a subset of sentences, Sext, from c(q) that are crucial to answer q, using the following prompt:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 4,
-   "text": "Pleaseextractrelevantsentencesfrom the provided context that can potentially help answer the following question.If no relevantsentencesarefound,orifyou believe the question cannot be answered from the given context, return the phrase \"Insufficient Information\".While extractingcandidatesentencesyou’renotallowed to make any changes to sentences from given context."
+   "text": "Please extract relevant sentences from the provided context that can potentially help answer the following question. If no relevant sentences are found, or if you believe the question cannot be answered from the given context, return the phrase \"Insufficient Information\". While extracting candidate sentences you’re not allowed to make any changes to sentences from given context."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 4,
    "text": "The context relevance score is then computed as:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "3 Evaluation Strategies",
    "page": 4,
    "text": "CR = number of extracted sentences total number of sentences in c(q) (2)"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
-   "text": "Toevaluatetheproposedframework,weideally need examples of question-context-answer triples which are annotated with human judgments.We canthenverifytowhatextentourmetricsagree withhumanassessmentsoffaithfulness,answer relevance and context relevance.Since we are not aware of any publicly available datasets that could be used for this purpose, we created a new dataset, which we refer to as WikiEval4.To construct the dataset, we first selected 50 Wikipedia pages covering events that have happened since the start of 20225.Inselectingthesepages,weprioritised those with recent edits.For each of the 50 pages, we then asked ChatGPT to suggest a question that can be answered based on the introductory section of the page, using the following prompt:"
+   "text": "To evaluate the proposed framework, we ideally need examples of question-context-answer triples which are annotated with human judgments. We can then verify to what extent our metrics agree with human assessments of faithfulness, answer relevance and context relevance. Since we are not aware of any publicly available datasets that could be used for this purpose, we created a new dataset, which we refer to as WikiEval4. To construct the dataset, we first selected 50 Wikipedia pages covering events that have happened since the start of 20225. In selecting these pages, we prioritised those with recent edits. For each of the 50 pages, we then asked ChatGPT to suggest a question that can be answered based on the introductory section of the page, using the following prompt:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
    "text": "Your task is to formulate a question from"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
-   "text": "given context satisfying the rules given below: 1.The question should be fully answered from the given context. 2.The question should be framed from a part that contains non-trivial information. 3.Theanswershouldnotcontainany"
+   "text": "given context satisfying the rules given below: 1. The question should be fully answered from the given context. 2. The question should be framed from a part that contains non-trivial information. 3. The answer should not contain any"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
    "text": "4https://huggingface.co/datasets/ explodinggradients/WikiEval"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
    "text": "5That is, beyond the reported training cutoff of the model we used in our experiments."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
-   "text": "links. 4.The question should be of moderate difficulty. 5.The question must be reasonable and must be understood and responded to by humans. 6.Do not use phrases that ’provided context’, etc in the question context:"
+   "text": "links. 4. The question should be of moderate difficulty. 5. The question must be reasonable and must be understood and responded to by humans. 6. Do not use phrases that ’provided context’, etc in the question context:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
+   "page": 4,
+   "text": "We also used ChatGPT to answer the generated"
+  },
+  {
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
    "text": "question, when given the corresponding introductory section as context, using the following prompt:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
-   "text": "tion from the given context. question:[question] context:[context]"
+   "text": "tion from the given context. question: [question] context: [context]"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
-   "text": "All questions were annotated along the three considered quality dimensions by two annotators. Both annotators were fluent in English and were given clear instructions about the meaning of the three consideredqualitydimensions.Forfaithfulness and context relevance, the two annotators agreed in around 95% of cases.For answer relevance, they agreed in around 90% of the cases.Disagreements were resolved after a discussion between the annotators."
+   "text": "All questions were annotated along the three considered quality dimensions by two annotators. Both annotators were fluent in English and were given clear instructions about the meaning of the three considered quality dimensions. For faithfulness and context relevance, the two annotators agreed in around 95% of cases. For answer relevance, they agreed in around 90% of the cases. Disagreements were resolved after a discussion between the annotators."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
    "text": "Faithfulness To obtain human judgements about faithfulness, we first used ChatGPT to answer the question without access to any additional context. We then asked the annotators to judge which of the"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
-   "text": "two answers was the most faithful (i.e. the standard one or the one generated without context),given the question and corresponding Wikipedia page."
+   "text": "two answers was the most faithful (i.e. the standard one or the one generated without context), given the question and corresponding Wikipedia page."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
-   "text": "Answerrelevance WefirstusedChatGPTto obtaincandidateanswerswithloweranswerrelevance, using the following prompt:"
+   "text": "Answer relevance We first used ChatGPT to obtain candidate answers with lower answer relevance, using the following prompt:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
    "text": "We then asked human annotators to compare this"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
    "text": "answer, and indicate which of the two answers had the highest answer relevance."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 4,
-   "text": "Contextrelevance Tomeasurethisaspect,we first added additional sentences to the context by scraping back-links to the corresponding Wikipedia page.In this way, we were able to add information to the context that was related but less relevant for"
+   "text": "Context relevance To measure this aspect, we first added additional sentences to the context by scraping back-links to the corresponding Wikipedia page. In this way, we were able to add information to the context that was related but less relevant for"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 5,
-   "text": "Table 1:Agreement with human annotators in pairwise comparisons of faithfulness, answer relevance and contextrelevance,usingtheWikEvaldataset(accuracy)."
+   "text": "Table 1: Agreement with human annotators in pairwise comparisons of faithfulness, answer relevance and context relevance, using the WikEval dataset (accuracy)."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "4 The WikiEval Dataset",
    "page": 5,
-   "text": "answeringthequestion.Forthefewpageswithoutanyback-links,weinsteadusedChatGPTto complete the given context."
+   "text": "answering the question. For the few pages without any back-links, we instead used ChatGPT to complete the given context."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5 Experiments",
    "page": 5,
-   "text": "Table 1 analyses the agreement between the metrics proposed in Section 3 and the human assessments from the proposed WikiEval dataset.Each WikiEval instance requires the model to compare"
+   "text": "Table 1 analyses the agreement between the metrics proposed in Section 3 and the human assessments from the proposed WikiEval dataset. Each WikiEval instance requires the model to compare"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5 Experiments",
    "page": 5,
-   "text": "two answers or two context fragments.We count howoftentheanswer/contextpreferredbythe model (i.e. with highest estimated faithfulness, answerrelevance,orcontextrelevance)coincides withtheanswer/contextpreferredbythehuman annotators.Wereporttheresultsintermsofaccuracy (i.e. the fraction of instances on which the model agrees with the annotators)."
+   "text": "two answers or two context fragments. We count how often the answer/context preferred by the model (i.e. with highest estimated faithfulness, answer relevance, or context relevance) coincides with the answer/context preferred by the human annotators. We report the results in terms of accuracy (i.e. the fraction of instances on which the model agrees with the annotators)."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5 Experiments",
    "page": 5,
-   "text": "Toputtheresultsincontext,wecompareour proposed metrics (shown as Ragas in Table 1) with two baseline methods.For the first method, shown as GPT Score, we ask ChatGPT to assign a score between 0 and 10 for the three quality dimensions. Tothisend,weuseapromptthatdescribesthe meaningofthequalitymetricandthenasksto scorethegivenanswer/contextinlinewiththat definition.For instance, for evaluating faithfulness, we used the following prompt:"
+   "text": "To put the results in context, we compare our proposed metrics (shown as Ragas in Table 1) with two baseline methods. For the first method, shown as GPT Score, we ask ChatGPT to assign a score between 0 and 10 for the three quality dimensions. To this end, we use a prompt that describes the meaning of the quality metric and then asks to score the given answer/context in line with that definition. For instance, for evaluating faithfulness, we used the following prompt:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5 Experiments",
    "page": 5,
-   "text": "consistencyoftheansweragainstthe given context.Any claims that are made intheanswerthatcannotbededuced from context should be penalized. Given an answer and context,assign a score for faithfulness in the range 0-10. context:[context] answer:[answer]"
+   "text": "consistency of the answer against the given context. Any claims that are made in the answer that cannot be deduced from context should be penalized. Given an answer and context, assign a score for faithfulness in the range 0-10. context: [context] answer: [answer]"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5 Experiments",
    "page": 5,
    "text": "Ties, where the same score is assigned by the LLM to both answer candidates, were broken randomly. The second baseline, shown as GPT Ranking, instead asks ChatGPT to select the preferred answer/-"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5 Experiments",
    "page": 5,
-   "text": "context.Inthiscase,thepromptagainincludes a definition of the considered quality metric.For instance, for evaluating answer relevance, we used the following prompt:"
+   "text": "context. In this case, the prompt again includes a definition of the considered quality metric. For instance, for evaluating answer relevance, we used the following prompt:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5 Experiments",
    "page": 5,
-   "text": "towhicharesponsedirectlyaddresses and is appropriate for a given question. It penalizes the present of redundant information or incomplete answers given a question.Given an question and answer, rank each answer based on Answer Relevancy. question:[question] answer 1:[answer1] answer 2:[answer2]"
+   "text": "to which a response directly addresses and is appropriate for a given question. It penalizes the present of redundant information or incomplete answers given a question. Given an question and answer, rank each answer based on Answer Relevancy. question: [question] answer 1: [answer 1] answer 2: [answer 2]"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5 Experiments",
    "page": 5,
-   "text": "TheresultsinTable1showthatourproposed metricsaremuchcloseralignedwiththehuman judgements than the predictions from the two baselines.For faithfulness, the Ragas prediction are in general highly accurate.For answer relevance, the agreementislower,butthisislargelyduetothe fact that the differences between the two candidate answers are often very subtle.We found context relevancetobethehardestqualitydimensionto evaluate.In particular, we observed that ChatGPT often struggles with the task of selecting the sentences from the context that are crucial, especially for longer contexts."
-  },
-  {
-   "section": "Conclusion",
-   "heading": "Conclusions",
-   "page": 5,
-   "text": "reference-free evaluation of RAG systems.In particular, we have argued the need for an evaluation framework that can assess faithfulness (i.e. is the answer grounded in the retrieved context), answer relevance(i.e.doestheansweraddressthequestion)andcontextrelevance(i.e.istheretrieved context sufficiently focused).To support the development of such a framework, we have introduced WikiEval,adatasetwhichhumanjudgementsof"
+   "text": "The results in Table 1 show that our proposed metrics are much closer aligned with the human judgements than the predictions from the two baselines. For faithfulness, the Ragas prediction are in general highly accurate. For answer relevance, the agreement is lower, but this is largely due to the fact that the differences between the two candidate answers are often very subtle. We found context relevance to be the hardest quality dimension to evaluate. In particular, we observed that ChatGPT often struggles with the task of selecting the sentences from the context that are crucial, especially for longer contexts."
   },
   {
    "section": "Conclusion",
-   "heading": "Conclusions",
+   "heading": "6 Conclusions",
    "page": 5,
-   "text": "these three different aspects.Finally, we have also described Ragas, our implementation of the three considered quality aspects.This framework is easy touseandcanprovidedeverlopersofRAGsystemswithvaluableinsights,evenintheabsence of any ground truth.Our evaluation on WikiEval hasshownthatthepredictionsfromRagasare closely aligned with human predictions, especially for faithfulness and answer relevance."
+   "text": "We have highlighted the need for automated"
+  },
+  {
+   "section": "Conclusion",
+   "heading": "6 Conclusions",
+   "page": 5,
+   "text": "reference-free evaluation of RAG systems. In particular, we have argued the need for an evaluation framework that can assess faithfulness (i.e. is the answer grounded in the retrieved context), answer relevance (i.e. does the answer address the question) and context relevance (i.e. is the retrieved context sufficiently focused). To support the development of such a framework, we have introduced WikiEval, a dataset which human judgements of"
+  },
+  {
+   "section": "Conclusion",
+   "heading": "6 Conclusions",
+   "page": 5,
+   "text": "these three different aspects. Finally, we have also described Ragas, our implementation of the three considered quality aspects. This framework is easy to use and can provide deverlopers of RAG systems with valuable insights, even in the absence of any ground truth. Our evaluation on WikiEval has shown that the predictions from Ragas are closely aligned with human predictions, especially for faithfulness and answer relevance."
   }
  ]
 }

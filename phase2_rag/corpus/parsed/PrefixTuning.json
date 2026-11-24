@@ -13,717 +13,897 @@
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Fine-tuningistheprevalentparadigmforusing large pretrained language models (LMs) (Radford et al., 2019; Devlin et al., 2019) to perform downstream tasks (e.g., summarization), but it requires updating and storing all the parameters of the LM. Consequently,tobuildanddeployNLPsystems thatrelyonlargepretrainedLMs,onecurrently needs to store a modiﬁed copy of the LM parameters for each task.This can be prohibitively expensive, given the large size of current LMs; for example, GPT-2 has 774M parameters (Radford et al., 2019)andGPT-3has175Bparameters(Brown et al., 2020)."
+   "text": "Fine-tuning is the prevalent paradigm for using large pretrained language models (LMs) (Radford et al., 2019; Devlin et al., 2019) to perform downstream tasks (e.g., summarization), but it requires updating and storing all the parameters of the LM."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Consequently, to build and deploy NLP systems",
    "page": 1,
-   "text": "A natural approach to this problem is lightweight ﬁne-tuning, which freezes most of the pretrained parametersandaugmentsthemodelwithsmall trainablemodules.Forexample,adapter-tuning"
+   "text": "that rely on large pretrained LMs, one currently needs to store a modiﬁed copy of the LM parameters for each task. This can be prohibitively expensive, given the large size of current LMs; for example, GPT-2 has 774M parameters (Radford et al., 2019) and GPT-3 has 175B parameters (Brown et al., 2020)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "A natural approach to this problem is lightweight",
+   "page": 1,
+   "text": "ﬁne-tuning, which freezes most of the pretrained parameters and augments the model with small trainable modules. For example, adapter-tuning"
+  },
+  {
+   "section": "Method",
+   "heading": "A natural approach to this problem is lightweight",
    "page": 1,
    "text": "Percy Liang Stanford University pliang@cs.stanford.edu"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "A natural approach to this problem is lightweight",
    "page": 1,
-   "text": "Figure1: Fine-tuning(top)updatesallTransformer parameters (the red Transformer box) and requires storingafullmodelcopyforeachtask. Wepropose preﬁx-tuning (bottom),which freezes the Transformer parametersandonlyoptimizesthepreﬁx(theredpreﬁxblocks).Consequently,weonlyneedtostorethe preﬁx for each task, making preﬁx-tuning modular and space-efﬁcient.Notethateachverticalblockdenote transformer activations at one time step."
+   "text": "Figure 1: Fine-tuning (top) updates all Transformer parameters (the red Transformer box) and requires storing a full model copy for each task. We propose preﬁx-tuning (bottom), which freezes the Transformer parameters and only optimizes the preﬁx (the red preﬁx blocks). Consequently, we only need to store the preﬁx for each task, making preﬁx-tuning modular and space-efﬁcient. Note that each vertical block denote transformer activations at one time step."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "A natural approach to this problem is lightweight",
    "page": 1,
-   "text": "(Rebufﬁet al., 2017; Houlsby et al., 2019) inserts additional task-speciﬁc layers between the layers ofpretrainedlanguagemodels.Adapter-tuning haspromisingperformanceonnaturallanguage understanding and generation benchmarks, attaining comparable performance with ﬁne-tuning while adding only around 2-4% task-speciﬁc parameters (Houlsby et al., 2019; Lin et al., 2020)."
+   "text": "(Rebufﬁet al., 2017; Houlsby et al., 2019) inserts additional task-speciﬁc layers between the layers of pretrained language models. Adapter-tuning has promising performance on natural language understanding and generation benchmarks, attaining comparable performance with ﬁne-tuning while adding only around 2-4% task-speciﬁc parameters (Houlsby et al., 2019; Lin et al., 2020)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "A natural approach to this problem is lightweight",
    "page": 1,
-   "text": "On the extreme end, GPT-3 (Brown et al., 2020) can be deployed without any task-speciﬁc tuning. Instead, users prepend a natural language task instruction(e.g.,TL;DRforsummarization)anda few examples to the task input; then generate the outputfromtheLM.Thisapproachisknownas in-context learning or prompting."
+   "text": "On the extreme end, GPT-3 (Brown et al., 2020) can be deployed without any task-speciﬁc tuning. Instead, users prepend a natural language task instruction (e.g., TL;DR for summarization) and a few examples to the task input; then generate the output from the LM. This approach is known as in-context learning or prompting."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "A natural approach to this problem is lightweight",
    "page": 1,
-   "text": "Inthispaper,weproposepreﬁx-tuning,a lightweight alternative to ﬁne-tuning for natural language generation (NLG) tasks, inspired by prompting.Consider the task of generating a textual de-"
+   "text": "In this paper, we propose preﬁx-tuning, a lightweight alternative to ﬁne-tuning for natural language generation (NLG) tasks, inspired by prompting. Consider the task of generating a textual de-"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "A natural approach to this problem is lightweight",
    "page": 2,
-   "text": "scriptionofadatatable,asshowninFigure1, wherethetaskinputisalinearizedtable(e.g., “name:Starbucks | type:coffee shop”) and the out-"
+   "text": "scription of a data table, as shown in Figure 1, where the task input is a linearized table (e.g., “name: Starbucks | type: coffee shop”) and the out-"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "A natural approach to this problem is lightweight",
    "page": 2,
-   "text": "put is a textual description (e.g., “Starbucks serves coffee.”).Preﬁx-tuningprependsasequenceof continuous task-speciﬁc vectors to the input, which we call a preﬁx, depicted by red blocks in Figure 1 (bottom).For subsequent tokens, the Transformer can attend to the preﬁx as if it were a sequence of “virtual tokens”, but unlike prompting, the preﬁx"
+   "text": "put is a textual description (e.g., “Starbucks serves coffee.”). Preﬁx-tuning prepends a sequence of continuous task-speciﬁc vectors to the input, which we call a preﬁx, depicted by red blocks in Figure 1 (bottom). For subsequent tokens, the Transformer can attend to the preﬁx as if it were a sequence of “virtual tokens”, but unlike prompting, the preﬁx"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "A natural approach to this problem is lightweight",
    "page": 2,
-   "text": "consists entirely of free parameters which do not correspond to real tokens.In contrast to ﬁne-tuning in Figure 1 (top),which updates all Transformer parameters and thus requires storing a tuned copy of the model for each task, preﬁx-tuning only optimizesthepreﬁx.Consequently,weonlyneed to store one copy of the large Transformer and a learned task-speciﬁc preﬁx, yielding a very small overhead for each additional task (e.g., 250K parameters for table-to-text)."
+   "text": "consists entirely of free parameters which do not correspond to real tokens. In contrast to ﬁne-tuning in Figure 1 (top), which updates all Transformer parameters and thus requires storing a tuned copy of the model for each task, preﬁx-tuning only optimizes the preﬁx. Consequently, we only need to store one copy of the large Transformer and a learned task-speciﬁc preﬁx, yielding a very small overhead for each additional task (e.g., 250K parameters for table-to-text)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "A natural approach to this problem is lightweight",
    "page": 2,
-   "text": "In contrast to ﬁne-tuning, preﬁx-tuning is modular:wetrainanupstreampreﬁxwhichsteersa downstream LM, which remains unmodiﬁed.Thus, asingleLMcansupportmanytasksatonce.In the context of personalization where the tasks correspond to different users (Shokri and Shmatikov, 2015; McMahan et al., 2016), we could have a separate preﬁx for each user trained only on that user’s data,therebyavoidingdatacross-contamination. Moreover, the preﬁx-based architecture enables us to even process examples from multiple users/tasks inasinglebatch,somethingthatisnotpossible with other lightweight ﬁne-tuning approaches."
+   "text": "In contrast to ﬁne-tuning, preﬁx-tuning is modular: we train an upstream preﬁx which steers a downstream LM, which remains unmodiﬁed. Thus, a single LM can support many tasks at once. In the context of personalization where the tasks correspond to different users (Shokri and Shmatikov, 2015; McMahan et al., 2016), we could have a separate preﬁx for each user trained only on that user’s data, thereby avoiding data cross-contamination."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Moreover, the preﬁx-based architecture enables us",
    "page": 2,
-   "text": "We evaluate preﬁx-tuning on table-to-text generationusingGPT-2andabstractivesummarization using BART. In terms of storage, preﬁx-tuning stores 1000x fewer parameters than ﬁne-tuning.In terms of performance when trained on full datasets, preﬁx-tuningandﬁne-tuningarecomparablefor table-to-text(§6.1),whilepreﬁx-tuningsuffers a small degradation for summarization (§6.2). In lowdata settings, preﬁx-tuning on average outperforms ﬁne-tuning on both tasks (§6.3).Preﬁx-tuning also extrapolates better to tables (for table-to-text) and articles(forsummarization)withunseentopics (§6.4)."
+   "text": "to even process examples from multiple users/tasks in a single batch, something that is not possible with other lightweight ﬁne-tuning approaches."
+  },
+  {
+   "section": "Method",
+   "heading": "Moreover, the preﬁx-based architecture enables us",
+   "page": 2,
+   "text": "We evaluate preﬁx-tuning on table-to-text generation using GPT-2 and abstractive summarization using BART. In terms of storage, preﬁx-tuning stores 1000x fewer parameters than ﬁne-tuning. In terms of performance when trained on full datasets, preﬁx-tuning and ﬁne-tuning are comparable for table-to-text (§6.1), while preﬁx-tuning suffers a small degradation for summarization (§6.2). In lowdata settings, preﬁx-tuning on average outperforms ﬁne-tuning on both tasks (§6.3). Preﬁx-tuning also extrapolates better to tables (for table-to-text) and articles (for summarization) with unseen topics (§6.4)."
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 2,
-   "text": "Fine-tuningfornaturallanguagegeneration. Currentstate-of-the-artsystemsfornaturallanguagegenerationarebasedonﬁne-tuningpre-"
+   "text": "Fine-tuning for natural language generation."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "Current state-of-the-art systems for natural lan-",
    "page": 2,
-   "text": "trainedLMs.Fortable-to-textgeneration,Kale (2020)ﬁne-tunesasequence-to-sequencemodel (T5; Raffel et al., 2020).For extractive and abstractive summarization, researchers ﬁne-tune masked language models (e.g., BERT; Devlin et al., 2019) andencode-decodermodels(e.g.,BART;Lewis et al., 2020) respectively (Zhong et al., 2020; Liu and Lapata, 2019; Raffel et al., 2020).For other conditionalNLGtaskssuchasmachinetranslation and dialogue generation, ﬁne-tuning is also the prevalent paradigm (Zhang et al., 2020c; Stickland et al., 2020; Zhu et al., 2020; Liu et al., 2020).In this paper, we focus on table-to-text using GPT-2 and summarization using BART, but preﬁx-tuning canbeappliedtoothergenerationtasksandpretrained models."
+   "text": "guage generation are based on ﬁne-tuning pre-"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "Current state-of-the-art systems for natural lan-",
    "page": 2,
-   "text": "Lightweight ﬁne-tuning. Lightweight ﬁnetuningfreezesmostofthepretrainedparameters andmodiﬁesthepretrainedmodelwithsmall trainable modules.The key challenge is to identify high-performing architectures of the modules and the subset of pretrained parameters to tune.One lineofresearchconsidersremovingparameters: some model weights are ablated away by training a binary mask over model parameters (Zhao et al., 2020;Radiya-DixitandWang,2020).Another lineofresearchconsidersinsertingparameters. For example, Zhang et al. (2020a) trains a “side” network that is fused with the pretrained model via summation; adapter-tuning inserts task-speciﬁc layers (adapters) between each layer of the pretrained LM (Houlsby et al., 2019; Lin et al., 2020; Rebufﬁ etal.,2017;Pfeifferetal.,2020).Comparedto this line of work, which tunes around 3.6% of the LM parameters, our method obtains a further 30x reduction in task-speciﬁc parameters, tuning only 0.1% while maintaining comparable performance."
+   "text": "trained LMs. For table-to-text generation, Kale (2020) ﬁne-tunes a sequence-to-sequence model (T5; Raffel et al., 2020). For extractive and abstractive summarization, researchers ﬁne-tune masked language models (e.g., BERT; Devlin et al., 2019) and encode-decoder models (e.g., BART; Lewis et al., 2020) respectively (Zhong et al., 2020; Liu and Lapata, 2019; Raffel et al., 2020). For other conditional NLG tasks such as machine translation and dialogue generation, ﬁne-tuning is also the prevalent paradigm (Zhang et al., 2020c; Stickland et al., 2020; Zhu et al., 2020; Liu et al., 2020). In this paper, we focus on table-to-text using GPT-2 and summarization using BART, but preﬁx-tuning can be applied to other generation tasks and pretrained models."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "Current state-of-the-art systems for natural lan-",
    "page": 2,
-   "text": "Prompting. Promptingmeansprependinginstructions and a few examples to the task input and generating the output from the LM. GPT-3 (Brown etal.,2020)usesmanuallydesignedpromptsto adaptitsgenerationfordifferenttasks,andthis framework is termed in-context learning.However, sinceTransformerscanonlyconditionona bounded-length context (e.g., 2048 tokens for GPT- 3),in-contextlearningisunabletofullyexploit training sets longer than the context window.Sun and Lai (2020) also prompt by keywords to control forsentimentortopicofthegeneratedsentence. Innaturallanguageunderstandingtasks,prompt"
+   "text": "Lightweight ﬁne-tuning. Lightweight ﬁnetuning freezes most of the pretrained parameters and modiﬁes the pretrained model with small trainable modules. The key challenge is to identify high-performing architectures of the modules and the subset of pretrained parameters to tune. One line of research considers removing parameters: some model weights are ablated away by training a binary mask over model parameters (Zhao et al., 2020; Radiya-Dixit and Wang, 2020). Another line of research considers inserting parameters. For example, Zhang et al. (2020a) trains a “side” network that is fused with the pretrained model via summation; adapter-tuning inserts task-speciﬁc layers (adapters) between each layer of the pretrained LM (Houlsby et al., 2019; Lin et al., 2020; Rebufﬁ et al., 2017; Pfeiffer et al., 2020). Compared to this line of work, which tunes around 3.6% of the"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "LM parameters, our method obtains a further 30x",
+   "page": 2,
+   "text": "reduction in task-speciﬁc parameters, tuning only 0.1% while maintaining comparable performance."
+  },
+  {
+   "section": "Method",
+   "heading": "LM parameters, our method obtains a further 30x",
+   "page": 2,
+   "text": "Prompting. Prompting means prepending instructions and a few examples to the task input and generating the output from the LM. GPT-3 (Brown et al., 2020) uses manually designed prompts to adapt its generation for different tasks, and this framework is termed in-context learning. However, since Transformers can only condition on a bounded-length context (e.g., 2048 tokens for GPT- 3), in-context learning is unable to fully exploit training sets longer than the context window. Sun and Lai (2020) also prompt by keywords to control for sentiment or topic of the generated sentence. In natural language understanding tasks, prompt"
+  },
+  {
+   "section": "Method",
+   "heading": "LM parameters, our method obtains a further 30x",
    "page": 3,
-   "text": "engineering has been explored in prior works for models like BERT and RoBERTa (Liu et al., 2019; Jiang et al., 2020; Schick and Sch¨utze, 2020).For example, AutoPrompt (Shin et al., 2020) searches for a sequence of discrete trigger words and concatenates it with each input to elicit sentiment or factual knowledge from a masked LM. In contrast withAutoPrompt,ourmethodoptimizescontinuouspreﬁxes,whicharemoreexpressive(§7.2); moreover, we focus on language generation tasks."
+   "text": "engineering has been explored in prior works for models like BERT and RoBERTa (Liu et al., 2019; Jiang et al., 2020; Schick and Sch¨utze, 2020). For example, AutoPrompt (Shin et al., 2020) searches for a sequence of discrete trigger words and concatenates it with each input to elicit sentiment or factual knowledge from a masked LM. In contrast with AutoPrompt, our method optimizes continuous preﬁxes, which are more expressive (§7.2); moreover, we focus on language generation tasks."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "LM parameters, our method obtains a further 30x",
    "page": 3,
-   "text": "Continuous vectors have been used to steer language models; for example, Subramani et al. (2020) showedthatapretrainedLSTMlanguagemodel can reconstruct arbitrary sentences by optimizing a continuous vector for each sentence, making the vector input-speciﬁc.In contrast, preﬁx-tuning optimizes a task-speciﬁc preﬁx that applies to all instances of that task.As a result, unlike the previous work whose application is limited to sentence reconstruction, preﬁx-tuning can be applied to NLG tasks."
+   "text": "Continuous vectors have been used to steer language models; for example, Subramani et al. (2020) showed that a pretrained LSTM language model can reconstruct arbitrary sentences by optimizing a continuous vector for each sentence, making the vector input-speciﬁc. In contrast, preﬁx-tuning optimizes a task-speciﬁc preﬁx that applies to all instances of that task. As a result, unlike the previous work whose application is limited to sentence reconstruction, preﬁx-tuning can be applied to NLG tasks."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "LM parameters, our method obtains a further 30x",
    "page": 3,
-   "text": "Controllablegeneration. Controllablegeneration aims to steer a pretrained language model to match a sentence level attribute (e.g., positive sentiment or topic on sports).Such control can happen at training time:Keskar et al. (2019) pretrains the language model (CTRL) to condition on metadata such as keywords or URLs.Additionally, the control can happen at decoding time, by weighted decoding (GeDi, Krause et al., 2020) or iteratively updating the past activations (PPLM, Dathathri et al., 2020).However, there is no straightforward way to apply these controllable generation techniques to enforce ﬁne-grained control over generated contents, as demanded by tasks like table-to-text and summarization."
+   "text": "Controllable generation. Controllable generation aims to steer a pretrained language model to match a sentence level attribute (e.g., positive sentiment or topic on sports). Such control can happen at training time: Keskar et al. (2019) pretrains the language model (CTRL) to condition on metadata such as keywords or URLs. Additionally, the control can happen at decoding time, by weighted decoding (GeDi, Krause et al., 2020) or iteratively updating the past activations (PPLM, Dathathri et al., 2020). However, there is no straightforward way to apply these controllable generation techniques to enforce ﬁne-grained control over generated contents, as demanded by tasks like table-to-text and summarization."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "3 Problem Statement",
    "page": 3,
-   "text": "Consider a conditional generation task where the input is a context x and the output y is a sequence of tokens.We focus on two tasks,shown in Figure 2 (right):In table-to-text,x corresponds to a linearized data table and y is a textual description; in summarization,x is an article and yis a short summary."
+   "text": "Consider a conditional generation task where the input is a context x and the output y is a sequence of tokens. We focus on two tasks, shown in Figure 2 (right): In table-to-text, x corresponds to a linearized data table and y is a textual description; in summarization, x is an article and y is a short summary."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "Assume we have an autoregressive language model",
    "page": 3,
-   "text": "Assume we have an autoregressive language model pφ(y| x) based on the Transformer (Vaswani et al., 2017)architecture(e.g.,GPT-2;Radfordetal.,"
+   "text": "pφ(y | x) based on the Transformer (Vaswani et al., 2017) architecture (e.g., GPT-2; Radford et al.,"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "Assume we have an autoregressive language model",
    "page": 3,
-   "text": "2019)andparametrizedbyφ.AsshowninFigure 2 (top), let z= [x; y] be the concatenation of x and y; let Xidx denote the sequence of indices that corresponds to x, and Yidx denote the same for y."
+   "text": "2019) and parametrized by φ. As shown in Figure 2 (top), let z = [x; y] be the concatenation of x and y; let Xidx denote the sequence of indices that corresponds to x, and Yidx denote the same for y."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "Assume we have an autoregressive language model",
    "page": 3,
-   "text": "The activation at time step i is hi∈Rd, where hi= [h(1)"
+   "text": "The activation at time step i is hi ∈ Rd, where hi = [h(1)"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "Assume we have an autoregressive language model",
    "page": 3,
    "text": "i ] is a concatenation of all activation layers at this time step, and h(j)"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "Assume we have an autoregressive language model",
    "page": 3,
    "text": "i is the activation of the j-th Transformer layer at time step i.1"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "The autoregressive Transformer model computes",
    "page": 3,
-   "text": "The autoregressive Transformer model computes hi as a function of zi and the past activations in its left context, as follows:"
+   "text": "hi as a function of zi and the past activations in its left context, as follows:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "The autoregressive Transformer model computes",
    "page": 3,
-   "text": "where the last layer ofhiis used to compute the distribution for the next token:pφ(zi+1|h≤i)= softmax(Wφh(n)"
+   "text": "where the last layer of hi is used to compute the distribution for the next token: pφ(zi+1 | h≤i) = softmax(Wφ h(n)"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "The autoregressive Transformer model computes",
    "page": 3,
    "text": "i ) and Wφ is a pretrained matrix that map h(n)"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "We can also use an encoder-decoder architecture",
    "page": 3,
-   "text": "We can also use an encoder-decoder architecture (e.g., BART; Lewis et al., 2020) to model pφ(y| x), wherexisencodedbythebidirectionalencoder, and the decoder predicts y autoregressively (conditioned on the encoded x and its left context).We use the same indexing and activation notation, as showninFigure2(bottom).hiforalli∈Xidx is computed by the bidirectional Transformer encoder;hiforalli∈Yidxiscomputedbytheautoregressive decoder using the same equation (1)."
+   "text": "(e.g., BART; Lewis et al., 2020) to model pφ(y | x), where x is encoded by the bidirectional encoder, and the decoder predicts y autoregressively (conditioned on the encoded x and its left context). We use the same indexing and activation notation, as shown in Figure 2 (bottom). hi for all i ∈ Xidx is computed by the bidirectional Transformer encoder; hi for all i ∈ Yidx is computed by the autoregressive decoder using the same equation (1)."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "In the ﬁne-tuning framework, we initialize with the",
    "page": 3,
-   "text": "In the ﬁne-tuning framework, we initialize with the pretrained parameters φ.Here pφ is a trainable language model distribution and we perform gradient updates on the following log-likelihood objective:"
+   "text": "pretrained parameters φ. Here pφ is a trainable language model distribution and we perform gradient updates on the following log-likelihood objective:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4 Preﬁx-Tuning",
    "page": 3,
-   "text": "ﬁne-tuningforconditionalgenerationtasks.We ﬁrst provide intuition in §4.1 before deﬁning our method formally in §4.2."
+   "text": "We propose preﬁx-tuning as an alternative to"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4 Preﬁx-Tuning",
    "page": 3,
-   "text": "1h(n) i iscomposedofakey-valuepair.InGPT-2,the dimension of each key and value is 1024."
+   "text": "ﬁne-tuning for conditional generation tasks. We ﬁrst provide intuition in §4.1 before deﬁning our method formally in §4.2."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4 Preﬁx-Tuning",
+   "page": 3,
+   "text": "1h(n) i is composed of a key-value pair. In GPT-2, the dimension of each key and value is 1024."
+  },
+  {
+   "section": "Method",
+   "heading": "4 Preﬁx-Tuning",
    "page": 4,
-   "text": "Figure 2:An annotated example of preﬁx-tuning using an autoregressive LM (top) and an encoder-decoder model (bottom).The preﬁx activations ∀i ∈Pidx, hiare drawn from a trainable matrix Pθ.The remaining activations are computed by the Transformer."
+   "text": "Figure 2: An annotated example of preﬁx-tuning using an autoregressive LM (top) and an encoder-decoder model (bottom). The preﬁx activations ∀i ∈ Pidx, hi are drawn from a trainable matrix Pθ. The remaining activations are computed by the Transformer."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.1 Intuition",
    "page": 4,
-   "text": "Based on intuition from prompting, we believe that having a proper context can steer the LM without changing its parameters.For example, if we want the LM to generate a word (e.g., Obama), we can prepend its common collocations as context (e.g., Barack), and the LM will assign much higher probability to the desired word.Extending this intuition beyond generating a single word or sentence, we want to ﬁnd a context that steers the LM to solve anNLGtask.Intuitively,thecontextcaninﬂuence the encoding of x by guiding what to extract from x;and can inﬂuence the generation of yby steering the next token distribution.However, it’s non-obvious whether such a context exists.Natural languagetaskinstructions(e.g.,“summarizethe following table in one sentence”) might guide an expert annotator to solve the task, but fail for most pretrainedLMs.2Data-drivenoptimizationover thediscreteinstructionsmighthelp,butdiscrete optimization is computationally challenging."
+   "text": "Based on intuition from prompting, we believe that having a proper context can steer the LM without changing its parameters. For example, if we want the LM to generate a word (e.g., Obama), we can prepend its common collocations as context (e.g., Barack), and the LM will assign much higher probability to the desired word. Extending this intuition beyond generating a single word or sentence, we want to ﬁnd a context that steers the LM to solve an NLG task. Intuitively, the context can inﬂuence the encoding of x by guiding what to extract from x; and can inﬂuence the generation of y by steering the next token distribution. However, it’s non-obvious whether such a context exists. Natural language task instructions (e.g., “summarize the following table in one sentence”) might guide an expert annotator to solve the task, but fail for most pretrained LMs.2 Data-driven optimization over the discrete instructions might help, but discrete optimization is computationally challenging."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.1 Intuition",
    "page": 4,
-   "text": "Instead of optimizing over discrete tokens, we can optimize the instruction as continuous word embeddings, whose effects will be propagated upward to all Transformer activation layers and rightward to subsequent tokens.This is strictly more expressive than a discrete prompt which requires matchingtheembeddingofarealword.Meanwhile, this is less expressive than intervening all layers of the activations (§7.2), which avoids long-range dependencies and includes more tunable parameters. Preﬁx-tuning, therefore, optimizes all layers of the preﬁx."
+   "text": "Instead of optimizing over discrete tokens, we can optimize the instruction as continuous word embeddings, whose effects will be propagated upward to all Transformer activation layers and rightward to subsequent tokens. This is strictly more expressive than a discrete prompt which requires matching the embedding of a real word. Meanwhile, this is less expressive than intervening all layers of the activations (§7.2), which avoids long-range dependencies and includes more tunable parameters. Preﬁx-tuning, therefore, optimizes all layers of the preﬁx."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.1 Intuition",
    "page": 4,
    "text": "2In our preliminary experiments, GPT-2 and BART fail in this setting; the only exception is GPT-3."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Method",
    "page": 4,
-   "text": "Preﬁx-tuning prepends a preﬁx for an autoregressive LM to obtain z= [PREFIX; x; y], or prepends preﬁxesforbothencoderandencodertoobtain z= [PREFIX; x; PREFIX′; y], as shown in Figure 2. Here, Pidx denotes the sequence of preﬁx indices, and we use |Pidx| to denote the length of the preﬁx."
+   "text": "Preﬁx-tuning prepends a preﬁx for an autoregressive LM to obtain z = [PREFIX; x; y], or prepends preﬁxes for both encoder and encoder to obtain z = [PREFIX; x; PREFIX′; y], as shown in Figure 2. Here, Pidx denotes the sequence of preﬁx indices, and we use |Pidx| to denote the length of the preﬁx."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Method",
    "page": 4,
-   "text": "Wefollowtherecurrencerelationinequation(1),exceptthatthepreﬁxarefreeparameters.Preﬁx-tuning initializes a trainable matrix Pθ (parametrized by θ) of dimension |Pidx| × dim(hi) to store the preﬁx parameters."
+   "text": "We follow the recurrence relation in equation (1), except that the preﬁx are free parameters. Preﬁx-tuning initializes a trainable matrix Pθ (parametrized by θ) of dimension |Pidx| × dim(hi) to store the preﬁx parameters."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Method",
    "page": 4,
-   "text": "The training objective is the same as equation (2), but the set of trainable parameters changes:the language model parameters φ are ﬁxed and the preﬁx parameters θ are the only trainable parameters."
+   "text": "The training objective is the same as equation (2), but the set of trainable parameters changes: the language model parameters φ are ﬁxed and the preﬁx parameters θ are the only trainable parameters."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Method",
    "page": 4,
-   "text": "Here, hi (for all i) is a function of the trainable Pθ.When i ∈Pidx, this is clear because hi copies directly from Pθ.When i̸ ∈Pidx, histill depends onPθ,becausethepreﬁxactivationsarealways intheleftcontextandwillthereforeaffectany activations to its right."
+   "text": "Here, hi (for all i) is a function of the trainable Pθ. When i ∈ Pidx, this is clear because hi copies directly from Pθ. When i̸ ∈ Pidx, hi still depends on Pθ, because the preﬁx activations are always in the left context and will therefore affect any activations to its right."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "Empirically, directly updating the Pθ parameters",
    "page": 4,
-   "text": "4.3 Parametrization of Pθ Empirically,directly updating thePθparameters leadstounstableoptimizationandaslightdrop in performance.3So we reparametrize the matrix Pθ[i, :] =MLPθ(P′"
+   "text": "leads to unstable optimization and a slight drop in performance.3 So we reparametrize the matrix Pθ[i, :] = MLPθ(P′"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "Empirically, directly updating the Pθ parameters",
    "page": 4,
-   "text": "θ) composed with a large feedforward neural network (MLPθ).Note that Pθand P′"
+   "text": "θ) composed with a large feedforward neural network (MLPθ). Note that Pθ and P′"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "Empirically, directly updating the Pθ parameters",
    "page": 4,
-   "text": "3Weﬁndinpreliminaryexperimentsthatdirectlyoptimizingthepreﬁxisverysensitivetothelearningrateand initialization."
+   "text": "3We ﬁnd in preliminary experiments that directly optimizing the preﬁx is very sensitive to the learning rate and initialization."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "Empirically, directly updating the Pθ parameters",
    "page": 5,
-   "text": "dimension(i.e.thepreﬁxlength),butdifferent columnsdimension.4Oncetrainingiscomplete, these reparametrization parameters can be dropped, and only the preﬁx (Pθ) needs to be saved."
+   "text": "dimension (i.e. the preﬁx length), but different columns dimension.4 Once training is complete, these reparametrization parameters can be dropped, and only the preﬁx (Pθ) needs to be saved."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5.1 Datasets and Metrics",
    "page": 5,
-   "text": "Weevaluateonthreestandardneuralgeneration"
+   "text": "We evaluate on three standard neural generation"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5.1 Datasets and Metrics",
    "page": 5,
-   "text": "datasets for the table-to-text task:E2E (Novikova et al., 2017), WebNLG (Gardent et al., 2017), and DART(Radevetal.,2020).Thedatasetsareordered by increasing complexity and size.E2E only has 1 domain (i.e.restaurant reviews); WebNLG has 14 domains, and DART is open-domain, using open-domain tables from Wikipedia."
+   "text": "datasets for the table-to-text task: E2E (Novikova et al., 2017), WebNLG (Gardent et al., 2017), and DART (Radev et al., 2020). The datasets are ordered by increasing complexity and size. E2E only has 1 domain (i.e. restaurant reviews); WebNLG has 14 domains, and DART is open-domain, using open-domain tables from Wikipedia."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5.1 Datasets and Metrics",
    "page": 5,
-   "text": "TheE2Edatasetcontainsapproximately50K examples with 8 distinct ﬁelds; it contains multiple test references for one source table, and the average output length is 22.9.We use the ofﬁcial evaluation script, which reports BLEU (Papineni et al., 2002), NIST(BelzandReiter,2006),METEOR(Lavie and Agarwal, 2007), ROUGE-L (Lin, 2004), and CIDEr (Vedantam et al., 2015)."
+   "text": "The E2E dataset contains approximately 50K examples with 8 distinct ﬁelds; it contains multiple test references for one source table, and the average output length is 22.9. We use the ofﬁcial evaluation script, which reports BLEU (Papineni et al., 2002), NIST (Belz and Reiter, 2006), METEOR (Lavie and Agarwal, 2007), ROUGE-L (Lin, 2004), and CIDEr (Vedantam et al., 2015)."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "5.1 Datasets and Metrics",
    "page": 5,
-   "text": "The WebNLG (Gardent et al., 2017) dataset consists of 22K examples, and the input x is a sequence of (subject, property, object) triples.The average output length is 22.5.In the training and validation splits, the input describes entities from 9 distinct DBpediacategories(e.g.,Monument).Thetest splitconsistsoftwoparts:theﬁrsthalfcontains DBcategoriesseenintrainingdata,andthesecond half contains 5 unseen categories.These unseen categories are used to evaluate extrapolation. We use the ofﬁcial evaluation script, which reports"
+   "text": "The WebNLG (Gardent et al., 2017) dataset consists of 22K examples, and the input x is a sequence of (subject, property, object) triples. The average output length is 22.5. In the training and validation splits, the input describes entities from 9 distinct DBpedia categories (e.g., Monument). The test split consists of two parts: the ﬁrst half contains DB categories seen in training data, and the second half contains 5 unseen categories. These unseen categories are used to evaluate extrapolation."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "We use the ofﬁcial evaluation script, which reports",
    "page": 5,
    "text": "BLEU, METEOR and TER (Snover et al., 2006)."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "We use the ofﬁcial evaluation script, which reports",
    "page": 5,
-   "text": "DART (Radev et al., 2020) is an open domain table-to-textdataset,withsimilarinputformat (entity-relation-entity triples) as WebNLG. The average output length is 21.6.It consists of 82K examples from WikiSQL, WikiTableQuestions, E2E, andWebNLGandappliessomemanualorautomated conversion.We use the ofﬁcial evaluation script and report BLEU, METEOR, TER, Mover- Score (Zhao et al., 2019), BERTScore (Zhang et al., 2020b) and BLEURT (Sellam et al., 2020). For the summarization task, we use the XSUM (Narayan et al., 2018) dataset, which is an abstrac-"
+   "text": "DART (Radev et al., 2020) is an open domain table-to-text dataset, with similar input format (entity-relation-entity triples) as WebNLG. The average output length is 21.6. It consists of 82K examples from WikiSQL, WikiTableQuestions, E2E, and WebNLG and applies some manual or automated conversion. We use the ofﬁcial evaluation script and report BLEU, METEOR, TER, Mover- Score (Zhao et al., 2019), BERTScore (Zhang et al., 2020b) and BLEURT (Sellam et al., 2020). For the summarization task, we use the XSUM (Narayan et al., 2018) dataset, which is an abstrac-"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "We use the ofﬁcial evaluation script, which reports",
    "page": 5,
-   "text": "4Pθhasadimensionof|Pidx|× dim(hi)whilePθhas adimensionof|Pidx|×k,wherewechoosek=512for table-to-text and 800 for summarization.MLPθmaps from dimension k to dim(hi)"
+   "text": "4Pθ has a dimension of |Pidx| × dim(hi) while Pθ has a dimension of |Pidx| × k, where we choose k = 512 for table-to-text and 800 for summarization. MLPθ maps from dimension k to dim(hi)"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Results",
+   "heading": "We use the ofﬁcial evaluation script, which reports",
    "page": 5,
-   "text": "tive summarization dataset on news articles.There are 225K examples.The average length of the articles is 431 words and the average length of the summaries is 23.3.We report ROUGE-1, ROUGE-"
+   "text": "tive summarization dataset on news articles. There are 225K examples. The average length of the articles is 431 words and the average length of the summaries is 23.3. We report ROUGE-1, ROUGE- 2 and ROUGE-L."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "5.2 Methods",
    "page": 5,
-   "text": "Fortable-to-textgeneration,wecomparepreﬁxtuning with three other methods: ﬁne-tuning (FINE-"
+   "text": "For table-to-text generation, we compare preﬁxtuning with three other methods: ﬁne-tuning (FINE-"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "5.2 Methods",
    "page": 5,
-   "text": "TUNE), ﬁne-tuning only the top 2 layers (FT-TOP2), and adapter-tuning (ADAPTER).5We also report the current state-of-the-art results on these datasets: OnE2E,Shenetal.(2019)usesapragmatically informed model without pretraining.On WebNLG, Kale(2020)ﬁne-tunesT5-large.OnDART,no ofﬁcial models trained on this dataset version are released.6For summarization, we compare against ﬁne-tuning BART (Lewis et al., 2020)."
+   "text": "TUNE), ﬁne-tuning only the top 2 layers (FT-TOP2), and adapter-tuning (ADAPTER).5 We also report the current state-of-the-art results on these datasets: On E2E, Shen et al. (2019) uses a pragmatically informed model without pretraining. On WebNLG, Kale (2020) ﬁne-tunes T5-large. On DART, no ofﬁcial models trained on this dataset version are released.6 For summarization, we compare against ﬁne-tuning BART (Lewis et al., 2020)."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "5.3 Architectures and Hyperparameters",
    "page": 5,
-   "text": "For table-to-text, we use GPT-2MEDIUMand GPT- 2LARGE; the source tables are linearized.7For summarization, we use BARTLARGE,8and the source articles are truncated to 512 BPE tokens."
+   "text": "For table-to-text, we use GPT-2MEDIUM and GPT-"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "2LARGE; the source tables are linearized.7 For sum-",
    "page": 5,
-   "text": "OurimplementationisbasedontheHugging FaceTransformermodels(Wolfetal.,2020). Attrainingtime,weusetheAdamWoptimizer (Loshchilov and Hutter, 2019) and a linear learningratescheduler,assuggestedbytheHugging Face default setup.The hyperparameters we tune includethenumberofepochs,batchsize,learning rate, and preﬁx length.Hyperparameter details are in the appendix.A default setting trains for 10 epochs, using a batch size of 5, a learning rate of 5 · 10−5and a preﬁx length of 10.The table-to-text models are trained on TITAN Xp or GeForce GTX TITAN X machines.Preﬁx-tuning takes 0.2 hours per epochs to train on 22K examples , whereas ﬁnetuning takes around 0.3 hours.The summarization models are trained on Tesla V100 machines, taking 1.25h per epoch on the XSUM dataset. Atdecodingtime,forthethreetable-to-text datasets,weusebeamsearchwithabeamsize of 5.For summarization, we use a beam size of 6"
+   "text": "marization, we use BARTLARGE,8 and the source articles are truncated to 512 BPE tokens."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Method",
+   "heading": "Our implementation is based on the Hugging",
+   "page": 5,
+   "text": "Face Transformer models (Wolf et al., 2020)."
+  },
+  {
+   "section": "Method",
+   "heading": "At training time, we use the AdamW optimizer",
+   "page": 5,
+   "text": "(Loshchilov and Hutter, 2019) and a linear learning rate scheduler, as suggested by the Hugging"
+  },
+  {
+   "section": "Method",
+   "heading": "Face default setup. The hyperparameters we tune",
+   "page": 5,
+   "text": "include the number of epochs, batch size, learning rate, and preﬁx length. Hyperparameter details are in the appendix. A default setting trains for 10 epochs, using a batch size of 5, a learning rate of 5 · 10−5 and a preﬁx length of 10. The table-to-text models are trained on TITAN Xp or GeForce GTX TITAN X machines. Preﬁx-tuning takes 0.2 hours per epochs to train on 22K examples , whereas ﬁnetuning takes around 0.3 hours. The summarization models are trained on Tesla V100 machines, taking 1.25h per epoch on the XSUM dataset. At decoding time, for the three table-to-text datasets, we use beam search with a beam size of 5. For summarization, we use a beam size of 6"
+  },
+  {
+   "section": "Method",
+   "heading": "Face default setup. The hyperparameters we tune",
    "page": 5,
    "text": "5Same implementation as Lin et al. (2020). 6The ofﬁcial benchmark model is trained on v.1.0.0 while the release dataset is v1.1.1."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Method",
+   "heading": "Face default setup. The hyperparameters we tune",
    "page": 5,
    "text": "7In comparison with natural language utterances, the linearized table is in an unnatural format, which might be challenging for pretrained LMs."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Method",
+   "heading": "Face default setup. The hyperparameters we tune",
    "page": 5,
    "text": "8We didn’t include GPT-2 results for summarization because in our preliminary experiment, ﬁne-tuning GPT-2 signiﬁcantly underperforms ﬁne-tuning BART on XSUM."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Method",
+   "heading": "Face default setup. The hyperparameters we tune",
    "page": 6,
-   "text": "and length normalization of 0.8.Decoding takes 1.2secondspersentence(withoutbatching)for table-to-text,and2.6secondsperbatch(usinga batch size of 10) for summarization."
+   "text": "and length normalization of 0.8. Decoding takes 1.2 seconds per sentence (without batching) for table-to-text, and 2.6 seconds per batch (using a batch size of 10) for summarization."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "6.1 Table-to-text Generation",
    "page": 6,
    "text": "We ﬁnd that adding only 0.1% task-speciﬁc param-"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "6.1 Table-to-text Generation",
    "page": 6,
-   "text": "eters,9preﬁx-tuning is effective in table-to-text generation, outperforming other lightweight baselines (ADAPTER and FT-TOP2) and achieving a comparable performance with ﬁne-tuning.This trend is true across all three datasets: E2E, WebNLG,10and DART."
+   "text": "eters,9 preﬁx-tuning is effective in table-to-text generation, outperforming other lightweight baselines (ADAPTER and FT-TOP2) and achieving a comparable performance with ﬁne-tuning. This trend is true across all three datasets: E2E, WebNLG,10 and DART."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "6.1 Table-to-text Generation",
    "page": 6,
-   "text": "For a fair comparison, we match the number of parameters for preﬁx-tuning and adapter-tuning to be 0.1%.Table 1 shows that preﬁx-tuning is signiﬁcantly better than ADAPTER (0.1%), attaining 4.1BLEUimprovementperdatasetonaverage. Even when we compare with ﬁne-tuning (100%) andadapter-tuning(3.0%),whichupdatesigniﬁcantly more parameters than preﬁx-tuning, preﬁxtuningstill achievesresultscomparableor better thanthosetwosystems.Thisdemonstratesthat preﬁx-tuning is more Pareto efﬁcient than adaptertuning, signiﬁcantly reducing parameters while improving generation quality."
+   "text": "For a fair comparison, we match the number of parameters for preﬁx-tuning and adapter-tuning to be 0.1%. Table 1 shows that preﬁx-tuning is signiﬁcantly better than ADAPTER (0.1%), attaining 4.1 BLEU improvement per dataset on average. Even when we compare with ﬁne-tuning (100%) and adapter-tuning (3.0%), which update signiﬁcantly more parameters than preﬁx-tuning, preﬁxtuning still achieves results comparable or better than those two systems. This demonstrates that preﬁx-tuning is more Pareto efﬁcient than adaptertuning, signiﬁcantly reducing parameters while improving generation quality."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "Additionally, attaining good performance on",
    "page": 6,
-   "text": "Additionally,attaininggoodperformanceon DART suggests that preﬁx-tuning can generalize totableswithdiversedomainsandalargepool ofrelations.Wewilldelvedeeperintoextrapolation performance (i.e.generalization to unseen categories or topics) in §6.4."
+   "text": "DART suggests that preﬁx-tuning can generalize to tables with diverse domains and a large pool of relations. We will delve deeper into extrapolation performance (i.e. generalization to unseen categories or topics) in §6.4."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "Additionally, attaining good performance on",
    "page": 6,
-   "text": "Overall, preﬁx-tuning is an effective and spaceefﬁcientmethodtoadaptGPT-2totable-to-text generation. The learned preﬁx is expressive enough to steer GPT-2 in order to correctly extract contents fromanunnaturalformatandgenerateatextual description.Preﬁx-tuningalsoscaleswellfrom GPT-2MEDIUMto GPT-2LARGE, suggesting it has the potential to scale to even larger models with a similar architecture, like GPT-3."
+   "text": "Overall, preﬁx-tuning is an effective and spaceefﬁcient method to adapt GPT-2 to table-to-text generation. The learned preﬁx is expressive enough to steer GPT-2 in order to correctly extract contents from an unnatural format and generate a textual description. Preﬁx-tuning also scales well from GPT-2MEDIUM to GPT-2LARGE, suggesting it has the potential to scale to even larger models with a similar architecture, like GPT-3."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "6.2 Summarization",
    "page": 6,
    "text": "As shown in Table 2, with 2% parameters, preﬁxtuning obtains slightly lower performance than ﬁne-"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "6.2 Summarization",
    "page": 6,
-   "text": "10The S,U,A columns in WebNLG represents SEEN, UN- SEEN,andALLrespectively;SEENcategoriesappearat training time; UNSEEN categories only appears at test time; and ALL is the combination of the two."
+   "text": "10The S,U,A columns in WebNLG represents SEEN, UN- SEEN, and ALL respectively; SEEN categories appear at training time; UNSEEN categories only appears at test time; and ALL is the combination of the two."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "6.2 Summarization",
    "page": 6,
-   "text": "tuning (36.05 vs. 37.25 in ROUGE-L). With only 0.1% parameters, preﬁx-tuning underperforms full ﬁne-tuning(35.05vs.37.25).Thereareseveral differences between XSUM and the three table-totext datasets which could account for why preﬁxtuning has comparative advantage in table-to-text: (1)XSUMcontains4xmoreexamplesthanthe three table-to-text datasets on average; (2) the input articles are 17x longer than the linearized table input of table-to-text datasets on average; (3) summarization might be more complex than table-totext because it requires reading comprehension and identifying key contents from an article."
+   "text": "tuning (36.05 vs. 37.25 in ROUGE-L). With only 0.1% parameters, preﬁx-tuning underperforms full ﬁne-tuning (35.05 vs. 37.25). There are several differences between XSUM and the three table-totext datasets which could account for why preﬁxtuning has comparative advantage in table-to-text: (1) XSUM contains 4x more examples than the three table-to-text datasets on average; (2) the input articles are 17x longer than the linearized table input of table-to-text datasets on average; (3) summarization might be more complex than table-totext because it requires reading comprehension and identifying key contents from an article."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "Based on the results from table-to-text (§6.1)",
    "page": 6,
-   "text": "Basedontheresultsfromtable-to-text(§6.1) and summarization (§6.2), we observe that preﬁxtuninghasacomparativeadvantagewhenthe numberoftrainingexamplesissmaller.Toconstructlow-datasettings,wesubsamplethefull dataset(E2Efortable-to-textandXSUMfor summarization)toobtainsmalldatasetsofsize {50, 100, 200, 500}.Foreachsize,wesample5 different datasets and average over 2 training random seeds.Thus,we average over10 models to get an estimate for each low-data setting.11"
+   "text": "and summarization (§6.2), we observe that preﬁxtuning has a comparative advantage when the number of training examples is smaller. To construct low-data settings, we subsample the full dataset (E2E for table-to-text and XSUM for summarization) to obtain small datasets of size {50, 100, 200, 500}. For each size, we sample 5 different datasets and average over 2 training random seeds. Thus, we average over 10 models to get an estimate for each low-data setting.11"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "Based on the results from table-to-text (§6.1)",
    "page": 6,
-   "text": "Figure 3 (right) shows that preﬁx-tuning outperforms ﬁne-tuning in low-data regimes by 2.9 BLEU on average, in addition to requiring many fewer parameters,butthegapnarrowsasthedatasetsize increases."
+   "text": "Figure 3 (right) shows that preﬁx-tuning outperforms ﬁne-tuning in low-data regimes by 2.9 BLEU on average, in addition to requiring many fewer parameters, but the gap narrows as the dataset size increases."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "Based on the results from table-to-text (§6.1)",
    "page": 6,
-   "text": "Qualitatively, Figure 3 (left) shows 8 examples generatedbybothpreﬁx-tuningandﬁne-tuning models trained on different data levels.While both methods tend to undergenerate (missing table contents) in low data regimes, preﬁx-tuning tends to be more faithful than ﬁne-tuning.For example, ﬁnetuning (100, 200)12falsely claims a low customer ratingwhilethetrueratingisaverage,whereas preﬁx-tuning(100,200)generatesadescription that is faithful to the table."
+   "text": "Qualitatively, Figure 3 (left) shows 8 examples generated by both preﬁx-tuning and ﬁne-tuning models trained on different data levels. While both methods tend to undergenerate (missing table contents) in low data regimes, preﬁx-tuning tends to be more faithful than ﬁne-tuning. For example, ﬁnetuning (100, 200)12 falsely claims a low customer rating while the true rating is average, whereas preﬁx-tuning (100, 200) generates a description that is faithful to the table."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 6,
-   "text": "We now investigate extrapolation performance to"
+   "text": "unseen topics for both table-to-text and summarization. In order to construct an extrapolation setting, we split the existing datasets so that training and test cover different topics. For table-to-text, the"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 6,
-   "text": "unseen topics for both table-to-text and summarization.In order to construct an extrapolation setting, we split the existing datasets so that training and testcoverdifferenttopics.Fortable-to-text,the"
+   "text": "11We also sample a dev split (with dev size = 30% × training size ) for each training set. We use the dev split to choose hyperparameters and do early stopping."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
-   "page": 6,
-   "text": "11We also sample a dev split (with dev size = 30% × training size ) for each training set.We use the dev split to choose hyperparameters and do early stopping."
-  },
-  {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 6,
    "text": "12The number in the parenthesis refers to the training size."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "E2E WebNLG DART BLEUNISTMETR-LCIDEr BLEU MET TER ↓ BLEUMETTER ↓MoverBERTBLEURT S U A S U A S U A"
+   "text": "E2E WebNLG DART BLEU NIST MET R-L CIDEr BLEU MET TER ↓ BLEU MET TER ↓ Mover BERT BLEURT S U A S U A S U A"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "Table 1:Metrics (higher is better, except for TER) for table-to-text generation on E2E (left), WebNLG (middle) and DART (right). With only 0.1% parameters, Preﬁx-tuning outperforms other lightweight baselines and achieves a comparable performance with ﬁne-tuning.The best score is boldfaced for both GPT-2MEDIUMand GPT-2LARGE."
+   "text": "Table 1: Metrics (higher is better, except for TER) for table-to-text generation on E2E (left), WebNLG (middle) and DART (right). With only 0.1% parameters, Preﬁx-tuning outperforms other lightweight baselines and achieves a comparable performance with ﬁne-tuning. The best score is boldfaced for both GPT-2MEDIUM and GPT-2LARGE."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "Source name :The Eagle | type :coffee shop | food :Chinese | price :cheap | customer rating :average | area :riverside | family friendly :no | near :Burger King"
+   "text": "Source name : The Eagle | type : coffee shop | food : Chinese | price : cheap | customer rating : average | area : riverside | family friendly : no | near : Burger King"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "Preﬁx (50) The Eagle is a cheap Chinese coffee shop located near Burger King. Preﬁx (100) The Eagle is a cheap coffee shop located in the riverside near Burger King.It has average customer ratings. Preﬁx (200) TheEagleisacheapChinesecoffeeshoplocatedintheriversideareanear Burger King.It has average customer ratings. Preﬁx (500) The Eagle is a coffee shop that serves Chinese food.It is located in the riverside areanearBurgerKing.Ithasanaveragecustomerratingandisnotfamily friendly."
+   "text": "Preﬁx (50) The Eagle is a cheap Chinese coffee shop located near Burger King. Preﬁx (100) The Eagle is a cheap coffee shop located in the riverside near Burger King. It has average customer ratings. Preﬁx (200) The Eagle is a cheap Chinese coffee shop located in the riverside area near Burger King. It has average customer ratings. Preﬁx (500) The Eagle is a coffee shop that serves Chinese food. It is located in the riverside area near Burger King. It has an average customer rating and is not family friendly."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "FT (50) The Eagle coffee shop is located in the riverside area near Burger King. FT (100) The Eagle is a cheap coffee shop near Burger King in the riverside area.It has a low customer rating and is not family friendly. FT (200) TheEagleisacheapChinesecoffeeshopwithalowcustomerrating.Itis located near Burger King in the riverside area. FT (500) The Eagle is a cheap Chinese coffee shop with average customer ratings.It is located in the riverside area near Burger King."
+   "text": "FT (50) The Eagle coffee shop is located in the riverside area near Burger King. FT (100) The Eagle is a cheap coffee shop near Burger King in the riverside area. It has a low customer rating and is not family friendly. FT (200) The Eagle is a cheap Chinese coffee shop with a low customer rating. It is located near Burger King in the riverside area. FT (500) The Eagle is a cheap Chinese coffee shop with average customer ratings. It is located in the riverside area near Burger King."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "Figure 3:(Left) qualitative examples in lowdata settings.(Right) preﬁx-tuning (orange) outperforms ﬁne-tuning (blue) in low-data regimes in addition to requiring many fewer parameters.The top two plots correspond to summarization,measured by ROUGE-1 and ROUGE-2.The bottom two plots correspond to table-to-text,measured by BLEU and ROUGE-L. The x-axis is the training size and the y-axis is the evaluation metric (higher is better)."
+   "text": "Figure 3: (Left) qualitative examples in lowdata settings. (Right) preﬁx-tuning (orange) outperforms ﬁne-tuning (blue) in low-data regimes in addition to requiring many fewer parameters. The top two plots correspond to summarization, measured by ROUGE-1 and ROUGE-2. The bottom two plots correspond to table-to-text, measured by BLEU and ROUGE-L. The x-axis is the training size and the y-axis is the evaluation metric (higher is better)."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "Table 2:Metrics for summarization on XSUM. Preﬁxtuning slightly underperforms ﬁne-tuning."
+   "text": "Table 2: Metrics for summarization on XSUM. Preﬁxtuning slightly underperforms ﬁne-tuning."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
    "text": "WebNLG dataset is labeled with table topics. There"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
    "text": "are 9 categories that appear in training and dev, denoted as SEEN and 5 categories that only appear at test time, denoted as UNSEEN. So we evaluate extrapolation by training on the SEEN categories and testing on the UNSEEN categories. For summarization, we construct two extrapolation data splits13: In news-to-sports, we train on news articles,"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "13XSUM dataset is drawn from BBC news, and we identifythetopicofeacharticlebasedontheirURLs.Since “news” and “sports” are the two domains with the most arti-"
+   "text": "13XSUM dataset is drawn from BBC news, and we identify the topic of each article based on their URLs. Since “news” and “sports” are the two domains with the most arti-"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "cles, we create our ﬁrst train/test split.Additionally, “news” hassubdomainssuchas“UK”,“world”,and“technology”. Consequently, we create a second data split, using the top 3 news subdomains as training data and the rest as test data."
+   "text": "cles, we create our ﬁrst train/test split. Additionally, “news” has subdomains such as “UK”, “world”, and “technology”. Consequently, we create a second data split, using the top 3 news subdomains as training data and the rest as test data."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "Table 3:Extrapolation performance on XSUM. Preﬁxtuning outperforms ﬁne-tuning on both news-to-sports and within-news splits."
+   "text": "Table 3: Extrapolation performance on XSUM. Preﬁxtuning outperforms ﬁne-tuning on both news-to-sports and within-news splits."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "and test on sports articles.In within-news, we train on {world, UK, business} news, and test on the remaining news categories (e.g., health, technology)."
+   "text": "and test on sports articles. In within-news, we train on {world, UK, business} news, and test on the remaining news categories (e.g., health, technology)."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "On both table-to-text and summarization, preﬁxtuning has better extrapolation than ﬁne-tuning underallmetrics,asshowninTable3andthe‘U’ columns of Table 1 (middle)."
+   "text": "On both table-to-text and summarization, preﬁxtuning has better extrapolation than ﬁne-tuning under all metrics, as shown in Table 3 and the ‘U’ columns of Table 1 (middle)."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 7,
-   "text": "We also ﬁnd that adapter-tuning achieves good extrapolation performance, comparable with preﬁxtuning,asshowninTable1.Thissharedtrend suggests that preserving LM parameters indeed has a positive impact on extrapolation.However, the"
+   "text": "We also ﬁnd that adapter-tuning achieves good extrapolation performance, comparable with preﬁxtuning, as shown in Table 1. This shared trend suggests that preserving LM parameters indeed has a positive impact on extrapolation. However, the"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 8,
-   "text": "Figure4: Preﬁxlengthvs.performanceonsummerization(left)andtable-to-text(right).Performanceincreases as the preﬁx length increases up to a threshold (200forsummarizationand10fortable-to-text)and thenaslightperformancedropoccurs.Eachplotreports two metrics (on two vertical axes)."
+   "text": "Figure 4: Preﬁx length vs. performance on summerization (left) and table-to-text (right). Performance increases as the preﬁx length increases up to a threshold (200 for summarization and 10 for table-to-text) and then a slight performance drop occurs. Each plot reports two metrics (on two vertical axes)."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "We now investigate extrapolation performance to",
    "page": 8,
    "text": "reason for such gains is an open question and we will discuss further in §8."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7 Intrinsic Evaluation",
    "page": 8,
-   "text": "Wecomparedifferentvariantsofpreﬁx-tuning."
+   "text": "We compare different variants of preﬁx-tuning."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7 Intrinsic Evaluation",
    "page": 8,
-   "text": "§7.1 studies the impact of the preﬁx length.§7.2 studies tuning only the embedding layer, which is more akin to tuning a discrete prompt.§7.3 compares preﬁxing and inﬁxing, which inserts trainable activations between x and y.§7.4 studies the impact of various preﬁx initialization strategies."
+   "text": "§7.1 studies the impact of the preﬁx length. §7.2 studies tuning only the embedding layer, which is more akin to tuning a discrete prompt. §7.3 compares preﬁxing and inﬁxing, which inserts trainable activations between x and y. §7.4 studies the impact of various preﬁx initialization strategies."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7.1 Preﬁx Length",
    "page": 8,
-   "text": "A longer preﬁx means more trainable parameters, andthereforemoreexpressivepower.Figure4 showsthatperformanceincreasesasthepreﬁx lengthincreasesuptoathreshold(200forsummarization, 10 for table-to-text) and then a slight performance drop occurs.14"
+   "text": "A longer preﬁx means more trainable parameters, and therefore more expressive power. Figure 4 shows that performance increases as the preﬁx length increases up to a threshold (200 for summarization, 10 for table-to-text) and then a slight performance drop occurs.14"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "Empirically, longer preﬁxes have a negligible",
    "page": 8,
-   "text": "Empirically,longerpreﬁxeshaveanegligible impact on inference speed, because attention computationovertheentirepreﬁxisparallellizedon GPUs."
+   "text": "impact on inference speed, because attention computation over the entire preﬁx is parallellized on GPUs."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7.2 Full vs Embedding-only",
    "page": 8,
    "text": "Recall in §4.1, we discuss the option of optimizing the continuous embeddings of the “virtual tokens.” We instantiate that idea and call it embedding-only"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7.2 Full vs Embedding-only",
    "page": 8,
-   "text": "ablation.The word embeddings are free parameters, and the upper activation layers are computed by the Transformer.Table 4 (top) shows that the performancedropssigniﬁcantly,suggestingthat tuning only the embedding layer is not sufﬁciently expressive."
+   "text": "ablation. The word embeddings are free parameters, and the upper activation layers are computed by the Transformer. Table 4 (top) shows that the performance drops signiﬁcantly, suggesting that tuning only the embedding layer is not sufﬁciently expressive."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "The embedding-only ablation upper bounds the",
    "page": 8,
-   "text": "The embedding-only ablation upper bounds the performance of discrete prompt optimization (Shin"
+   "text": "performance of discrete prompt optimization (Shin"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "The embedding-only ablation upper bounds the",
    "page": 8,
    "text": "14Preﬁxes longer than the threshold lead to lower training loss, but slightly worse test performance, suggesting that they tend to overﬁt the training data."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "The embedding-only ablation upper bounds the",
    "page": 8,
-   "text": "Table 4:Intrinsic evaluation of Embedding-only (§7.2) and Inﬁxing (§7.3). Both Embedding-only ablation and Inﬁx-tuning underperforms full preﬁx-tuning."
+   "text": "Table 4: Intrinsic evaluation of Embedding-only (§7.2) and Inﬁxing (§7.3). Both Embedding-only ablation and Inﬁx-tuning underperforms full preﬁx-tuning."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "The embedding-only ablation upper bounds the",
    "page": 8,
-   "text": "Figure 5:Initializing the preﬁx with activations of real wordssigniﬁcantlyoutperformsrandominitialization, in low-data settings."
+   "text": "Figure 5: Initializing the preﬁx with activations of real words signiﬁcantly outperforms random initialization, in low-data settings."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "The embedding-only ablation upper bounds the",
    "page": 8,
-   "text": "et al., 2020), because discrete prompt restricts the embedding layer to exactly match the embedding of a real word.Consequently, we have this chain of increasing expressive power:discrete prompting < embedding-only ablation < preﬁx-tuning."
+   "text": "et al., 2020), because discrete prompt restricts the embedding layer to exactly match the embedding of a real word. Consequently, we have this chain of increasing expressive power: discrete prompting < embedding-only ablation < preﬁx-tuning."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7.3 Preﬁxing vs Inﬁxing",
    "page": 8,
    "text": "We also investigate how the trainable activations’"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7.3 Preﬁxing vs Inﬁxing",
    "page": 8,
-   "text": "positioninthesequence affectsperformance.In preﬁx-tuning,weplacethematthebeginning [PREFIX; x; y].Wecanalsoplacethetrainable activations between x and y (i.e.[x; INFIX; y]) and call this inﬁx-tuning.Table 4 (bottom) shows that inﬁx-tuning slightly underperforms preﬁx-tuning. We believe this is because preﬁx-tuning can affect"
+   "text": "position in the sequence affects performance. In preﬁx-tuning, we place them at the beginning [PREFIX; x; y]. We can also place the trainable activations between x and y (i.e. [x; INFIX; y]) and call this inﬁx-tuning. Table 4 (bottom) shows that inﬁx-tuning slightly underperforms preﬁx-tuning. We believe this is because preﬁx-tuning can affect"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7.3 Preﬁxing vs Inﬁxing",
    "page": 8,
    "text": "the activations of x and y whereas inﬁx-tuning can only inﬂuence the activations of y."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7.4 Initialization",
    "page": 8,
    "text": "We ﬁnd that how the preﬁx is initialized has a large"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7.4 Initialization",
    "page": 8,
-   "text": "impact in low-data settings.Random initialization leadstolowperformancewithhighvariance. Initializing the preﬁx with activations of real words"
+   "text": "impact in low-data settings. Random initialization leads to low performance with high variance. Initializing the preﬁx with activations of real words"
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7.4 Initialization",
    "page": 9,
-   "text": "signiﬁcantly improves generation, as shown in Figure 5.In particular, initializing with task relevant words such as “summarization” and “table-to-text” obtainsslightlybetterperformancethantask irrelevant words such as “elephant” and “divide”, but using real words is still better than random."
+   "text": "signiﬁcantly improves generation, as shown in Figure 5. In particular, initializing with task relevant words such as “summarization” and “table-to-text” obtains slightly better performance than task irrelevant words such as “elephant” and “divide”, but using real words is still better than random."
   },
   {
-   "section": "Background",
-   "heading": "2 and ROUGE-L.",
+   "section": "Results",
+   "heading": "7.4 Initialization",
    "page": 9,
-   "text": "Sinceweinitializethepreﬁxwithactivations ofrealwordscomputedbytheLM,thisinitialization strategy is concordant with preserving the pretrained LM as much as possible."
-  },
-  {
-   "section": "Discussion",
-   "heading": "Discussion",
-   "page": 9,
-   "text": "Inthissection,wewilldiscussseveralfavorable propertiesofpreﬁx-tuningandsomeopenproblems."
+   "text": "Since we initialize the preﬁx with activations of real words computed by the LM, this initialization strategy is concordant with preserving the pretrained LM as much as possible."
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "8 Discussion",
    "page": 9,
-   "text": "Aswenotein§1,preﬁx-tuningisadvantageous when there are a large number of tasks that needs to be trained independently.One practical setting is user privacy (Shokri and Shmatikov, 2015; McMahan et al., 2016).In order to preserve user privacy, eachuser’sdataneedstobeseparatedandapersonalized model needs to be trained independently for each user.Consequently, each user can be regarded as an independent task.If there are millions of users, preﬁx-tuning can scale to this setting and maintain modularity, enabling ﬂexible addition or deletionofusersbyaddingordeletingtheirpreﬁxes without cross-contamination."
+   "text": "In this section, we will discuss several favorable properties of preﬁx-tuning and some open problems."
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "8.1 Personalization",
    "page": 9,
-   "text": "Underthesamepersonalizationsetting,preﬁxtuning allows batching different users’ queries even though they are backed by different preﬁxes.When multiple users query a cloud GPU device with their inputs, it is computationally efﬁcient to put these usersinthesamebatch.Preﬁx-tuningkeepsthe shared LM intact; consequently, batching requires a simple step of prepending the personalized preﬁx touserinput,andalltheremainingcomputation isunchanged.Incontrast,wecan’tbatchacross different users in adapter-tuning, which has personalized adapters between shared Transformer layers."
+   "text": "As we note in §1, preﬁx-tuning is advantageous when there are a large number of tasks that needs to be trained independently. One practical setting is user privacy (Shokri and Shmatikov, 2015; McMahan et al., 2016). In order to preserve user privacy, each user’s data needs to be separated and a personalized model needs to be trained independently for each user. Consequently, each user can be regarded as an independent task. If there are millions of users, preﬁx-tuning can scale to this setting and maintain modularity, enabling ﬂexible addition or deletion of users by adding or deleting their preﬁxes without cross-contamination."
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "8.2 Batching Across Users",
    "page": 9,
-   "text": "Recallthatﬁne-tuningupdatesallpretrainedparameters, whereas preﬁx-tuning and adapter-tuning preserve them.Since the language models are pretrained on general purpose corpus, preserving the LMparametersmighthelpgeneralizationtodomains unseen during training.In concordance with"
+   "text": "Under the same personalization setting, preﬁxtuning allows batching different users’ queries even though they are backed by different preﬁxes. When multiple users query a cloud GPU device with their inputs, it is computationally efﬁcient to put these users in the same batch. Preﬁx-tuning keeps the shared LM intact; consequently, batching requires a simple step of prepending the personalized preﬁx to user input, and all the remaining computation is unchanged. In contrast, we can’t batch across different users in adapter-tuning, which has personalized adapters between shared Transformer layers."
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "8.3 Inductive Bias of Preﬁx-tuning",
    "page": 9,
-   "text": "this intuition,we observe that both preﬁx-tuning andadapter-tuninghavesigniﬁcantperformance gain in extrapolation settings (§6.4); however, the reason for such gain is an open question."
+   "text": "Recall that ﬁne-tuning updates all pretrained parameters, whereas preﬁx-tuning and adapter-tuning preserve them. Since the language models are pretrained on general purpose corpus, preserving the LM parameters might help generalization to domains unseen during training. In concordance with"
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "8.3 Inductive Bias of Preﬁx-tuning",
    "page": 9,
-   "text": "Whilepreﬁx-tuningandadapter-tuningboth freeze the pretrained parameters, they tune different sets of parameters to affect the activation layers of the Transformer. Recall that preﬁx-tuning keeps the LM intact and uses the preﬁx and the pretrained attention blocks to affect the subsequent activations; adapter-tuning inserts trainable modules between LM layers, which directly add residual vectors to the activations.Moreover, we observe that preﬁxtuning requires vastly fewer parameters compared toadapter-tuningwhilemaintainingcomparable performance.We think this gain in parameter efﬁciency is because preﬁx-tuning keeps the pretrained LM intact as much as possible,and therefore exploits the LM more than adapter-tuning."
+   "text": "this intuition, we observe that both preﬁx-tuning and adapter-tuning have signiﬁcant performance gain in extrapolation settings (§6.4); however, the reason for such gain is an open question."
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "8.3 Inductive Bias of Preﬁx-tuning",
    "page": 9,
-   "text": "ConcurrentworkbyAghajanyanetal.(2020) uses intrinsic dimension to show that there exists alowdimensionreparameterizationthatis aseffective for ﬁne-tuning as the full parameter space. This explains why good accuracy on downstream task can be obtained by updating only a small number of parameters.Our work echoes the ﬁnding by showing that good generation performance can be attained by updating a very small preﬁx."
+   "text": "While preﬁx-tuning and adapter-tuning both freeze the pretrained parameters, they tune different sets of parameters to affect the activation layers of the Transformer. Recall that preﬁx-tuning keeps the LM intact and uses the preﬁx and the pretrained attention blocks to affect the subsequent activations; adapter-tuning inserts trainable modules between LM layers, which directly add residual vectors to the activations. Moreover, we observe that preﬁxtuning requires vastly fewer parameters compared to adapter-tuning while maintaining comparable performance. We think this gain in parameter efﬁciency is because preﬁx-tuning keeps the pretrained LM intact as much as possible, and therefore exploits the LM more than adapter-tuning."
   },
   {
-   "section": "Conclusion",
-   "heading": "Conclusion",
+   "section": "Discussion",
+   "heading": "8.3 Inductive Bias of Preﬁx-tuning",
    "page": 9,
-   "text": "We have proposed preﬁx-tuning, a lightweight al-"
+   "text": "Concurrent work by Aghajanyan et al. (2020) uses intrinsic dimension to show that there exists a low dimension reparameterization that is as effective for ﬁne-tuning as the full parameter space. This explains why good accuracy on downstream task can be obtained by updating only a small number of parameters. Our work echoes the ﬁnding by showing that good generation performance can be attained by updating a very small preﬁx."
   },
   {
-   "section": "Conclusion",
-   "heading": "Conclusion",
+   "section": "Method",
+   "heading": "We have proposed preﬁx-tuning, a lightweight al-",
    "page": 9,
-   "text": "ternativetoﬁne-tuningthatprependsatrainable continuous preﬁx for NLG tasks.We discover that despite learning 1000x fewer parameters than ﬁnetuning,preﬁx-tuningcanmaintainacomparable performance in a full data setting and outperforms ﬁne-tuning in both low-data and extrapolation settings."
+   "text": "ternative to ﬁne-tuning that prepends a trainable continuous preﬁx for NLG tasks. We discover that despite learning 1000x fewer parameters than ﬁnetuning, preﬁx-tuning can maintain a comparable performance in a full data setting and outperforms ﬁne-tuning in both low-data and extrapolation settings."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Supplementary Material",
+   "page": 13,
+   "text": "In Table 5, we report the hyperparameters used to train the models documented in the experiment section."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Figure 6 supplements the low-data performance",
+   "page": 13,
+   "text": "curves in Figure 3 by plotting the relationship between training size and generation metrics for both preﬁx-tuning and ﬁne-tuning."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 13,
+   "text": "Figure 7 supplements Figure 3 by plotting additional metrics for our initialization technique §7.4. It validates that random initialization (from a uniform (0,1) distirbution) signiﬁcantly underperforms initializing with real words; Additionally, initializing with task-relevant words (e.g., “summarization” and “table-to-text”) attains slightly better generation scores than initializing with task-irrelevant words (e.g., “elephant” and “banana”)."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 13,
+   "text": "A.4 Qualitative Examples for Extrapolation"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 13,
+   "text": "Table 6 contains qualitative examples from both seen and unseen categories in WebNLG. We ﬁnd that for unseen categories, both preﬁx-tuning and ﬁne-tuning tend to undergenerate (generated output do not cover full table contents) or generate untruthfully (generated output is inconsistent with"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 14,
+   "text": "Figure 6: Preﬁx-tuning (orange) outperforms ﬁne-tuning (blue) in low-data regimes in addition to requiring many fewer parameters. The top three plots correspond to summarization, measured by ROUGE-1, ROUGE-2, and ROUGE-L. The bottom three plots correspond to table-to-text, measured by NIST, METEOR, and CIDEr. The x-axis is the training size and the y-axis is the evaluation metric (higher is better)."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 14,
+   "text": "Figure 7: Initializing the preﬁx with activations of real words signiﬁcantly outperforms random initialization, in a low-data setting with 100 training data."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Source [Unseen, Athelete] (Al Kharaitiyat SC, club, Alaa Abdul-Zahra), (Al Khor, ground, Al Kharaitiyat SC), (Shabab Al-Ordon Club, club, Alaa Abdul-Zahra) (Amar Osim, manager, Al Kharaitiyat SC)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Preﬁx-tuning Al Kharaitiyat SC are managed by Amar Osim and play at their ground at Al Khor. Al Kharaitiyat SC are also the club for which Alaa Abdul-Zahra is a player. Fine-tuning Alaa Abdul-Zahra plays for Al-Kharaitiyat SC and Shabab Al-Ordon Club. He also plays for Al-Khor and manages Al-Kharaitiyat SC. Reference Alaa Abdul Zahra plays for Al Kharaitiyat SC which is located at Al Khor and managed by Amar Osim. The Shabab Al-Ordon club is associated with Alaa Abdul-Zahra."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Source [Unseen, Transportation] (Genoa, location, Costa Crociere), (AIDA Cruises, operator, AIDAstella), (Costa Crociere, owner, AIDAstella)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Preﬁx-tuning AID Astella is operated by Aida Cruises and is owned by the Costa Rican tourist resort of Genoa. Fine-tuning AID Astella, operated by AIDA-Cruises, is located in Genoa and is owned by the Costa Rican government. Reference Costa Crociere is the owner of the AIDAstella and are based in Genoa. The operator of AIDAstella is AIDA Cruises."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Source [Unseen, Politician] (Euro, currency, Netherlands), (Stellendam, birthPlace, Ab Klink ), (Netherlands, nationality, Ab Klink)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Preﬁx-tuning Ab Klink was born in Stellendam and is a national of the Netherlands where the currency is the Euro. Fine-tuning Ab Klink is a national of the Netherlands where the currency is the Euro. He was born in Stellendam. Reference Ab Klink was born in Stellendam in the Netherlands, where the national currency is the euro."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Source [Unseen, Politician] (Robert E, Lee, commander, Battle of Salem Church), (American Civil War, isPartOfMilitaryConﬂict, Battle of Salem Church), (Battle of Salem Church, battles, Aaron S. Daggett)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Preﬁx-tuning Robert E. Lee was the commander of the Battle of Salem Church which was part of the military conﬂict in the American Civil war. Fine-tuning The Battle of Salem Church is part of the American Civil War and was commanded by Robert E. Lee. Reference Robert E Lee was a commander in the Battle of Salem Church, which was one of the military conﬂicts in the American Civil War. Aaron S Daggett fought in the same battle."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Source [Unseen, Artist] (Christian alternative rock, musicSubgenre, Alternative rock), (Alternative rock, genre, Andrew White (musician))"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Preﬁx-tuning Andrew White is a Christian alternative rock musician. Fine-tuning Andrew White, a Christian alternative rocker, performs. Reference The musician Andrew White’s genre is alternative rock, the genre which has the sub genre Christian alternative rock."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Source [Unseen, Artist] (Hip hop music, genre, Allen Forrest), (solo singer, background, Allen Forrest)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Preﬁx-tuning Allen Forrest is a solo singer. Fine-tuning Born in Reference Allen Forrest is a solo singer whose genre is Hip Hop music."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Source [Seen, ComicsCharacter] (Americans, nationality, Ducan Rouleau), (Ducan Rouleau, creator, Baymax),(Alan Tudyk, starring, Big Hero 6 (ﬁlm)), (Steven T Segle, creator, Baymax), (Big Hero 6 (ﬁlm), serires, Baymax)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Preﬁx-tuning Baymax is a character in Big Hero 6 which stars Alan Tudyk. He was created by Steven T. Seagle and the American, Duncan Rouleau. Fine-tuning Alan Tudyk stars in the ﬁlm Big Hero 6 in which Baymax is a character created by Steven T. Seagle and the American, Duncan Rouleau. Reference Baymax is a character who appeared in Big Hero 6 starring Alan Tudyk. It was created by Steven T Seagle and the American, Duncan Rouleau."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Source [Seen, City] (Washington, D.C., capital, United States), (White Americans, ethnicGroup, United States), (United States, country, New Jersey), (New York City, largest City, United States), (New Jersy, isPartOf, Atlantic City)"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Preﬁx-tuning Washington D.C. is the capital of the United States where the largest city is New York City and the White Americans are an ethnic group. Atlantic City, New Jersey is also part of the United States. Fine-tuning Atlantic City, New Jersey is part of New Jersey in the United States. The capital city is Washington D.C. and one of the ethnic groups is White Americans. Reference New York City (NYC) is the largest U.S. city. Atlantic City, New Jersey are also part of the United States with its capital as Washington, DC and home to White Americans."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiment",
+   "page": 15,
+   "text": "Table 6: Qualitative examples from WebNLG. The ﬁrst 6 examples are from the unseen categories, labeled next to source; the last two examples are from the seen categories. For unseen categories, both preﬁx-tuning and ﬁnetuning tend to undergenerate (generated output do not cover full table contents) or generate untruthfully (generated output is inconsistent with table contents). In particular, preﬁx-tuning tends to undergenerate more often than generate untruthfully whereas ﬁne-tuning tends to generate untruthfully. For seen categories, both perform fairly well in terms of coverage and truthfulness."
   }
  ]
 }

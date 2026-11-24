@@ -13,421 +13,415 @@
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Pre-trainedlanguagemodelshavebecomeacornerstoneofnaturallanguageprocessing,thanks tothefactthattheycandramaticallyimprovedataefﬁciencyontasksofinterest–i.e.,usinga pre-trained language model for initialization often produces better results with less labeled data.A historically common approach has been to use the pre-trained model’s parameters for initialization before performing gradient-based ﬁne-tuning on a downstream task of interest.While ﬁne-tuning has produced many state-of-the-art results [1], it results in a model that is specialized for a single task with an entirely new set of parameter values, which can become impractical when ﬁne-tuning a model on many downstream tasks."
+   "text": "Pre-trained language models have become a cornerstone of natural language processing, thanks to the fact that they can dramatically improve data efﬁciency on tasks of interest – i.e., using a pre-trained language model for initialization often produces better results with less labeled data. A historically common approach has been to use the pre-trained model’s parameters for initialization before performing gradient-based ﬁne-tuning on a downstream task of interest. While ﬁne-tuning has produced many state-of-the-art results [1], it results in a model that is specialized for a single task with an entirely new set of parameter values, which can become impractical when ﬁne-tuning a model on many downstream tasks."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "An alternative approach popularized by [3, 4] is in-context learning (ICL), which induces a model toperformadownstreamtaskbyinputtingpromptedexamples.Few-shotpromptingconvertsa small collection of input-target pairs into (typically) human-understandable instructions and examples [3, 4], along with a single unlabeled example for which a prediction is desired.Notably, ICL requires no gradient-based training and therefore allows a single model to immediately perform a wide variety oftasks.PerformingICLthereforesolelyreliesonthecapabilitiesthatamodellearnedduring pre-training.These characteristics have led to a great deal of recent interest in ICL methods [5–10]."
+   "text": "An alternative approach popularized by [3, 4] is in-context learning (ICL), which induces a model to perform a downstream task by inputting prompted examples. Few-shot prompting converts a small collection of input-target pairs into (typically) human-understandable instructions and examples [3, 4], along with a single unlabeled example for which a prediction is desired. Notably, ICL requires no gradient-based training and therefore allows a single model to immediately perform a wide variety of tasks. Performing ICL therefore solely relies on the capabilities that a model learned during pre-training. These characteristics have led to a great deal of recent interest in ICL methods [5–10]."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
    "text": "Susie loves her grandma's banana bread. Susie called her grandma and asked her to"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
    "text": "send some. Grandma lived very far away. A week passed"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
    "text": "and grandma surprised Susie by coming to visit. What is a possible continuation for"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "Figure 1:Diagram of (IA)3and the loss terms used in the T-Few recipe.Left:(IA)3introduces the learned vectors lk, lv, and lﬀwhich respectively rescale (via element-wise multiplication, visualized as ⊙) the keys and values in attention mechanisms and the inner activations in position-wise feed-forward networks.Right:In addition to a standard cross-entropy loss LLM, we introduce an unlikelihood loss LULthat lowers the probability of incorrect outputs and a length-normalized loss LLNthat applies a standard softmax cross-entropy loss to length-normalized log-probabilities of all output choices."
+   "text": "Figure 1: Diagram of (IA)3 and the loss terms used in the T-Few recipe. Left: (IA)3 introduces the learned vectors lk, lv, and lﬀ which respectively rescale (via element-wise multiplication, visualized as ⊙) the keys and values in attention mechanisms and the inner activations in position-wise feed-forward networks. Right: In addition to a standard cross-entropy loss LLM, we introduce an unlikelihood loss LUL that lowers the probability of incorrect outputs and a length-normalized loss LLN that applies a standard softmax cross-entropy loss to length-normalized log-probabilities of all output choices."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "Despite the practical beneﬁts of ICL, it has several major drawbacks.First, processing all prompted input-target pairs every time the model makes a prediction incurs signiﬁcant compute costs.Second, ICL typically produces inferior performance compared to ﬁne-tuning [4]. Finally, the exact formatting of the prompt (including the wording [11] and ordering of examples [12]) can have signiﬁcant and unpredictableimpactonthemodel’sperformance,farbeyondinter-runvariationofﬁne-tuning. Recent work has also demonstrated that ICL can perform well even when provided with incorrect labels, raising questions as to how much learning is taking place at all [9]."
+   "text": "Despite the practical beneﬁts of ICL, it has several major drawbacks. First, processing all prompted input-target pairs every time the model makes a prediction incurs signiﬁcant compute costs. Second, ICL typically produces inferior performance compared to ﬁne-tuning [4]. Finally, the exact formatting of the prompt (including the wording [11] and ordering of examples [12]) can have signiﬁcant and unpredictable impact on the model’s performance, far beyond inter-run variation of ﬁne-tuning. Recent work has also demonstrated that ICL can perform well even when provided with incorrect labels, raising questions as to how much learning is taking place at all [9]."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "An additional paradigm for enabling a model to perform a new task with minimal updates is parameterefﬁcient ﬁne-tuning (PEFT), where a pre-trained model is ﬁne-tuned by only updating a small number of added or selected parameters.Recent methods have matched the performance of ﬁne-tuning the full model while only updating or adding a small fraction (e.g. 0.01%) of the full model’s parameters [13, 14].Furthermore, certain PEFT methods allow mixed-task batches where different examples in a batch are processed differently [14], making both PEFT and ICL viable for multitask models."
+   "text": "An additional paradigm for enabling a model to perform a new task with minimal updates is parameterefﬁcient ﬁne-tuning (PEFT), where a pre-trained model is ﬁne-tuned by only updating a small number of added or selected parameters. Recent methods have matched the performance of ﬁne-tuning the full model while only updating or adding a small fraction (e.g. 0.01%) of the full model’s parameters [13, 14]. Furthermore, certain PEFT methods allow mixed-task batches where different examples in a batch are processed differently [14], making both PEFT and ICL viable for multitask models."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "While the beneﬁts of PEFT address some shortcomings of ﬁne-tuning (when compared to ICL), there has been relatively little focus on whether PEFT methods work well when very little labeled data is available.Our primary goal in this paper is to close this gap by proposing a recipe – i.e., a model, a PEFT method, and a ﬁxed set of hyperparameters – that attains strong performance on novel, unseen tasks while only updating a tiny fraction of the model’s parameters. Speciﬁcally, we base our approach on the T0 model [1], a variant of T5 [15] ﬁne-tuned on a multitask mixture of prompted datasets. To improve performance on classiﬁcation and multiple-choice tasks, we add unlikelihood [16, 17] andlengthnormalization-based[4]lossterms.Inaddition,wedevelop(IA)3,aPEFTmethod that multiplies intermediate activations by learned vectors.(IA)3attains stronger performance than full-model ﬁne-tuning while updating up to 10,000× fewer parameters.Finally,we demonstrate thebeneﬁtsofpre-trainingthe(IA)3parametersbeforeﬁne-tuning[18,19].Ouroverallrecipe, which we dub “T-Few”,performs signiﬁcantly better than ICL (even against 16× larger models) and outperforms humans for the ﬁrst time on the real-world few-shot learning benchmark RAFT [2] while requiring dramatically less compute and allowing for mixed-task batches during inference.To facilitate the use of T-Few on new problems and future research on PEFT, we release our code.1"
+   "text": "While the beneﬁts of PEFT address some shortcomings of ﬁne-tuning (when compared to ICL), there has been relatively little focus on whether PEFT methods work well when very little labeled data is available. Our primary goal in this paper is to close this gap by proposing a recipe – i.e., a model, a PEFT method, and a ﬁxed set of hyperparameters – that attains strong performance on novel, unseen tasks while only updating a tiny fraction of the model’s parameters. Speciﬁcally, we base our approach on the T0 model [1], a variant of T5 [15] ﬁne-tuned on a multitask mixture of prompted datasets. To improve performance on classiﬁcation and multiple-choice tasks, we add unlikelihood [16, 17] and length normalization-based [4] loss terms. In addition, we develop (IA)3, a PEFT method that multiplies intermediate activations by learned vectors. (IA)3 attains stronger performance than full-model ﬁne-tuning while updating up to 10,000× fewer parameters. Finally, we demonstrate the beneﬁts of pre-training the (IA)3 parameters before ﬁne-tuning [18, 19]. Our overall recipe, which we dub “T-Few”, performs signiﬁcantly better than ICL (even against 16× larger models) and outperforms humans for the ﬁrst time on the real-world few-shot learning benchmark RAFT [2] while requiring dramatically less compute and allowing for mixed-task batches during inference. To facilitate the use of T-Few on new problems and future research on PEFT, we release our code.1"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "After providing background on ICL and PEFT in the following section, we discuss the design of T-Few in section 3.In section 4, we present experiments comparing T-Few to strong ICL baselines. Finally, we discuss related work in appendix B and conclude in section 5."
+   "text": "After providing background on ICL and PEFT in the following section, we discuss the design of T-Few in section 3. In section 4, we present experiments comparing T-Few to strong ICL baselines. Finally, we discuss related work in appendix B and conclude in section 5."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2 Background",
    "page": 2,
-   "text": "In this section, we provide am verview of ICL and PEFT with a focus on characterizing the computation, memory, and on-disk storage costs of making a prediction.Real-world costs depend on implementation and hardware, so we report costs in terms of FLOPs for computation and bytes for memory and storage, respectively.Additional related work is discussed in appendix B."
+   "text": "In this section, we provide am verview of ICL and PEFT with a focus on characterizing the computation, memory, and on-disk storage costs of making a prediction. Real-world costs depend on implementation and hardware, so we report costs in terms of FLOPs for computation and bytes for memory and storage, respectively. Additional related work is discussed in appendix B."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.1 Few-shot in-context learning (ICL)",
    "page": 2,
-   "text": "2.1 Few-shot in-context learning (ICL) ICL[3,4]aimstoinduceamodeltoperformataskbyfeedinginconcatenatedandprompted input-target examples (called “shots”) along with an unlabeled query example.Taking the cycled"
+   "text": "ICL [3, 4] aims to induce a model to perform a task by feeding in concatenated and prompted input-target examples (called “shots”) along with an unlabeled query example. Taking the cycled"
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.1 Few-shot in-context learning (ICL)",
    "page": 3,
-   "text": "lettertaskfromBrownetal.[4]asanexample,a4-shotinputorcontextwouldbe“Please unscramblethelettersintoaword,andwritethatword: asinoc=casino, yfrogg=froggy,plesim=simple,iggestb=biggest,astedro=”,forwhichthe desiredoutputwouldbe“roasted”.ICLinducesanautoregressivelanguagemodeltoperform thistaskbyfeedinginthecontextandsamplingfromthemodel.Forclassiﬁcationtasks,each labelisassociatedwithastring(e.g.“positive”and“negative”forsentimentanalysis)and alabelisassignedbychoosingthelabelstringthatthemodelassignsthehighestprobabilityto. For multiple-choice tasks (e.g. choosing between Npossible answers to a question), the model’s prediction is similarly determined by determining which choice is assigned the highest probability."
+   "text": "letter task from Brown et al. [4] as an example, a 4-shot input or context would be “Please unscramble the letters into a word, and write that word: asinoc = casino, yfrogg = froggy, plesim = simple, iggestb = biggest, astedro =”, for which the desired output would be “roasted”. ICL induces an autoregressive language model to perform this task by feeding in the context and sampling from the model. For classiﬁcation tasks, each label is associated with a string (e.g. “positive” and “negative” for sentiment analysis) and a label is assigned by choosing the label string that the model assigns the highest probability to. For multiple-choice tasks (e.g. choosing between N possible answers to a question), the model’s prediction is similarly determined by determining which choice is assigned the highest probability."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.1 Few-shot in-context learning (ICL)",
    "page": 3,
-   "text": "The primary advantage of ICL is that it enables a single model to perform many tasks immediately without ﬁne-tuning.This also enables mixed-task batches, where different examples in a batch of data correspond to different tasks by using different contexts in the input.ICL is also typically performed with only a limited number of labeled examples – called few-shot learning – making it data-efﬁcient."
+   "text": "The primary advantage of ICL is that it enables a single model to perform many tasks immediately without ﬁne-tuning. This also enables mixed-task batches, where different examples in a batch of data correspond to different tasks by using different contexts in the input. ICL is also typically performed with only a limited number of labeled examples – called few-shot learning – making it data-efﬁcient."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.1 Few-shot in-context learning (ICL)",
    "page": 3,
-   "text": "Despite these advantages, ICL comes with signiﬁcant practical drawbacks:First, making a prediction isdramaticallymoreexpensivebecausethemodelneedstoprocessallofthein-contextlabeled examples.Speciﬁcally, ignoring the quadratic complexity of self-attention operations in Transformer language models (which are typically small compared to the costs of the rest of the model [20]), processing the k training examples for k-shot ICL increases the computational cost by approximately k + 1 times compared to processing the unlabeled example alone.Memory costs similarly scale approximately linearly with k, though during inference the memory costs are typically dominated by storing the model’s parameters.Separately, there is a small amount of on-disk storage required for storing the in-context examples for a given task.For example, storing 32 examples for a task where the prompted input and target for each example is 512 tokens long would require about 66 kilobytes of storage on disk (32 examples × 512 tokens × 32 bits)."
+   "text": "Despite these advantages, ICL comes with signiﬁcant practical drawbacks: First, making a prediction is dramatically more expensive because the model needs to process all of the in-context labeled examples. Speciﬁcally, ignoring the quadratic complexity of self-attention operations in Transformer language models (which are typically small compared to the costs of the rest of the model [20]), processing the k training examples for k-shot ICL increases the computational cost by approximately k + 1 times compared to processing the unlabeled example alone. Memory costs similarly scale approximately linearly with k, though during inference the memory costs are typically dominated by storing the model’s parameters. Separately, there is a small amount of on-disk storage required for storing the in-context examples for a given task. For example, storing 32 examples for a task where the prompted input and target for each example is 512 tokens long would require about 66 kilobytes of storage on disk (32 examples × 512 tokens × 32 bits)."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.1 Few-shot in-context learning (ICL)",
    "page": 3,
-   "text": "Beyond the aforementioned costs, ICL also exhibits unintuitive behavior.Zhao et al. [12] showed that the ordering of examples in the context heavily inﬂuences the model’s predictions.Min et al. [9] showed that ICL can still perform well even if the labels of the in-context examples are swapped (i.e. made incorrect), which raises questions about whether ICL is really “learning” from the labeled examples."
+   "text": "Beyond the aforementioned costs, ICL also exhibits unintuitive behavior. Zhao et al. [12] showed that the ordering of examples in the context heavily inﬂuences the model’s predictions. Min et al. [9] showed that ICL can still perform well even if the labels of the in-context examples are swapped (i.e. made incorrect), which raises questions about whether ICL is really “learning” from the labeled examples."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.1 Few-shot in-context learning (ICL)",
    "page": 3,
-   "text": "Various approaches have been proposed to mitigate these issues.One way to decrease computational costs is to cache the key and value vectors for in-context examples.This is possible because decoderonly Transformer language models have a causal masking pattern, so the model’s activations for the context do not do not depend on the unlabeled example.In an extreme case, 32-shot ICL with 512 tokens per in-context example would result in over 144 gigabytes of cached key and value vectors for the GPT-3 model (32 examples × 512 tokens × 96 layers × 12288 dmodel × 32 bits each for the key and value vectors).Separately, Min et al. [21] proposed ensemble ICL, where instead of using the output probability from concatenating the k training examples, the output probabilities of the model on each training example (i.e. 1-shot ICL for each of the k examples) are multiplied together.This lowers the non-parameter memory cost by a factor of k/2 but increases the computational cost by a factor of 2.In terms of task performance, Min et al. [21] ﬁnd that ensemble ICL outperforms the standard concatenative variant."
+   "text": "Various approaches have been proposed to mitigate these issues. One way to decrease computational costs is to cache the key and value vectors for in-context examples. This is possible because decoderonly Transformer language models have a causal masking pattern, so the model’s activations for the context do not do not depend on the unlabeled example. In an extreme case, 32-shot ICL with 512 tokens per in-context example would result in over 144 gigabytes of cached key and value vectors for the GPT-3 model (32 examples × 512 tokens × 96 layers × 12288 dmodel × 32 bits each for the key and value vectors). Separately, Min et al. [21] proposed ensemble ICL, where instead of using the output probability from concatenating the k training examples, the output probabilities of the model on each training example (i.e. 1-shot ICL for each of the k examples) are multiplied together. This lowers the non-parameter memory cost by a factor of k/2 but increases the computational cost by a factor of 2. In terms of task performance, Min et al. [21] ﬁnd that ensemble ICL outperforms the standard concatenative variant."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.2 Parameter-efﬁcient ﬁne-tuning",
    "page": 3,
-   "text": "While standard ﬁne-tuning updates all parameters of the pre-trained model, it has been demonstrated that it is possible to instead update or add a relatively small number of parameters.Early methods proposed adding adapters [22–24], which are small trainable feed-forward networks inserted between the layers in the ﬁxed pre-trained model.Since then, various sophisticated PEFT methods have been proposed, including methods that choose a sparse subset of parameters to train [25, 26], produce low-rank updates [13], perform optimization in a lower-dimensional subspace [27], add low-rank adapters using hypercomplex multiplication [28], and more.Relatedly, prompt tuning [14] and preﬁx tuning [29] concatenate learned continuous embeddings to the model’s input or activations to induce it to perform a task; this can be seen as a PEFT method [30].State-of-the-art PEFT methods can match the performance of ﬁne-tuning all of the model’s parameters while updating only a tiny fraction (e.g. 0.01%) of the model’s parameters."
+   "text": "While standard ﬁne-tuning updates all parameters of the pre-trained model, it has been demonstrated that it is possible to instead update or add a relatively small number of parameters. Early methods proposed adding adapters [22–24], which are small trainable feed-forward networks inserted between the layers in the ﬁxed pre-trained model. Since then, various sophisticated PEFT methods have been proposed, including methods that choose a sparse subset of parameters to train [25, 26], produce low-rank updates [13], perform optimization in a lower-dimensional subspace [27], add low-rank adapters using hypercomplex multiplication [28], and more. Relatedly, prompt tuning [14] and preﬁx tuning [29] concatenate learned continuous embeddings to the model’s input or activations to induce it to perform a task; this can be seen as a PEFT method [30]. State-of-the-art PEFT methods can match the performance of ﬁne-tuning all of the model’s parameters while updating only a tiny fraction (e.g. 0.01%) of the model’s parameters."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.2 Parameter-efﬁcient ﬁne-tuning",
    "page": 3,
-   "text": "PEFT drastically reduces the memory and storage requirements for training and saving the model.In addition, certain PEFT methods straightforwardly allow mixed-task batches – for example, prompt"
+   "text": "PEFT drastically reduces the memory and storage requirements for training and saving the model. In addition, certain PEFT methods straightforwardly allow mixed-task batches – for example, prompt"
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.2 Parameter-efﬁcient ﬁne-tuning",
    "page": 4,
-   "text": "tuningenablesasinglemodeltoperformmanytaskssimplybyconcatenatingdifferentprompt embeddings to each example in the batch [14].On the other hand, PEFT methods that re-parameterize the model (e.g. [27, 13]) are costly or onerous for mixed-task batches.Separately, different PEFT methods increase the computation and memory required to perform inference by different amounts. For example, adapters effectively add additional (small) layers to the model, resulting in small but non-negligible increases in computational costs and memory.An additional cost incurred by PEFT is the cost of ﬁne-tuning itself, which must be performed once and is then amortized as the model is used for inference.However, we will show that PEFT can be dramatically more computationally efﬁcient when considering both ﬁne-tuning and inference while achieving better accuracy than ICL."
+   "text": "tuning enables a single model to perform many tasks simply by concatenating different prompt embeddings to each example in the batch [14]. On the other hand, PEFT methods that re-parameterize the model (e.g. [27, 13]) are costly or onerous for mixed-task batches. Separately, different PEFT methods increase the computation and memory required to perform inference by different amounts. For example, adapters effectively add additional (small) layers to the model, resulting in small but non-negligible increases in computational costs and memory. An additional cost incurred by PEFT is the cost of ﬁne-tuning itself, which must be performed once and is then amortized as the model is used for inference. However, we will show that PEFT can be dramatically more computationally efﬁcient when considering both ﬁne-tuning and inference while achieving better accuracy than ICL."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3 Designing the T-Few Recipe",
    "page": 4,
-   "text": "Given that PEFT allows a model to be adapted to a new task with relatively small storage requirements andcomputationalcost,wearguethatPEFTpresentsapromisingalternativetoICL.Ourgoal isthereforetodeveloparecipethatallowsamodeltoattainhighaccuracyonnewtaskswith limited labeled examples while allowing mixed-task batches during inference and incurring minimal computational and storage costs.By recipe, we mean a speciﬁc model and hyperparameter setting that provides strong performance on any new task without manual tuning or per-task adjustments. In this way, we can ensure that our approach is a realistic option in few-shot settings where limited labeled data is available for evaluation [31, 32]."
+   "text": "Given that PEFT allows a model to be adapted to a new task with relatively small storage requirements and computational cost, we argue that PEFT presents a promising alternative to ICL. Our goal is therefore to develop a recipe that allows a model to attain high accuracy on new tasks with limited labeled examples while allowing mixed-task batches during inference and incurring minimal computational and storage costs. By recipe, we mean a speciﬁc model and hyperparameter setting that provides strong performance on any new task without manual tuning or per-task adjustments. In this way, we can ensure that our approach is a realistic option in few-shot settings where limited labeled data is available for evaluation [31, 32]."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.1 Model and Datasets",
    "page": 4,
-   "text": "3.1 Model and Datasets As a ﬁrst step, we must choose a pre-trained model.Ideally, the model should attain high performance on new tasks after ﬁne-tuning on a limited number of labeled examples.In preliminary experiments applying PEFT methods to different pre-trained models, we attained the best performance with T0 [1].T0 is based on T5 [15], an encoder-decoder Transformer model [33] that was pre-trained via a masked language modeling objective [34] on a large corpus of unlabeled text data.T0 was created by ﬁne-tuning T5 on a multitask mixture of datasets in order to enable zero-shot generalization, i.e. the ability to perform tasks without any additional gradient-based training.Examples in the datasets used to train T0 were prompted by applying the prompt templates from the Public Pool of Prompts (P3 [35]), which convert each example in each dataset to a prompted text-to-text format where each label corresponds to a different string.For brevity, we omit a detailed description of T0 and T5; interested readers can refer to Sanh et al. [1] and Raffel et al. [15].T0 was released in three billion and eleven billion parameter variants, referred to as “T0-3B” and simply “T0” respectively.In this section (where our goal is to design the T-Few recipe through extensive experimentation), we use T0-3B to reduce computational costs.For all models and experiments, we use Hugging Face Transformers [36]."
+   "text": "As a ﬁrst step, we must choose a pre-trained model. Ideally, the model should attain high performance on new tasks after ﬁne-tuning on a limited number of labeled examples. In preliminary experiments applying PEFT methods to different pre-trained models, we attained the best performance with T0 [1]. T0 is based on T5 [15], an encoder-decoder Transformer model [33] that was pre-trained via a masked language modeling objective [34] on a large corpus of unlabeled text data. T0 was created by ﬁne-tuning T5 on a multitask mixture of datasets in order to enable zero-shot generalization, i.e. the ability to perform tasks without any additional gradient-based training. Examples in the datasets used to train T0 were prompted by applying the prompt templates from the Public Pool of Prompts (P3 [35]), which convert each example in each dataset to a prompted text-to-text format where each label corresponds to a different string. For brevity, we omit a detailed description of T0 and T5; interested readers can refer to Sanh et al. [1] and Raffel et al. [15]. T0 was released in three billion and eleven billion parameter variants, referred to as “T0-3B” and simply “T0” respectively. In this section (where our goal is to design the T-Few recipe through extensive experimentation), we use T0-3B to reduce computational costs. For all models and experiments, we use Hugging Face Transformers [36]."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.1 Model and Datasets",
    "page": 4,
-   "text": "While T0 was designed for zero-shot generalization, we will demonstrate that it also attains strong performance after ﬁne-tuning with only a few labeled examples. To test T0’s generalization, Sanh et al. [1] chose a set of tasks (and corresponding datasets) to hold out from the multitask training mixture –speciﬁcally,sentencecompletion(COPA[37],H-SWAG[38],andStoryCloze[39]datasets),"
+   "text": "While T0 was designed for zero-shot generalization, we will demonstrate that it also attains strong performance after ﬁne-tuning with only a few labeled examples. To test T0’s generalization, Sanh et al. [1] chose a set of tasks (and corresponding datasets) to hold out from the multitask training mixture – speciﬁcally, sentence completion (COPA [37], H-SWAG [38], and Story Cloze [39] datasets),"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.1 Model and Datasets",
    "page": 4,
-   "text": "natural language inference (ANLI [40], CB [41], and RTE [42]), coreference resolution (WSC [43] and Winogrande [44]),and word sense disambiguation (WiC [45]).Evaluation of generalization capabilities can then be straightforwardly done by measuring performance on these held-out datasets. We also will later test T-Few’s abilities in the RAFT benchmark [2] in section 4.3, a collection of unseen “real-world” few-shot tasks with no validation set and a held-out test set.ANLI, WiC, WSC is licensed under a Creative Commons License.Winogrande is licnsed under an Apache license.COPA is under a BSD-2 Clause license.We could not ﬁnd the license of RTE and CB but they are part of SuperGLUE which mentions the datasets are allowed for use in research context."
+   "text": "natural language inference (ANLI [40], CB [41], and RTE [42]), coreference resolution (WSC [43] and Winogrande [44]), and word sense disambiguation (WiC [45]). Evaluation of generalization capabilities can then be straightforwardly done by measuring performance on these held-out datasets. We also will later test T-Few’s abilities in the RAFT benchmark [2] in section 4.3, a collection of unseen “real-world” few-shot tasks with no validation set and a held-out test set. ANLI, WiC, WSC is licensed under a Creative Commons License. Winogrande is licnsed under an Apache license. COPA is under a BSD-2 Clause license. We could not ﬁnd the license of RTE and CB but they are part of SuperGLUE which mentions the datasets are allowed for use in research context."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.1 Model and Datasets",
    "page": 4,
-   "text": "To ease comparison, we use the same number of few-shot training examples for each dataset as Brown et al. [4], which varies from 20 to 70.Unfortunately, the few-shot dataset subsets used by Brown et al. [4] have not been publicly disclosed.To allow for a more robust comparison,we therefore constructed ﬁve few-shot datasets by sampling subsets with different seeds and report the median and interquartile range.We prompt examples from each dataset using the prompt templates from P3 Bach et al. [35], using a randomly-sampled prompt template for each example at each step.Unless otherwise stated, we train our model for 1K steps with a batch size of 8 and report performance at the end of training."
+   "text": "To ease comparison, we use the same number of few-shot training examples for each dataset as Brown et al. [4], which varies from 20 to 70. Unfortunately, the few-shot dataset subsets used by Brown et al. [4] have not been publicly disclosed. To allow for a more robust comparison, we therefore constructed ﬁve few-shot datasets by sampling subsets with different seeds and report the median and interquartile range. We prompt examples from each dataset using the prompt templates from P3 Bach et al. [35], using a randomly-sampled prompt template for each example at each step. Unless otherwise stated, we train our model for 1K steps with a batch size of 8 and report performance at the end of training."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.1 Model and Datasets",
    "page": 4,
    "text": "For evaluation, we use “rank classiﬁcation”, where the model’s log-probabilities for all possible label strings are ranked and the model’s prediction is considered correct if the highest-ranked choice is the"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.1 Model and Datasets",
    "page": 5,
-   "text": "correct answer.Rank classiﬁcation evaluation is compatible with both classiﬁcation and multiplechoice tasks.Since model performance can vary signiﬁcantly depending on the prompt template used, we report the median accuracy across all prompt templates from P3 and across few-shot data subsets for each dataset.For all datasets, we report the accuracy on the test set or validation set when the test labels are not public (e.g. SuperGLUE datasets).In the main text, we report median accuracy across the nine datasets mentioned above.Detailed results on each dataset are provided in the appendices."
+   "text": "correct answer. Rank classiﬁcation evaluation is compatible with both classiﬁcation and multiplechoice tasks. Since model performance can vary signiﬁcantly depending on the prompt template used, we report the median accuracy across all prompt templates from P3 and across few-shot data subsets for each dataset. For all datasets, we report the accuracy on the test set or validation set when the test labels are not public (e.g. SuperGLUE datasets). In the main text, we report median accuracy across the nine datasets mentioned above. Detailed results on each dataset are provided in the appendices."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.2 Unlikelihood Training and Length Normalization",
    "page": 5,
-   "text": "3.2 Unlikelihood Training and Length Normalization BeforeinvestigatingPEFTmethods,weﬁrstexploretwoadditionallosstermstoimprovethe performance of few-shot ﬁne-tuning of language models.Language models are normally trained with cross-entropy loss LLM= −1"
+   "text": "Before investigating PEFT methods, we ﬁrst explore two additional loss terms to improve the performance of few-shot ﬁne-tuning of language models. Language models are normally trained with cross-entropy loss LLM = − 1"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.2 Unlikelihood Training and Length Normalization",
    "page": 5,
-   "text": "tlog p(yt|x, y<t) where the model is trained to increase the probability of the correct target sequence y = (y1, y2, . . . , yT ) given the input sequence x."
+   "text": "t log p(yt|x, y<t) where the model is trained to increase the probability of the correct target sequence y = (y1, y2, . . . , yT ) given the input sequence x."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.2 Unlikelihood Training and Length Normalization",
    "page": 5,
-   "text": "Forevaluation,weuserankclassiﬁcation(describedinsection3.1)whichdependsonboththe probability that the model assigns to the correct choice as well as the probabilities assigned by the model to the incorrect choices. To account for this during training, we consider adding an unlikelihood loss [16, 17]:"
+   "text": "For evaluation, we use rank classiﬁcation (described in section 3.1) which depends on both the probability that the model assigns to the correct choice as well as the probabilities assigned by the model to the incorrect choices. To account for this during training, we consider adding an unlikelihood loss [16, 17]:"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.2 Unlikelihood Training and Length Normalization",
    "page": 5,
-   "text": "which discourages the model from predicting tokens from incorrect target sequences, where ˆy(n)= (ˆy1, ˆy2, . . . , ˆyT (n)) is the n-th of Nincorrect target sequences.We hypothesize that adding LULwill"
+   "text": "which discourages the model from predicting tokens from incorrect target sequences, where ˆy(n) = (ˆy1, ˆy2, . . . , ˆyT (n)) is the n-th of N incorrect target sequences. We hypothesize that adding LUL will"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.2 Unlikelihood Training and Length Normalization",
    "page": 5,
    "text": "improve results on rank classiﬁcation because the model will be trained to assign lower probabilities to incorrect choices, thereby improving the chance that the correct choice is ranked highest."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.2 Unlikelihood Training and Length Normalization",
    "page": 5,
-   "text": "The possible target sequences for a given training example can have signiﬁcantly different lengths, especially in multiple-choice tasks.Ranking each choice based on probability can therefore “favor” shorterchoicesbecausethemodel’sassignedprobabilitytoeachtokenis≤1.Torectifythis, weconsiderusinglengthnormalizationwhenperformingrankclassiﬁcation,whichdividesthe model’s score on each possible answer choice by the number of tokens in the choice (as used in GPT-3 [4]).When using length normalization during evaluation, we introduce an additional loss term during training that more closely reﬂects length-normalized evaluation.First, we compute the length-normalized log probability of a given output sequence β(x, y)=1"
+   "text": "The possible target sequences for a given training example can have signiﬁcantly different lengths, especially in multiple-choice tasks. Ranking each choice based on probability can therefore “favor” shorter choices because the model’s assigned probability to each token is ≤ 1. To rectify this, we consider using length normalization when performing rank classiﬁcation, which divides the model’s score on each possible answer choice by the number of tokens in the choice (as used in GPT-3 [4]). When using length normalization during evaluation, we introduce an additional loss term during training that more closely reﬂects length-normalized evaluation. First, we compute the length-normalized log probability of a given output sequence β(x, y) = 1"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.2 Unlikelihood Training and Length Normalization",
    "page": 5,
-   "text": "t=1log p(yt|x, y<t). Then, we maximize the length-normalized log probability of the correct answer choice by minimizing the softmax cross-entropy loss:"
+   "text": "t=1 log p(yt|x, y<t). Then, we maximize the length-normalized log probability of the correct answer choice by minimizing the softmax cross-entropy loss:"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.2 Unlikelihood Training and Length Normalization",
    "page": 5,
-   "text": "When training a model with LLM, LUL, and LLN, we simply sum them.This avoids introducing any hyperparameters that would be problematic to tune in the few-shot setting (where realistically-sized validation sets are tiny by necessity [31, 32])."
+   "text": "When training a model with LLM, LUL, and LLN, we simply sum them. This avoids introducing any hyperparameters that would be problematic to tune in the few-shot setting (where realistically-sized validation sets are tiny by necessity [31, 32])."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.2 Unlikelihood Training and Length Normalization",
    "page": 5,
-   "text": "We report the results of ﬁne-tuning all of T0-3B’s parameters with and without length normalization on all datasets in appendix C. We ﬁnd that adding LLNimproves the accuracy from 60.7% to 62.71% and including both LUL and LLN provides a further improvement to 63.3%.Since these loss terms improve performance without introducing any additional hyperparameters, we include them in our recipe and use them in all following experiments."
+   "text": "We report the results of ﬁne-tuning all of T0-3B’s parameters with and without length normalization on all datasets in appendix C. We ﬁnd that adding LLN improves the accuracy from 60.7% to 62.71% and including both LUL and LLN provides a further improvement to 63.3%. Since these loss terms improve performance without introducing any additional hyperparameters, we include them in our recipe and use them in all following experiments."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 5,
-   "text": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3"
+   "text": "In order to compare favorably to few-shot ICL, we need a PEFT method that has the following properties: First, it must add or update as few parameters as possible to avoid incurring storage and memory costs. Second, it should achieve strong accuracy after few-shot training on new tasks. Finally, it must allow for mixed-task batches, since that is a capability of ICL. In order to easily enable mixed-task batches, a PEFT method should ideally not modify the model itself. Otherwise, each example in a batch would effectively need to be processed by a different model or computational graph. A more convenient alternative is provided by methods that directly modify the activations of the model since this can be done independently and cheaply to each example in the batch according to which task the example corresponds to. Prompt tuning and preﬁx tuning methods [14, 29] work by concatenating learned vectors to activation or embedding sequences and are therefore examples of activation-modifying PEFT methods that allow for mixed-task batches. However, as we will discuss"
   },
   {
-   "section": "Background",
-   "heading": "Background",
-   "page": 5,
-   "text": "Inordertocomparefavorablytofew-shotICL,weneedaPEFTmethodthathasthefollowing properties:First,itmustaddorupdateasfewparametersaspossibletoavoidincurringstorage and memory costs.Second, it should achieve strong accuracy after few-shot training on new tasks. Finally,it mustallowfor mixed-taskbatches,sincethat is acapability ofICL. Inorder toeasily enable mixed-task batches, a PEFT method should ideally not modify the model itself.Otherwise, each example in a batch would effectively need to be processed by a different model or computational graph.A more convenient alternative is provided by methods that directly modify the activations of the model since this can be done independently and cheaply to each example in the batch according to which task the example corresponds to.Prompt tuning and preﬁx tuning methods [14, 29] work by concatenating learned vectors to activation or embedding sequences and are therefore examples of activation-modifying PEFT methods that allow for mixed-task batches.However, as we will discuss"
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 6,
-   "text": "later,wewereunabletoattainreasonableaccuracywithprompttuningandfoundthatthemore performant PEFT methods did not allow for mixed-task batches.We therefore developed a new PEFT method that meets our desiderata."
+   "text": "later, we were unable to attain reasonable accuracy with prompt tuning and found that the more performant PEFT methods did not allow for mixed-task batches. We therefore developed a new PEFT method that meets our desiderata."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 6,
-   "text": "As an alternative, we explored element-wise multiplication (i.e. rescaling) of the model’s activations against a learned vector.Speciﬁcally, we consider adaptation of the form l ⊙x where l∈Rdis a learned task-speciﬁc vector, ⊙represents element-wise multiplication, and x ∈RT ×dis a length-T sequence of activations.We use “broadcasting notation” [46] so that the (i, j)thentry of l⊙x is ljxi,j. In preliminary experiments, we found it was not necessary to introduce a learned rescaling vector for each set of activations in the Transformer model.Instead, we found it was sufﬁcient to introduce rescaling vectors on the keys and values in self-attention and encoder-decoder attention mechanisms and on the intermediate activation of the position-wise feed-forward networks.Speciﬁcally, using the notation from Vaswani et al. [33], we introduce three learned vectors lk∈Rdk, lv∈Rdv, and lﬀ∈Rdff, which are introduced into the attention mechanisms as:"
+   "text": "As an alternative, we explored element-wise multiplication (i.e. rescaling) of the model’s activations against a learned vector. Speciﬁcally, we consider adaptation of the form l ⊙ x where l ∈ Rd is a learned task-speciﬁc vector, ⊙ represents element-wise multiplication, and x ∈ RT ×d is a length-T sequence of activations. We use “broadcasting notation” [46] so that the (i, j)th entry of l⊙x is ljxi,j. In preliminary experiments, we found it was not necessary to introduce a learned rescaling vector for each set of activations in the Transformer model. Instead, we found it was sufﬁcient to introduce rescaling vectors on the keys and values in self-attention and encoder-decoder attention mechanisms and on the intermediate activation of the position-wise feed-forward networks. Speciﬁcally, using the notation from Vaswani et al. [33], we introduce three learned vectors lk ∈ Rdk, lv ∈ Rdv, and lﬀ ∈ Rdff, which are introduced into the attention mechanisms as:"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 6,
-   "text": "and in the position-wise feed-forward networks as (lﬀ⊙γ(W1x))W2, where γis the feed-forward network nonlinearity.We introduce a separate set of lk, lv, and lﬀvectors in each Transformer layer block.This adds a total of L(dk + dv + dﬀ) new parameters for a L-layer-block Transformer encoder and L(2dk+ 2dv+ dﬀ) (with factors of 2 accounting for the presence of both self-attention and encoder-decoder attention) for a L-layer-block decoder.lk, lv, and lﬀare all initialized with ones so that the overall function computed by the model does not change when they are added.We call our method (IA)3, which stands for “Infused Adapter by Inhibiting and Amplifying Inner Activations”."
+   "text": "and in the position-wise feed-forward networks as (lﬀ ⊙ γ(W1x))W2, where γ is the feed-forward network nonlinearity. We introduce a separate set of lk, lv, and lﬀ vectors in each Transformer layer block. This adds a total of L(dk + dv + dﬀ) new parameters for a L-layer-block Transformer encoder and L(2dk + 2dv + dﬀ) (with factors of 2 accounting for the presence of both self-attention and encoder-decoder attention) for a L-layer-block decoder. lk, lv, and lﬀ are all initialized with ones so that the overall function computed by the model does not change when they are added. We call our method (IA)3, which stands for “Infused Adapter by Inhibiting and Amplifying Inner Activations”."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 6,
-   "text": "(IA)3makes mixed-task batches possible because each sequence of activations in the batch can be"
+   "text": "(IA)3 makes mixed-task batches possible because each sequence of activations in the batch can be"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 6,
-   "text": "separately and cheaply multiplied by its associated learned task vector.We also note that,in the event that a model will only be used on a single task, the modiﬁcations introduced by (IA)3can also be applied to weight matrices permanently so that no elementwise multiplication is required and the model’s architecture remains unchanged.This possible because element-wise multiplications performed in (IA)3always co-occur with a matrix multiplication, and l ⊙Wx = (l ⊙W)x.In this case, our method incurs no additional computational cost compared to the original model."
+   "text": "separately and cheaply multiplied by its associated learned task vector. We also note that, in the event that a model will only be used on a single task, the modiﬁcations introduced by (IA)3 can also be applied to weight matrices permanently so that no elementwise multiplication is required and the model’s architecture remains unchanged. This possible because element-wise multiplications performed in (IA)3 always co-occur with a matrix multiplication, and l ⊙ Wx = (l ⊙ W)x. In this case, our method incurs no additional computational cost compared to the original model."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 6,
-   "text": "To validate (IA)3, we compare it to a large variety of existing adaptation methods in our setting of ﬁne-tuning T0-3B on few-shot datasets from held-out tasks.Speciﬁcally, we compare with 9 strong PEFT methods:BitFit [47] which updates only the bias parameters; Adapters [23] which introduce task-speciﬁc layers after the self-attention and position-wise feed-forward networks; Compacter and Compacter++ [28] which improve upon adapters by using low-rank matrices and hypercomplex multiplication; prompt tuning [14] which learns task-speciﬁc prompt embeddings that are concatenated to the model’s input; FISH Mask [26] which chooses a subset of parameters to update based on their approximate Fisher information; Intrinsic SAID [27] which performs optimization in a low-dimensional subspace; preﬁx-tuning [29] which learns task-speciﬁc vectors that are concatenated to the model’s activations; and LoRA [13] which assigns low-rank updates to parameter matrices.Additionally, we include the baselines of full-model ﬁne-tuning and updating only the layer normalization parameters. Forcertainmethodsthatallowchangingtheparameterefﬁciency,wereportresultsfordifferent budgets:0.2% and 0.02% sparsity for FISH Mask, 10 and 100 learned prompt vectors for prompt tuning, and 20,000- or 500,000-dimensional subspaces for Intrinsic SAID."
+   "text": "To validate (IA)3, we compare it to a large variety of existing adaptation methods in our setting of ﬁne-tuning T0-3B on few-shot datasets from held-out tasks. Speciﬁcally, we compare with 9 strong PEFT methods: BitFit [47] which updates only the bias parameters; Adapters [23] which introduce task-speciﬁc layers after the self-attention and position-wise feed-forward networks; Compacter and Compacter++ [28] which improve upon adapters by using low-rank matrices and hypercomplex multiplication; prompt tuning [14] which learns task-speciﬁc prompt embeddings that are concatenated to the model’s input; FISH Mask [26] which chooses a subset of parameters to update based on their approximate Fisher information; Intrinsic SAID [27] which performs optimization in a low-dimensional subspace; preﬁx-tuning [29] which learns task-speciﬁc vectors that are concatenated to the model’s activations; and LoRA [13] which assigns low-rank updates to parameter matrices. Additionally, we include the baselines of full-model ﬁne-tuning and updating only the layer normalization parameters. For certain methods that allow changing the parameter efﬁciency, we report results for different budgets: 0.2% and 0.02% sparsity for FISH Mask, 10 and 100 learned prompt vectors for prompt tuning, and 20,000- or 500,000-dimensional subspaces for Intrinsic SAID."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 6,
-   "text": "The results are shown in ﬁg. 2, with detailed per-dataset results in appendix D. We ﬁnd that (IA)3 istheonlymethodthatattainshigheraccuracythanthefull-model-ﬁne-tuningbaseline.While other PEFT methods (e.g. Intrinsic SAID and prompt tuning) update or introduce fewer parameters, (IA)3performsconsiderablybetter.Ourresultsandsettingdifferwithsomepastworkonthe"
+   "text": "The results are shown in ﬁg. 2, with detailed per-dataset results in appendix D. We ﬁnd that (IA)3 is the only method that attains higher accuracy than the full-model-ﬁne-tuning baseline. While other PEFT methods (e.g. Intrinsic SAID and prompt tuning) update or introduce fewer parameters, (IA)3 performs considerably better. Our results and setting differ with some past work on the"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 6,
-   "text": "PEFT methods we compare against.Mahabadi et al. [28] report that Compacter and Compacter++ outperform full-model ﬁne-tuning, including in the few-shot setting.Lester et al. [14] found that prompt tuning could match full-model ﬁne-tuning, and in subsequent work Wei et al. [48] found that prompt tuning performed well when applied to a multitask ﬁne-tuned model in the few-shot setting. In both cases, we experimented with various hyperparameter choices to try to match past results. We hypothesize the disagreement comes from us using a different model and different datasets.For prompt tuning speciﬁcally, we noticed that the validation set performance could ﬂuctuate wildly over the course of training, hinting at possible optimization issues."
+   "text": "PEFT methods we compare against. Mahabadi et al. [28] report that Compacter and Compacter++ outperform full-model ﬁne-tuning, including in the few-shot setting. Lester et al. [14] found that prompt tuning could match full-model ﬁne-tuning, and in subsequent work Wei et al. [48] found that prompt tuning performed well when applied to a multitask ﬁne-tuned model in the few-shot setting. In both cases, we experimented with various hyperparameter choices to try to match past results. We hypothesize the disagreement comes from us using a different model and different datasets. For prompt tuning speciﬁcally, we noticed that the validation set performance could ﬂuctuate wildly over the course of training, hinting at possible optimization issues."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 7,
    "text": "(IA)³ LoRA BitFit Layer Norm Compacter Compacter++"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 7,
    "text": "Prompt Tuning Prefix Tuning Adapter FISH Mask Intrinsic SAID"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 7,
-   "text": "Figure 3: Accuracy of different few-shot learning methods.T-Few uses (IA)3for PEFT methods of T0, T0 uses zero-shot learning, and T5+LM and the GPT-3 variants use few-shot ICL. The x-axis corresponds to inference costs; details are provided in section 4.2."
+   "text": "Figure 3: Accuracy of different few-shot learning methods. T-Few uses (IA)3 for PEFT methods of T0, T0 uses zero-shot learning, and T5+LM and the GPT-3 variants use few-shot ICL. The x-axis corresponds to inference costs; details are provided in section 4.2."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.3 Parameter-efﬁcient ﬁne-tuning with (IA)3",
    "page": 7,
-   "text": "Figure 2:Accuracy of PEFT methods with LUL and LLN when applied to T0-3B. Methods that with variable parameter budgets are represented with larger and smaller markers for more or less parameters."
+   "text": "Figure 2: Accuracy of PEFT methods with LUL and LLN when applied to T0-3B. Methods that with variable parameter budgets are represented with larger and smaller markers for more or less parameters."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.4 Pre-training (IA)3",
    "page": 7,
-   "text": "In recent work,Gu et al.[18], Vu et al.[19] showed that pre-training the prompt embeddings in prompt tuning can improve performance when ﬁne-tuning on downstream few-shot tasks.For pretraining,Gu et al. [18] use a suite of self-supervised tasks applied to unlabeled text data,and Vu et al. [19] consider using embeddings from a separate task or multitask mixture.We follow Vu et al. [19] and simply pre-train the new parameters introduced by (IA)3on the same multitask mixture used to train T0.We pre-train for 100,000 steps with a batch size of 16 before ﬁne-tuning the (IA)3 parameters on each individual downstream dataset.A full comparison of accuracy with and without pre-training (IA)3is detailed in appendix E. We ﬁnd that pre-training improves ﬁne-tuned accuracy from 64.6 to 65.8 and therefore add it to our recipe."
+   "text": "In recent work, Gu et al. [18], Vu et al. [19] showed that pre-training the prompt embeddings in prompt tuning can improve performance when ﬁne-tuning on downstream few-shot tasks. For pretraining, Gu et al. [18] use a suite of self-supervised tasks applied to unlabeled text data, and Vu et al. [19] consider using embeddings from a separate task or multitask mixture. We follow Vu et al. [19] and simply pre-train the new parameters introduced by (IA)3 on the same multitask mixture used to train T0. We pre-train for 100,000 steps with a batch size of 16 before ﬁne-tuning the (IA)3 parameters on each individual downstream dataset. A full comparison of accuracy with and without pre-training (IA)3 is detailed in appendix E. We ﬁnd that pre-training improves ﬁne-tuned accuracy from 64.6 to 65.8 and therefore add it to our recipe."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.5 Combining the ingredients",
    "page": 7,
-   "text": "3.5 Combining the ingredients In summary, the T-Few recipe is deﬁned as follows:We use the T0 model as a backbone.We add (IA)3for downstream task adaptation and use parameters initialized from pre-training (IA)3on the"
+   "text": "In summary, the T-Few recipe is deﬁned as follows: We use the T0 model as a backbone. We add (IA)3 for downstream task adaptation and use parameters initialized from pre-training (IA)3 on the"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "3.5 Combining the ingredients",
    "page": 7,
-   "text": "same multitask mixture for T0.As an objective, we use the sum of a standard language modeling loss LLM, an unlikelihood loss LULfor incorrect choices, and a length-normalized loss LLN.We trainfor1,000stepswithabatchsizeof8sequencesusingtheAdafactoroptimizer[49]witha learning rate of 3e−3and a linear decay schedule with a 60-step warmup.We apply prompt templates to downstream datasets during training and inference to convert each example into an instructive text-to-text format.Importantly, we apply this recipe to every downstream dataset in exactly the same way without per-dataset hyperparameter tuning or modiﬁcations.This makes the recipe a realistic option for few-shot learning settings where validation sets are tiny by deﬁnition [31, 32]."
+   "text": "same multitask mixture for T0. As an objective, we use the sum of a standard language modeling loss LLM, an unlikelihood loss LUL for incorrect choices, and a length-normalized loss LLN. We train for 1,000 steps with a batch size of 8 sequences using the Adafactor optimizer [49] with a learning rate of 3e−3 and a linear decay schedule with a 60-step warmup. We apply prompt templates to downstream datasets during training and inference to convert each example into an instructive text-to-text format. Importantly, we apply this recipe to every downstream dataset in exactly the same way without per-dataset hyperparameter tuning or modiﬁcations. This makes the recipe a realistic option for few-shot learning settings where validation sets are tiny by deﬁnition [31, 32]."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "4 Outperforming ICL with T-Few",
    "page": 7,
-   "text": "Having designed and established the T-Few recipe on T0-3B, we now apply it to T0 (with 11 billion parameters) and compare performance to strong few-shot ICL baselines.From this point onwards, we use exactly the same recipe and hyperparameters across all tasks."
+   "text": "Having designed and established the T-Few recipe on T0-3B, we now apply it to T0 (with 11 billion parameters) and compare performance to strong few-shot ICL baselines. From this point onwards, we use exactly the same recipe and hyperparameters across all tasks."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "4.1 Performance on T0 tasks",
    "page": 7,
-   "text": "4.1 Performance on T0 tasks First, we evaluate T-Few on the datasets that were held out from T0’s training mixture.We compare against zero-shot learning with T0 [1] (since we found few-shot ICL to performed worse than zero-"
+   "text": "First, we evaluate T-Few on the datasets that were held out from T0’s training mixture. We compare against zero-shot learning with T0 [1] (since we found few-shot ICL to performed worse than zero-"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "4.1 Performance on T0 tasks",
    "page": 8,
-   "text": "shot for T0,see appendix F); few-shot ICL with T5+LM [14] (the next-step-prediction language model upon which T0 is based); and few-shot ICL with the 6.7, 13, and 175 billion parameter variants of GPT-3.See appendix F for more details on these baselines.The accuracy on the held-out T0 datasets (described in section 3.1) is shown in table 1 and ﬁg. 3, with per-dataset results reported in appendix F. We ﬁnd that T-Few outperforms all other methods by a substantial margin.Notably, T-Few achieves a 6% higher accuracy than few-shot ICL with GPT-3 175B despite being about 16× smaller and outperforms the smaller GPT-3 variants by an even larger margin.T-Few also attains signiﬁcantly higher accuracy than both zero-shot learning with T0 and few-shot ICL with T5+LM."
+   "text": "shot for T0, see appendix F); few-shot ICL with T5+LM [14] (the next-step-prediction language model upon which T0 is based); and few-shot ICL with the 6.7, 13, and 175 billion parameter variants of GPT-3. See appendix F for more details on these baselines. The accuracy on the held-out T0 datasets (described in section 3.1) is shown in table 1 and ﬁg. 3, with per-dataset results reported in appendix F. We ﬁnd that T-Few outperforms all other methods by a substantial margin. Notably, T-Few achieves a 6% higher accuracy than few-shot ICL with GPT-3 175B despite being about 16× smaller and outperforms the smaller GPT-3 variants by an even larger margin. T-Few also attains signiﬁcantly higher accuracy than both zero-shot learning with T0 and few-shot ICL with T5+LM."
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "4.1 Performance on T0 tasks",
    "page": 8,
-   "text": "Table 2:Top-5 best methods on RAFTasofwriting.T-Fewis the ﬁrst method to outperform the human baseline and achieves over 6% higher accuracy than the nextbest method."
+   "text": "Table 2: Top-5 best methods on RAFT as of writing. T-Few is the ﬁrst method to outperform the human baseline and achieves over 6% higher accuracy than the nextbest method."
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "4.1 Performance on T0 tasks",
    "page": 8,
-   "text": "Table 1:Accuracy on held-out T0 tasks and computational costs fordifferentfew-shotlearningmethodsandmodels.T-Few attains the highest accuracy with 1,000× lower computational cost than ICL with GPT-3 175B. Fine-tuning with T-Few costs about as much as ICL on 20 examples with GPT-3 175B."
+   "text": "Table 1: Accuracy on held-out T0 tasks and computational costs for different few-shot learning methods and models. T-Few attains the highest accuracy with 1,000× lower computational cost than ICL with GPT-3 175B. Fine-tuning with T-Few costs about as much as ICL on 20 examples with GPT-3 175B."
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "4.2 Comparing computational costs",
    "page": 8,
-   "text": "4.2 Comparing computational costs Having established that T-Few signiﬁcantly outperforms ICL-based models, we now compare the relativecostsofeachfew-shotlearningapproach.Forsimplicity,weusetheFLOPs-per-token estimates for Transformer-based language models introduced by Kaplan et al. [20].Speciﬁcally, we estimate that a decoder-only Transformer (e.g. the GPT series) with Nparameters uses 2NFLOPs per token for inference and 6NFLOPs per token for training.Encoder-decoder models like T0 and T5 (where the encoder and decoder have the same number of layers and layer sizes) only process each token with either the encoder or decoder (each having roughly half the parameters of the full model), so the FLOPs per token estimates are halved to Nand 3NFLOPs per token for inference and training.We note that FLOPs are not a direct measurement of real-world computational cost because latency, power usage, and other costs can vary signiﬁcantly depending on hardware and other factors [52].However, we focus on FLOPs because it is a hardware-independent metric that closely with real-world costs the hardware setup used for running the different methods we consider would likely vary signiﬁcantly across methods.We summarize the costs in table 1 and discuss them below.For all estimates, we use the median number of shots (41) across the datasets we consider.Rank evaluation and our unlikelihood loss both require processing every possible output choice to attain a prediction for an unlabeled example.The median combined tokenized sequence length for the input and all possible targets is 103 for the datasets we consider.For in-context examples processed for few-shot ICL, only the correct target is required, producing a median sequence length of 98.Assuming that key and value vectors are cached, processing a single example with ICL therefore involves processing 41 × 98 + 103 tokens.A summary of our cost estimates is provided in table 1."
+   "text": "Having established that T-Few signiﬁcantly outperforms ICL-based models, we now compare the relative costs of each few-shot learning approach. For simplicity, we use the FLOPs-per-token estimates for Transformer-based language models introduced by Kaplan et al. [20]. Speciﬁcally, we estimate that a decoder-only Transformer (e.g. the GPT series) with N parameters uses 2N FLOPs per token for inference and 6N FLOPs per token for training. Encoder-decoder models like T0 and T5 (where the encoder and decoder have the same number of layers and layer sizes) only process each token with either the encoder or decoder (each having roughly half the parameters of the full model), so the FLOPs per token estimates are halved to N and 3N FLOPs per token for inference and training. We note that FLOPs are not a direct measurement of real-world computational cost because latency, power usage, and other costs can vary signiﬁcantly depending on hardware and other factors [52]. However, we focus on FLOPs because it is a hardware-independent metric that closely with real-world costs the hardware setup used for running the different methods we consider would likely vary signiﬁcantly across methods. We summarize the costs in table 1 and discuss them below. For all estimates, we use the median number of shots (41) across the datasets we consider. Rank evaluation and our unlikelihood loss both require processing every possible output choice to attain a prediction for an unlabeled example. The median combined tokenized sequence length for the input and all possible targets is 103 for the datasets we consider. For in-context examples processed for few-shot ICL, only the correct target is required, producing a median sequence length of 98. Assuming that key and value vectors are cached, processing a single example with ICL therefore involves processing 41 × 98 + 103 tokens. A summary of our cost estimates is provided in table 1."
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "4.2 Comparing computational costs",
    "page": 8,
-   "text": "Inference cost. Beyond improved accuracy, the primary advantage of avoiding few-shot ICL is dramaticallylowerinferencecosts.ProcessingasingleinputandalltargetchoiceswithT-Few requires 11e9×103 = 1.1e12 FLOPs, whereas few-shot ICL with GPT-3 175B requires 2×175e9× (41 × 98 + 103) = 1.4e15 FLOPs – more than 3 orders of magnitude more.Inference costs with ICL"
+   "text": "Inference cost. Beyond improved accuracy, the primary advantage of avoiding few-shot ICL is dramatically lower inference costs. Processing a single input and all target choices with T-Few requires 11e9×103 = 1.1e12 FLOPs, whereas few-shot ICL with GPT-3 175B requires 2×175e9× (41 × 98 + 103) = 1.4e15 FLOPs – more than 3 orders of magnitude more. Inference costs with ICL"
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "4.2 Comparing computational costs",
    "page": 8,
-   "text": "using the smaller GPT-3 variants are also dramatically higher than the inference cost of T-Few.As discussed in section 2.1, caching the key and value vectors when the same set of in-context examples istobereusedcanreducethecomputationalcostofICL.However,thiswouldonlyresultinan approximately 41× reduction, which is not nearly enough to make any of the GPT-3 ICL costs as low as T-Few."
+   "text": "using the smaller GPT-3 variants are also dramatically higher than the inference cost of T-Few. As discussed in section 2.1, caching the key and value vectors when the same set of in-context examples is to be reused can reduce the computational cost of ICL. However, this would only result in an approximately 41× reduction, which is not nearly enough to make any of the GPT-3 ICL costs as low as T-Few."
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "Training cost.",
    "page": 8,
-   "text": "Training cost. Since T-Few is the only method that involves updating parameters, it is the only method that incurs a training cost.Training an eleven billion parameter encoder-decoder model for 1,000 steps with a batch size of 8 length-103 sequences requires approximately 3 × 11e9 × 1, 000 ×"
+   "text": "Since T-Few is the only method that involves updating parameters, it is the only method that incurs a training cost. Training an eleven billion parameter encoder-decoder model for 1,000 steps with a batch size of 8 length-103 sequences requires approximately 3 × 11e9 × 1, 000 ×"
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "Training cost.",
    "page": 9,
-   "text": "8 × 103 = 2.7e16 FLOPs.While not insigniﬁcant, this is only about 20 times larger than the FLOPs required to process a single example with few-shot ICL using GPT-3 175B. In other words, training T-FewcostsasmuchasusingGPT-3175Btoprocess20exampleswithfew-shotICL.Wealso found that ﬁne-tuning T0 with T-Few on a single dataset only takes about a half an hour on a single NVIDIA A100 GPU. As of writing, this would cost about $2 USD using Microsoft Azure.2"
+   "text": "8 × 103 = 2.7e16 FLOPs. While not insigniﬁcant, this is only about 20 times larger than the FLOPs required to process a single example with few-shot ICL using GPT-3 175B. In other words, training T-Few costs as much as using GPT-3 175B to process 20 examples with few-shot ICL. We also found that ﬁne-tuning T0 with T-Few on a single dataset only takes about a half an hour on a single NVIDIA A100 GPU. As of writing, this would cost about $2 USD using Microsoft Azure.2"
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "Training cost.",
    "page": 9,
-   "text": "Storage cost. T-Few also incurs the largest storage cost.When stored as single-precision ﬂoats, the parameters added by (IA)3take up 4.2 MB of space on disk.In contrast, ICL methods only require storing the tokenized in-context examples (typically stored as 32-bit integers), resulting in a smaller 41 × 98 × 32 bits = 16 kB disk space requirement.However, we note that 4.2 MB is dwarfed by the on-disk size of the model checkpoints themselves – storing the (IA)3adaptation vectors for 10,000 tasks would take about as much space as the T0 checkpoint (41.5 GB)."
+   "text": "Storage cost. T-Few also incurs the largest storage cost. When stored as single-precision ﬂoats, the parameters added by (IA)3 take up 4.2 MB of space on disk. In contrast, ICL methods only require storing the tokenized in-context examples (typically stored as 32-bit integers), resulting in a smaller 41 × 98 × 32 bits = 16 kB disk space requirement. However, we note that 4.2 MB is dwarfed by the on-disk size of the model checkpoints themselves – storing the (IA)3 adaptation vectors for 10,000 tasks would take about as much space as the T0 checkpoint (41.5 GB)."
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "Training cost.",
    "page": 9,
-   "text": "Memory usage. During inference, the primary memory cost is incurred by the model’s parameters. The only model smaller than T0 (used by T-Few) is GPT-3 6.7B; otherwise, T-Few will incur a lower memory cost during inference.Additional memory costs are incurred when training T-Few due to the need to cache intermediate activations for backpropagation and for the gradient accumulator variables in Adafactor.However, as mentioned above, it is possible to use the T-Few recipe on a single 80GB A100 GPU."
+   "text": "Memory usage. During inference, the primary memory cost is incurred by the model’s parameters. The only model smaller than T0 (used by T-Few) is GPT-3 6.7B; otherwise, T-Few will incur a lower memory cost during inference. Additional memory costs are incurred when training T-Few due to the need to cache intermediate activations for backpropagation and for the gradient accumulator variables in Adafactor. However, as mentioned above, it is possible to use the T-Few recipe on a single 80GB A100 GPU."
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "4.3 Performance on Real-world Few-shot Tasks (RAFT)",
    "page": 9,
-   "text": "4.3 Performance on Real-world Few-shot Tasks (RAFT) So far, we have evaluated performance on a collection of datasets that were not explicitly designed for benchmarking few-shot learning.To better evaluate T-Few’s performance in the real world, we evaluated our approach on the RAFT benchmark [2].RAFT consists of 11 “economically valuable” tasks that aim to mirror real-world applications.Importantly, each RAFT datasets has only 50 training examples with no validation set and a (larger) test set with no public labels, so it is impossible to “cheat” by tuning on an unrealistically-large validation set or by peeking at the test set [32, 31].We"
+   "text": "So far, we have evaluated performance on a collection of datasets that were not explicitly designed for benchmarking few-shot learning. To better evaluate T-Few’s performance in the real world, we evaluated our approach on the RAFT benchmark [2]. RAFT consists of 11 “economically valuable” tasks that aim to mirror real-world applications. Importantly, each RAFT datasets has only 50 training examples with no validation set and a (larger) test set with no public labels, so it is impossible to “cheat” by tuning on an unrealistically-large validation set or by peeking at the test set [32, 31]. We"
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "4.3 Performance on Real-world Few-shot Tasks (RAFT)",
    "page": 9,
-   "text": "apply T-Few to RAFT by using the standard prompts released alongside the dataset.The accuracy of the current top-5 methods is shown in table 2, with further details provided in appendix H. T-Few attains a state-of-the-art accuracy of 75.8% and outperforms the human baseline (73.5% accuracy) for the ﬁrst time.The next-best model (from Schick and Schütze [50]) achieves 6% lower accuracy and GPT-3 175B attains only 62.7%.These results validate that T-Few can be readily applied as-is to novel real-world tasks to attain strong performance."
+   "text": "apply T-Few to RAFT by using the standard prompts released alongside the dataset. The accuracy of the current top-5 methods is shown in table 2, with further details provided in appendix H. T-Few attains a state-of-the-art accuracy of 75.8% and outperforms the human baseline (73.5% accuracy) for the ﬁrst time. The next-best model (from Schick and Schütze [50]) achieves 6% lower accuracy and GPT-3 175B attains only 62.7%. These results validate that T-Few can be readily applied as-is to novel real-world tasks to attain strong performance."
   },
   {
-   "section": "Background",
-   "heading": "4.2 MB",
+   "section": "Method",
+   "heading": "4.4 Ablation experiments",
    "page": 9,
-   "text": "4.4 Ablation experiments Given that our T-Few design experiments were on T0-3B, we perform an ablation of some of the ingredients of T-Few on T0.Detailed results are shown in appendix G. While the gains from adding each ingredient does not always signiﬁcant increase the accuracy on each individual dataset, each ingredient consistently improves the average performance across datasets:Removing pre-training decreases accuracy by 1.6%,removing unlikelihood training and length normalization decreases accuracy by 4.1%, and removing both pre-training and our additional loss terms reduces accuracy by 2.5%."
+   "text": "Given that our T-Few design experiments were on T0-3B, we perform an ablation of some of the ingredients of T-Few on T0. Detailed results are shown in appendix G. While the gains from adding each ingredient does not always signiﬁcant increase the accuracy on each individual dataset, each ingredient consistently improves the average performance across datasets: Removing pre-training decreases accuracy by 1.6%, removing unlikelihood training and length normalization decreases accuracy by 4.1%, and removing both pre-training and our additional loss terms reduces accuracy by 2.5%."
   },
   {
    "section": "Conclusion",
-   "heading": "Conclusion",
+   "heading": "5 Conclusion",
    "page": 9,
-   "text": "We introduced T-Few, a parameter-efﬁcient few-shot learning recipe that attains higher accuracy than few-shot ICL at a lower computational cost.T-Few uses (IA)3, a new PEFT method that rescales inner activations with learned vectors.Using (IA)3produces better performance than ﬁne-tuning the full model while only introducing a tiny amount of additional parameters.T-Few also uses two additional loss terms that encourage the model to output lower probabilities for incorrect choices and account for the length of different answer choices.When applying T-Few as-is (with no taskspeciﬁc hyperparameter tuning or other changes) to the RAFT benchmark, we attained super-human performancefortheﬁrsttimeandoutperformedpriorsubmissionsbyalargemargin.Through detailed characterization of computational costs, we found that T-Few uses over 1,000× fewer FLOPs during inference than few-shot ICL with GPT-3 and only requires 30 minutes to train on a single NVIDIA A100 GPU. Since all of our experiments were on classiﬁcation tasks, we are interested in applying T-Few to generative tasks like as summarization and question answering in future work. We hope our results provide a new perspective on how best to perform few-shot learning with large language models."
+   "text": "We introduced T-Few, a parameter-efﬁcient few-shot learning recipe that attains higher accuracy than few-shot ICL at a lower computational cost. T-Few uses (IA)3, a new PEFT method that rescales inner activations with learned vectors. Using (IA)3 produces better performance than ﬁne-tuning the full model while only introducing a tiny amount of additional parameters. T-Few also uses two additional loss terms that encourage the model to output lower probabilities for incorrect choices and account for the length of different answer choices. When applying T-Few as-is (with no taskspeciﬁc hyperparameter tuning or other changes) to the RAFT benchmark, we attained super-human performance for the ﬁrst time and outperformed prior submissions by a large margin. Through detailed characterization of computational costs, we found that T-Few uses over 1,000× fewer FLOPs during inference than few-shot ICL with GPT-3 and only requires 30 minutes to train on a single NVIDIA A100 GPU. Since all of our experiments were on classiﬁcation tasks, we are interested in applying T-Few to generative tasks like as summarization and question answering in future work. We hope our results provide a new perspective on how best to perform few-shot learning with large language models."
   },
   {
    "section": "Conclusion",
-   "heading": "Conclusion",
+   "heading": "5 Conclusion",
    "page": 9,
    "text": "2https://docs.microsoft.com/en-us/azure/virtual-machines/ndm-a100-v4-series"
   },
@@ -435,301 +429,295 @@
    "section": "Appendix",
    "heading": "Related Work",
    "page": 15,
-   "text": "Currently, prompt tuning is one of the most parameter-efﬁcient methods for large language models [29, 14, 53].Liu et al. [54] introduce several tricks to improve prompt tuning, An et al. [55] tune prompts along with input embeddings for boost in performance, and Chen et al. [56] improve prompt embeddings through continued pre-training.Given optimization difﬁculties when training prompt embeddings,Diaoetal.[57]recentlyusedblack-boxoptimizationtotrainpromptembeddings without requiring gradients.Several works have analyzed prompt tuning from the perspective of interpretability Khashabi et al. [58] and its similarity to other PEFT methods He et al. [30].Prompt tuning has been applied to various applications for NLP including continual learning [59], model robustness [60, 61], summarization [62], machine translation [63], co-training [64], probing language models [65, 65], inverse prompting [66] and transfer learning [67].He et al. [68] recently proposed the use of a hypernetwork to predict prompts for new tasks (rather than training the prompt parameters with gradient descent).Prompt tuning and other PEFT methods have also been explored outside of the context of language models (e.g. vision [22, 69] and vision-and-language models [26])."
+   "text": "Currently, prompt tuning is one of the most parameter-efﬁcient methods for large language models [29, 14, 53]. Liu et al. [54] introduce several tricks to improve prompt tuning, An et al. [55] tune prompts along with input embeddings for boost in performance, and Chen et al. [56] improve prompt embeddings through continued pre-training. Given optimization difﬁculties when training prompt embeddings, Diao et al. [57] recently used black-box optimization to train prompt embeddings without requiring gradients. Several works have analyzed prompt tuning from the perspective of interpretability Khashabi et al. [58] and its similarity to other PEFT methods He et al. [30]. Prompt tuning has been applied to various applications for NLP including continual learning [59], model robustness [60, 61], summarization [62], machine translation [63], co-training [64], probing language models [65, 65], inverse prompting [66] and transfer learning [67]. He et al. [68] recently proposed the use of a hypernetwork to predict prompts for new tasks (rather than training the prompt parameters with gradient descent). Prompt tuning and other PEFT methods have also been explored outside of the context of language models (e.g. vision [22, 69] and vision-and-language models [26])."
   },
   {
    "section": "Appendix",
    "heading": "Related Work",
    "page": 15,
-   "text": "Separately, various studies have considered few-shot full-model ﬁne-tuning with discrete prompts [70].Recent work has analyzed training with discrete prompts, demonstrating a boost in performance with prompting when training on various numbers of examples [71], ﬁnding that models perform similarlywhentrainedongoodandbadprompts[11],andexploringwhichpromptsworkwell for few-shot and full-shot setting [72].There have also been efforts to develop methods that ﬁnd performant discrete prompts [73, 74] and training prompts using methods similar to prompt tuning [75]."
+   "text": "Separately, various studies have considered few-shot full-model ﬁne-tuning with discrete prompts [70]. Recent work has analyzed training with discrete prompts, demonstrating a boost in performance with prompting when training on various numbers of examples [71], ﬁnding that models perform similarly when trained on good and bad prompts [11], and exploring which prompts work well for few-shot and full-shot setting [72]. There have also been efforts to develop methods that ﬁnd performant discrete prompts [73, 74] and training prompts using methods similar to prompt tuning [75]."
   },
   {
    "section": "Appendix",
    "heading": "Related Work",
    "page": 15,
-   "text": "There has also been a great deal of work on improving ICL. Chen et al. [5], Min et al. [6] use ICL for meta-learning to perform few-shot learning on new tasks.Lampinen et al. [7] show ICL can improve when explanations are provided and [8] use ICL with text retrieved from the web for open-domain question-answering.Meanwhile, Min et al. [9] analyze how ICL works and show that ICL can still perform well when incorrect labels are provided for the in-context examples."
+   "text": "There has also been a great deal of work on improving ICL. Chen et al. [5], Min et al. [6] use ICL for meta-learning to perform few-shot learning on new tasks. Lampinen et al. [7] show ICL can improve when explanations are provided and [8] use ICL with text retrieved from the web for open-domain question-answering. Meanwhile, Min et al. [9] analyze how ICL works and show that ICL can still perform well when incorrect labels are provided for the in-context examples."
   },
   {
    "section": "Appendix",
    "heading": "Related Work",
    "page": 15,
-   "text": "With the advent of large language models with billions of parameters, there has been a great deal of recent interest in PEFT methods.A small amount of recent work has also begun to explore the compatibility of PEFT methods in the few-shot setting.Mahabadi et al. [28] found that PEFT can outperform standard ﬁne-tuning in the low-resource setting.In concurrent work,Mahabadi et al. [76] compare PEFT to the use of discrete prompts (e.g.PET [70]) during few-shot ﬁne-tuning and ﬁnd that PEFT compares favorably.Also concurrently,Moosavi et al. [77] propose a framework forintroducingadapterswhosearchitectureanddesignvaryfromtasktotaskanddemonstrate improved results in few-shot settings.Gu et al. [18] and Vu et al. [19] both explored how pre-training prompt tuning parameters can improve when limited labeled data is available.For few-shot learning, Triantaﬁllouetal.[78]explorelearninguniversalanddatasetdependentparametersthatcanbe blended for generalization.Requeima et al. [79] use conditional neural adaptive processes and Li et al. [80] leverage distillation from multiple feature extractors for learning new classes or domains in few-shot learning."
+   "text": "With the advent of large language models with billions of parameters, there has been a great deal of recent interest in PEFT methods. A small amount of recent work has also begun to explore the compatibility of PEFT methods in the few-shot setting. Mahabadi et al. [28] found that PEFT can outperform standard ﬁne-tuning in the low-resource setting. In concurrent work, Mahabadi et al. [76] compare PEFT to the use of discrete prompts (e.g. PET [70]) during few-shot ﬁne-tuning and ﬁnd that PEFT compares favorably. Also concurrently, Moosavi et al. [77] propose a framework for introducing adapters whose architecture and design vary from task to task and demonstrate improved results in few-shot settings. Gu et al. [18] and Vu et al. [19] both explored how pre-training prompt tuning parameters can improve when limited labeled data is available. For few-shot learning, Triantaﬁllou et al. [78] explore learning universal and dataset dependent parameters that can be blended for generalization. Requeima et al. [79] use conditional neural adaptive processes and Li et al. [80] leverage distillation from multiple feature extractors for learning new classes or domains in few-shot learning."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
-   "page": 15,
-   "text": "C Full Unlikelihood Training and Length Normalization Results"
-  },
-  {
-   "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full Unlikelihood Training and Length Normalization Results",
    "page": 15,
    "text": "Table 3 shows the full results with unlikelihood training and length normalization."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 15,
-   "text": "We compare against the following PEFT methods, using a linear decay with warmup scheduler with a warm-up ratio of 0.06 and the Adafactor optimizer [49].We show the full per-dataset result of all"
+   "text": "We compare against the following PEFT methods, using a linear decay with warmup scheduler with a warm-up ratio of 0.06 and the Adafactor optimizer [49]. We show the full per-dataset result of all"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
    "text": "COPA H-Swag StoryCloze Winogrande WSC WiC"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "Table 3:Per-dataset results for comparing the effect of including the additional loss terms introduced in section 3.2.Subscripts are IQR."
+   "text": "Table 3: Per-dataset results for comparing the effect of including the additional loss terms introduced in section 3.2. Subscripts are IQR."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "PEFT methods we considered and ablate the losses.Table 4 includes all losses, Table 5 includes LLN, Table 6 includes LUL, and Table 7 does not include either loss."
+   "text": "PEFT methods we considered and ablate the losses. Table 4 includes all losses, Table 5 includes LLN, Table 6 includes LUL, and Table 7 does not include either loss."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "Full Model Fine-tuningWe train for 300 steps with a learning rate of 3e−4."
+   "text": "Full Model Fine-tuning We train for 300 steps with a learning rate of 3e−4."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "BitFit [47]We train for 300 steps with a learning rate of 3e−4."
+   "text": "BitFit [47] We train for 300 steps with a learning rate of 3e−4."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "LayerNormWe train for 300 steps with a learning rate of 3e−4."
+   "text": "LayerNorm We train for 300 steps with a learning rate of 3e−4."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "Adapter [23]We use a reduction factor of 32, ReLU nonlinearity, and residual connections.We"
+   "text": "Adapter [23] We use a reduction factor of 32, ReLU nonlinearity, and residual connections. We"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
    "text": "train for 500 steps with a learning rate of 3e−3."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "Compacter [28]We train for 500 steps with a learning rate of 3e−3and hyper complex division"
+   "text": "Compacter [28] We train for 500 steps with a learning rate of 3e−3 and hyper complex division"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "Compacter++ [28]We train for 500 steps with a learning rate of 3e−3and hyper complex division"
+   "text": "Compacter++ [28] We train for 500 steps with a learning rate of 3e−3 and hyper complex division"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "Prompt tuning [14]We train for 1000 steps with a learning rate of 3e−1and use 10 and 100 prompt"
+   "text": "Prompt tuning [14] We train for 1000 steps with a learning rate of 3e−1 and use 10 and 100 prompt"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "Preﬁx tuning [29]We train for 1000 steps with a learning rate of 3e−3and adopt the two-layer MLP"
+   "text": "Preﬁx tuning [29] We train for 1000 steps with a learning rate of 3e−3 and adopt the two-layer MLP"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "parameterization in the paper with hidden size 512.We use \"Question:\" and \"Answer:\" as initialization text for the preﬁxes attached to the input and target sequence, respectively."
+   "text": "parameterization in the paper with hidden size 512. We use \"Question:\" and \"Answer:\" as initialization text for the preﬁxes attached to the input and target sequence, respectively."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "FishMask [26]The Fisher is ﬁrst computed on the training examples and we keep 0.2% or 0.02%"
+   "text": "FishMask [26] The Fisher is ﬁrst computed on the training examples and we keep 0.2% or 0.02%"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "of the parameters.Then, these parameters are trained for 1500 steps with a learning rate of 3e−4."
+   "text": "of the parameters. Then, these parameters are trained for 1500 steps with a learning rate of 3e−4."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "Intrinsic SAID [27]We train for 3000 steps with a learning rate of 3e−2.Due to large model size,"
+   "text": "Intrinsic SAID [27] We train for 3000 steps with a learning rate of 3e−2. Due to large model size,"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
    "text": "we use Intrinsic SAID to produce rank-1 updates for 2D weights via an outer product of two vectors."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "LoRA [13]Weusearankof4withinitializationscaleof0.01andupdatealltheattentionand"
+   "text": "LoRA [13] We use a rank of 4 with initialization scale of 0.01 and update all the attention and"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full PEFT Results",
    "page": 16,
-   "text": "feedforward module.We train for 1000 steps with a learning rate of 3e−3."
+   "text": "feedforward module. We train for 1000 steps with a learning rate of 3e−3."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full Pre-training Results",
    "page": 16,
    "text": "Table 8 shows the per-dataset results for of pre-training (IA)3."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full Main Results",
    "page": 16,
    "text": "We compare against the following baselines:"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full Main Results",
    "page": 16,
-   "text": "T0. To measure the improvement in performance conferred through parameter-efﬁcient few-shot learning, we compare to zero-shot evaluation using T0 itself.In preliminary experiments, we found that T0 was not able to perform few-shot ICL – performance actually decreased as we increased the"
+   "text": "T0. To measure the improvement in performance conferred through parameter-efﬁcient few-shot learning, we compare to zero-shot evaluation using T0 itself. In preliminary experiments, we found that T0 was not able to perform few-shot ICL – performance actually decreased as we increased the"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full Main Results",
    "page": 17,
-   "text": "number of in-context examples.This is likely because of the zero-shot format used during multitask prompted ﬁne-tuning and corroborates a recent ﬁnding by [10]."
+   "text": "number of in-context examples. This is likely because of the zero-shot format used during multitask prompted ﬁne-tuning and corroborates a recent ﬁnding by [10]."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full Main Results",
    "page": 17,
-   "text": "T5+LM. Since T0 is unable to perform ICL on its own, we also compare to T5+LM, the next-stepprediction language model upon which T0 is based.Speciﬁcally, we use the LM-adapted variant of T5.1.1.xxl released by Lester et al. [14], which has the same architecture and number of parameters as T0.Due to memory constraints and because of its improved performance, we use ensemble ICL for T5+LM [6].Speciﬁcally, we perform one-shot ICL using each example in the training set individually and average the predictions for a given query example.For fair comparison with GPT-3 models, we use the EleutherAI evaluation harness [81], which was designed to replicate the evaluation setup done by Brown et al. [4]."
+   "text": "T5+LM. Since T0 is unable to perform ICL on its own, we also compare to T5+LM, the next-stepprediction language model upon which T0 is based. Speciﬁcally, we use the LM-adapted variant of T5.1.1.xxl released by Lester et al. [14], which has the same architecture and number of parameters as T0. Due to memory constraints and because of its improved performance, we use ensemble ICL for T5+LM [6]. Speciﬁcally, we perform one-shot ICL using each example in the training set individually and average the predictions for a given query example. For fair comparison with GPT-3 models, we use the EleutherAI evaluation harness [81], which was designed to replicate the evaluation setup done by Brown et al. [4]."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full Main Results",
    "page": 17,
-   "text": "GPT-3. For a strong ICL baseline, we consider models in the GPT-3 family [4].Speciﬁcally, we compare to the 6.7, 13, and 175 billion parameter variants of GPT-3.Because these models have not been publicly released, we report numbers directly from Brown et al. [4].While GPT-3 is available through the commercial OpenAI API, re-running evaluation through the API would be more than an order of magnitude more expensive than running all of the experiments performed for this paper."
+   "text": "GPT-3. For a strong ICL baseline, we consider models in the GPT-3 family [4]. Speciﬁcally, we compare to the 6.7, 13, and 175 billion parameter variants of GPT-3. Because these models have not been publicly released, we report numbers directly from Brown et al. [4]. While GPT-3 is available through the commercial OpenAI API, re-running evaluation through the API would be more than an order of magnitude more expensive than running all of the experiments performed for this paper."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "Full Ablation Results",
    "page": 17,
    "text": "Table table 10 shows the T-Few ablation results."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 17,
-   "text": "RAFT consists of 11 tasks:Ade Corpus V2, Banking 77, NeurIps Impact Statement Risks, One Stop English, Overruling, Systematic Review Inclusion, Tai Safety Research, Terms of Service, Tweet Eval Hate, and Twitter Complaints.We use the T-Few recipe on all datasets without putting the labels into the input string except Banking 77.Since Banking 77 has 77 classes which causes memory issues for unlikelihood training, we turn off unlikelihood training for Banking 77.We also feed in all the labels as part of the input string for Banking 77 since there were some labels never seen during training and clean the labels by replacing \".\" with \",\"."
+   "text": "RAFT consists of 11 tasks: Ade Corpus V2, Banking 77, NeurIps Impact Statement Risks, One Stop English, Overruling, Systematic Review Inclusion, Tai Safety Research, Terms of Service, Tweet Eval Hate, and Twitter Complaints. We use the T-Few recipe on all datasets without putting the labels into the input string except Banking 77. Since Banking 77 has 77 classes which causes memory issues for unlikelihood training, we turn off unlikelihood training for Banking 77. We also feed in all the labels as part of the input string for Banking 77 since there were some labels never seen during training and clean the labels by replacing \".\" with \",\"."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 17,
    "text": "Per-dataset results of T-Few and the other top-5 methods on RAFT are shown in table 11."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 18,
    "text": "# of Param COPA H-Swag StoryCloze Winogrande"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 18,
-   "text": "Table4:Per-datasetaccuraciesforthePEFTmethodsweconsiderwhenaddingLULandLLN. Subscripts are IQR."
+   "text": "Table 4: Per-dataset accuracies for the PEFT methods we consider when adding LUL and LLN. Subscripts are IQR."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 19,
    "text": "# of Param COPA H-Swag StoryCloze Winogrande"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 19,
-   "text": "Table 5:Per-dataset accuracies for the PEFT methods we consider when adding LLN.Subscripts are IQR."
+   "text": "Table 5: Per-dataset accuracies for the PEFT methods we consider when adding LLN. Subscripts are IQR."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 20,
    "text": "# of Param COPA H-Swag StoryCloze Winogrande"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 20,
-   "text": "Table 6:Per-dataset accuracies for the PEFT methods we consider when adding LUL.Subscripts are IQR."
+   "text": "Table 6: Per-dataset accuracies for the PEFT methods we consider when adding LUL. Subscripts are IQR."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 21,
    "text": "# of Param COPA H-Swag StoryCloze Winogrande"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 21,
-   "text": "Table 7:Per-dataset accuracies for the PEFT methods we consider without LULor LLN.Subscripts are IQR."
+   "text": "Table 7: Per-dataset accuracies for the PEFT methods we consider without LUL or LLN. Subscripts are IQR."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 22,
    "text": "COPA H-Swag StoryCloze Winogrande WSC WiC"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 22,
-   "text": "Table 8:Per-dataset results when pre-training (PT) (IA)3vs.not pre-training (IA)3.Subscripts are IQR."
+   "text": "Table 8: Per-dataset results when pre-training (PT) (IA)3 vs. not pre-training (IA)3. Subscripts are IQR."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
-   "page": 22,
-   "text": "COPA H-Swag StoryCloze Winogrande WSC WiC"
-  },
-  {
-   "section": "Appendix",
-   "heading": "Related Work",
-   "page": 22,
-   "text": "Table 9:Comparing T-Few with few-shot ICL methods.All GPT-3 numbers are from Brown et al. [4] and all T0 numbers are from Sanh et al. [1].Subscripts are IQR."
-  },
-  {
-   "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 22,
    "text": "COPA H-Swag StoryCloze Winogrande WSC WiC"
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
    "page": 22,
-   "text": "Table 10:T-Few ablation results when omitting (IA)3pre-training (PT) and/or the LULand LLN losses.Subscripts are IQR."
+   "text": "Table 9: Comparing T-Few with few-shot ICL methods. All GPT-3 numbers are from Brown et al. [4] and all T0 numbers are from Sanh et al. [1]. Subscripts are IQR."
   },
   {
    "section": "Appendix",
-   "heading": "Related Work",
+   "heading": "RAFT Experiment Details",
+   "page": 22,
+   "text": "COPA H-Swag StoryCloze Winogrande WSC WiC"
+  },
+  {
+   "section": "Appendix",
+   "heading": "RAFT Experiment Details",
+   "page": 22,
+   "text": "Table 10: T-Few ablation results when omitting (IA)3 pre-training (PT) and/or the LUL and LLN losses. Subscripts are IQR."
+  },
+  {
+   "section": "Appendix",
+   "heading": "RAFT Experiment Details",
    "page": 23,
-   "text": "Table 11:Detailed per-dataset results for T-Few and the other top-5 methods on RAFT."
+   "text": "Table 11: Detailed per-dataset results for T-Few and the other top-5 methods on RAFT."
   }
  ]
 }

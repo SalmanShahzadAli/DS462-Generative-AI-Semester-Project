@@ -12,688 +12,868 @@
    "text": "Language model pretraining has led to significant performance gains but careful comparison between different approaches is challenging. Training is computationally expensive, often done on private datasets of different sizes, and, as we will show, hyperparameter choices have significant impact on the final results. We present a replication study of BERT pretraining (Devlin et al., 2019) that carefully measures the impact of many key hyperparameters and training data size. We find that BERT was significantly undertrained, and can match or exceed the performance of every model published after it. Our best model achieves state-of-the-art results on GLUE, RACE and SQuAD. These results highlight the importance of previously overlooked design choices, and raise questions about the source of recently reported improvements. We release our models and code."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
    "page": 1,
-   "text": "Self-training methods such as ELMo (Peters et al., 2018), GPT (Radford et al., 2018), BERT (Devlin et al., 2019), XLM (Lample and Conneau, 2019), and XLNet(Yang et al., 2019) have broughtsigniﬁcantperformancegains,butitcan bechallengingtodeterminewhichaspectsof themethodscontributethemost. Trainingis computationallyexpensive,limitingtheamount of tuning that can be done,and is often done with privatetrainingdataofvaryingsizes,limiting our abilityto measuretheeffectsof the modeling advances."
+   "text": "Yinhan Liu∗§ Myle Ott∗§ Naman Goyal∗§ Jingfei Du∗§ Mandar Joshi†"
+  },
+  {
+   "section": "Method",
+   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+   "page": 1,
+   "text": "Danqi Chen§ Omer Levy§ Mike Lewis§ Luke Zettlemoyer†§ Veselin Stoyanov§"
+  },
+  {
+   "section": "Method",
+   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+   "page": 1,
+   "text": "† Paul G. Allen School of Computer Science & Engineering,"
+  },
+  {
+   "section": "Method",
+   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+   "page": 1,
+   "text": "University of Washington, Seattle, WA {mandar90,lsz}@cs.washington.edu"
+  },
+  {
+   "section": "Method",
+   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+   "page": 1,
+   "text": "§ Facebook AI {yinhanliu,myleott,naman,jingfeidu,"
+  },
+  {
+   "section": "Method",
+   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+   "page": 1,
+   "text": "danqi,omerlevy,mikelewis,lsz,ves}@fb.com"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
+   "page": 1,
+   "text": "Self-training methods such as ELMo (Peters et al., 2018), GPT (Radford et al., 2018), BERT (Devlin et al., 2019), XLM (Lample and Conneau, 2019), and XLNet (Yang et al., 2019) have brought signiﬁcant performance gains, but it can be challenging to determine which aspects of the methods contribute the most. Training is computationally expensive, limiting the amount of tuning that can be done, and is often done with private training data of varying sizes, limiting our ability to measure the effects of the modeling advances."
+  },
+  {
+   "section": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
    "text": "∗Equal contribution. 1Our models and code are available at: https://github.com/pytorch/fairseq"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "WepresentareplicationstudyofBERTpretraining(Devlin et al.,2019),whichincludesa carefulevaluationof theeffectsofhyperparmeter tuningandtrainingsetsize.WeﬁndthatBERT was signiﬁcantly undertrained and propose an improvedrecipefortrainingBERTmodels,which wecallRoBERTa,thatcanmatchorexceedthe performanceofallofthepost-BERTmethods. Ourmodiﬁcationsaresimple,theyinclude:(1) trainingthemodellonger,withbiggerbatches, overmoredata;(2)removingthenextsentence predictionobjective;(3)trainingonlongersequences;and (4) dynamicallychangingthe maskingpatternappliedtothetrainingdata.Wealso collect a large new dataset (CC-NEWS) of comparable size to other privately used datasets, to better control for training set size effects."
+   "text": "We present a replication study of BERT pretraining (Devlin et al., 2019), which includes a careful evaluation of the effects of hyperparmeter tuning and training set size. We ﬁnd that BERT was signiﬁcantly undertrained and propose an improved recipe for training BERT models, which we call RoBERTa, that can match or exceed the performance of all of the post-BERT methods. Our modiﬁcations are simple, they include: (1) training the model longer, with bigger batches, over more data; (2) removing the next sentence prediction objective; (3) training on longer sequences; and (4) dynamically changing the masking pattern applied to the training data. We also collect a large new dataset (CC-NEWS) of comparable size to other privately used datasets, to better control for training set size effects."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Whencontrollingfortrainingdata,ourimproved training procedure improves upon the publishedBERT resultsonbothGLUEandSQuAD. Whentrainedforlongeroveradditionaldata,our modelachievesascoreof88.5onthepublic GLUEleaderboard,matchingthe88.4reported byYang et al.(2019). Ourmodelestablishesa newstate-of-the-arton4/9oftheGLUEtasks: MNLI,QNLI,RTEandSTS-B.Wealsomatch state-of-the-artresultsonSQuADandRACE. Overall,we re-establishthatBERT’s maskedlanguagemodeltrainingobjectiveiscompetitive withotherrecentlyproposedtrainingobjectives such as perturbedautoregressivelanguagemodeling (Yang et al., 2019).2"
+   "text": "When controlling for training data, our improved training procedure improves upon the published BERT results on both GLUE and SQuAD. When trained for longer over additional data, our model achieves a score of 88.5 on the public GLUE leaderboard, matching the 88.4 reported by Yang et al. (2019). Our model establishes a new state-of-the-art on 4/9 of the GLUE tasks: MNLI, QNLI, RTE and STS-B. We also match state-of-the-art results on SQuAD and RACE. Overall, we re-establish that BERT’s masked language model training objective is competitive with other recently proposed training objectives such as perturbed autoregressive language modeling (Yang et al., 2019).2"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Insummary,thecontributionsofthispaper are:(1)WepresentasetofimportantBERTdesignchoicesandtrainingstrategiesandintroduce"
+   "text": "In summary, the contributions of this paper are: (1) We present a set of important BERT design choices and training strategies and introduce"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "2It is possible that these other methods could also improve with more tuning.We leave this exploration to future work."
+   "text": "2It is possible that these other methods could also improve with more tuning. We leave this exploration to future work."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "alternativesthatleadtobetterdownstreamtask performance;(2)Weuseanoveldataset,CC- NEWS,andconﬁrmthatusingmoredataforpretrainingfurtherimprovesperformanceondownstream tasks; (3) Our training improvements show thatmaskedlanguagemodelpretraining,under therightdesignchoices,iscompetitivewithall other recentlypublishedmethods.We releaseour model,pretrainingandﬁne-tuningcodeimplemented in PyTorch (Paszke et al., 2017)."
+   "text": "alternatives that lead to better downstream task performance; (2) We use a novel dataset, CC- NEWS, and conﬁrm that using more data for pretraining further improves performance on downstream tasks; (3) Our training improvements show that masked language model pretraining, under the right design choices, is competitive with all other recently published methods. We release our model, pretraining and ﬁne-tuning code implemented in PyTorch (Paszke et al., 2017)."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2 Background",
    "page": 2,
-   "text": "Inthissection,wegiveabriefoverviewofthe BERT(Devlin et al.,2019)pretrainingapproach andsomeofthetrainingchoicesthatwewillexamine experimentally in the following section."
+   "text": "In this section, we give a brief overview of the BERT (Devlin et al., 2019) pretraining approach and some of the training choices that we will examine experimentally in the following section."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.1 Setup",
    "page": 2,
-   "text": "BERTtakesasinputaconcatenationoftwo segments (sequences of tokens), x1, . . . , xN andy1, . . . , yM. Segmentsusuallyconsistof morethanonenaturalsentence. Thetwosegmentsarepresentedasasingleinputsequence toBERTwithspecialtokensdelimitingthem: [CLS], x1, . . . , xN, [SEP], y1, . . . , yM, [EOS]. Mand Nare constrainedsuch that M+ N< T, where Tis a parameter that controls the maximum sequence length during training."
+   "text": "BERT takes as input a concatenation of two segments (sequences of tokens), x1, . . . , xN and y1, . . . , yM. Segments usually consist of more than one natural sentence. The two segments are presented as a single input sequence to BERT with special tokens delimiting them: [CLS], x1, . . . , xN, [SEP], y1, . . . , yM, [EOS]. M and N are constrained such that M + N < T, where T is a parameter that controls the maximum sequence length during training."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.1 Setup",
    "page": 2,
-   "text": "Themodelisﬁrstpretrainedonalargeunlabeledtextcorpusandsubsequentlyﬁnetunedusing end-task labeled data."
+   "text": "The model is ﬁrst pretrained on a large unlabeled text corpus and subsequently ﬁnetuned using end-task labeled data."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.2 Architecture",
    "page": 2,
-   "text": "BERT uses the now ubiquitoustransformerarchitecture(Vaswani et al.,2017),whichwewillnot review in detail.We use a transformer architecture withLlayers.EachblockusesAself-attention heads and hidden dimension H."
+   "text": "BERT uses the now ubiquitous transformer architecture (Vaswani et al., 2017), which we will not review in detail. We use a transformer architecture with L layers. Each block uses A self-attention heads and hidden dimension H."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "2.3 Training Objectives",
    "page": 2,
-   "text": "Duringpretraining,BERTusestwoobjectives: masked language modeling and next sentence prediction."
+   "text": "During pretraining, BERT uses two objectives: masked language modeling and next sentence prediction."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Masked Language Model (MLM)",
    "page": 2,
-   "text": "MaskedLanguageModel(MLM) Arandom sampleofthetokensintheinputsequenceis selectedandreplacedwiththespecialtoken [MASK].TheMLM objectiveisacross-entropy losson predictingthemaskedtokens.BERT uniformlyselects15%oftheinputtokensforpossiblereplacement.Of theselectedtokens,80%are replacedwith[MASK],10%areleftunchanged,"
+   "text": "A random sample of the tokens in the input sequence is selected and replaced with the special token [MASK]. The MLM objective is a cross-entropy loss on predicting the masked tokens. BERT uniformly selects 15% of the input tokens for possible replacement. Of the selected tokens, 80% are replaced with [MASK], 10% are left unchanged,"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Masked Language Model (MLM)",
    "page": 2,
-   "text": "and 10%are replacedby a randomlyselectedvocabulary token."
+   "text": "and 10% are replaced by a randomly selected vocabulary token."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Masked Language Model (MLM)",
    "page": 2,
-   "text": "Intheoriginalimplementation,randommaskingandreplacementisperformedonceinthebeginningandsavedfor thedurationof training,althoughin practice,datais duplicatedso themask is not always the same for every training sentence (see Section 4.1)."
+   "text": "In the original implementation, random masking and replacement is performed once in the beginning and saved for the duration of training, although in practice, data is duplicated so the mask is not always the same for every training sentence (see Section 4.1)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Masked Language Model (MLM)",
    "page": 2,
-   "text": "NextSentencePrediction(NSP) NSPisabinary classiﬁcation loss for predicting whether two segmentsfolloweachotherintheoriginaltext. Positiveexamplesarecreatedbytakingconsecutivesentencesfromthetextcorpus.Negativeexamplesarecreatedbypairingsegmentsfromdifferent documents.Positive and negative examples are sampled with equal probability."
+   "text": "Next Sentence Prediction (NSP) NSP is a binary classiﬁcation loss for predicting whether two segments follow each other in the original text. Positive examples are created by taking consecutive sentences from the text corpus. Negative examples are created by pairing segments from different documents. Positive and negative examples are sampled with equal probability."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Masked Language Model (MLM)",
    "page": 2,
-   "text": "TheNSPobjectivewasdesignedtoimprove performance on downstream tasks, such as Natural Language Inference (Bowman et al., 2015), which requirereasoningaboutthe relationshipsbetween pairs of sentences."
+   "text": "The NSP objective was designed to improve performance on downstream tasks, such as Natural Language Inference (Bowman et al., 2015), which require reasoning about the relationships between pairs of sentences."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "2.4 Optimization",
    "page": 2,
-   "text": "BERTisoptimizedwithAdam(Kingma and Ba, 2015)usingthefollowingparameters:β1=0.9, β2 = 0.999,ǫ = 1e-6andL2weightdecayof0.01. Thelearningrateiswarmedup overtheﬁrst10,000stepstoapeakvalueof 1e-4,andthenlinearlydecayed. BERTtrains withadropoutof0.1onalllayersandattentionweights,andaGELUactivationfunction(Hendrycks and Gimpel,2016).Modelsare pretrainedfor S=1,000,000updates,with minibatchescontainingB=256sequencesofmaximum length T= 512 tokens."
+   "text": "BERT is optimized with Adam (Kingma and Ba, 2015) using the following parameters: β1 = 0.9, β2 = 0.999, ǫ = 1e-6 and L2 weight decay of 0.01. The learning rate is warmed up over the ﬁrst 10,000 steps to a peak value of 1e-4, and then linearly decayed. BERT trains with a dropout of 0.1 on all layers and attention weights, and a GELU activation function (Hendrycks and Gimpel, 2016). Models are pretrained for S = 1,000,000 updates, with minibatches containing B = 256 sequences of maximum length T = 512 tokens."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "2.5 Data",
    "page": 2,
-   "text": "BERT is trained on a combinationof BOOKCOR-"
+   "text": "BERT is trained on a combination of BOOKCOR-"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "2.5 Data",
    "page": 2,
-   "text": "PUS(Zhu et al.,2015)plusEnglishWIKIPEDIA, which totals 16GB of uncompressed text.3"
+   "text": "PUS (Zhu et al., 2015) plus English WIKIPEDIA, which totals 16GB of uncompressed text.3"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3 Experimental Setup",
    "page": 2,
    "text": "In this section, we describe the experimental setup for our replication study of BERT."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.1 Implementation",
    "page": 2,
-   "text": "WereimplementBERTinFAIRSEQ(Ott et al., 2019). WeprimarilyfollowtheoriginalBERT"
+   "text": "We reimplement BERT in FAIRSEQ (Ott et al., 2019). We primarily follow the original BERT"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.1 Implementation",
    "page": 2,
-   "text": "3Yang et al. (2019) use the same dataset but report having only 13GB of text after data cleaning.This is most likely due to subtle differences in cleaning of the Wikipedia data."
+   "text": "3Yang et al. (2019) use the same dataset but report having only 13GB of text after data cleaning. This is most likely due to subtle differences in cleaning of the Wikipedia data."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.1 Implementation",
    "page": 3,
-   "text": "optimizationhyperparameters,given in Section 2, exceptforthepeaklearningrateandnumberof warmup steps, which are tuned separately for each setting.We additionallyfound trainingto be very sensitivetotheAdamepsilonterm,andinsome cases we obtained better performance or improved stability after tuning it.Similarly, we found setting β2= 0.98 to improve stability when training with large batch sizes."
+   "text": "optimization hyperparameters, given in Section 2, except for the peak learning rate and number of warmup steps, which are tuned separately for each setting. We additionally found training to be very sensitive to the Adam epsilon term, and in some cases we obtained better performance or improved stability after tuning it. Similarly, we found setting β2 = 0.98 to improve stability when training with large batch sizes."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.1 Implementation",
    "page": 3,
-   "text": "We pretrain with sequences of at most T= 512 tokens.Unlike Devlin et al. (2019), we do not randomly inject short sequences,and we do not train with a reduced sequence length for the ﬁrst 90% of updates.We train only with full-length sequences."
+   "text": "We pretrain with sequences of at most T = 512 tokens. Unlike Devlin et al. (2019), we do not randomly inject short sequences, and we do not train with a reduced sequence length for the ﬁrst 90% of updates. We train only with full-length sequences."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.1 Implementation",
    "page": 3,
-   "text": "Wetrainwithmixedprecisionﬂoatingpoint arithmeticonDGX-1machines,eachwith8× 32GBNvidiaV100GPUsinterconnectedbyInﬁniband (Micikevicius et al., 2018)."
+   "text": "We train with mixed precision ﬂoating point arithmetic on DGX-1 machines, each with 8 × 32GB Nvidia V100 GPUs interconnected by Inﬁniband (Micikevicius et al., 2018)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.2 Data",
    "page": 3,
-   "text": "BERT-stylepretrainingcruciallyreliesonlarge quantitiesoftext. Baevski et al.(2019)demonstratethatincreasingdatasizecanresultinimprovedend-taskperformance. Severalefforts havetrainedondatasetslargerandmorediverse thantheoriginalBERT(Radford et al.,2019; Yang et al.,2019;Zellers et al.,2019).Unfortunately,notalloftheadditionaldatasetscanbe publicly released.For our study, we focus on gatheringasmuchdataaspossibleforexperimentation,allowingustomatchtheoverallqualityand quantityofdataasappropriateforeachcomparison."
+   "text": "BERT-style pretraining crucially relies on large quantities of text. Baevski et al. (2019) demonstrate that increasing data size can result in improved end-task performance. Several efforts have trained on datasets larger and more diverse than the original BERT (Radford et al., 2019; Yang et al., 2019; Zellers et al., 2019). Unfortunately, not all of the additional datasets can be publicly released. For our study, we focus on gathering as much data as possible for experimentation, allowing us to match the overall quality and quantity of data as appropriate for each comparison."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.2 Data",
    "page": 3,
-   "text": "WeconsiderﬁveEnglish-languagecorporaof varyingsizesanddomains,totalingover160GB ofuncompressedtext.Weusethefollowingtext corpora:"
+   "text": "We consider ﬁve English-language corpora of varying sizes and domains, totaling over 160GB of uncompressed text. We use the following text corpora:"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.2 Data",
    "page": 3,
-   "text": "•BOOKCORPUS(Zhu et al.,2015)plusEnglish WIKIPEDIA.Thisistheoriginaldatausedto train BERT. (16GB)."
+   "text": "• BOOKCORPUS (Zhu et al., 2015) plus English WIKIPEDIA. This is the original data used to train BERT. (16GB)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.2 Data",
    "page": 3,
-   "text": "•CC-NEWS,whichwecollectedfromtheEnglishportionoftheCommonCrawlNews dataset(Nagel,2016). Thedatacontains63 millionEnglishnewsarticlescrawledbetween September 2016 and February 2019.(76GB after ﬁltering).4"
+   "text": "• CC-NEWS, which we collected from the English portion of the CommonCrawl News dataset (Nagel, 2016). The data contains 63 million English news articles crawled between September 2016 and February 2019. (76GB after ﬁltering).4"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.2 Data",
    "page": 3,
-   "text": "•OPENWEBTEXT(Gokaslan and Cohen,2019), anopen-sourcerecreationoftheWebTextcor-"
+   "text": "• OPENWEBTEXT (Gokaslan and Cohen, 2019), an open-source recreation of the WebText cor-"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.2 Data",
    "page": 3,
-   "text": "4Weusenews-please(Hamborg et al.,2017)tocollect and extract CC-NEWS.CC-NEWS is similar to theRE- ALNEWS dataset described in Zellers et al. (2019)."
+   "text": "4We use news-please (Hamborg et al., 2017) to collect and extract CC-NEWS. CC-NEWS is similar to the RE- ALNEWS dataset described in Zellers et al. (2019)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.2 Data",
    "page": 3,
-   "text": "pus described in Radford et al. (2019).The text iswebcontentextractedfromURLs sharedon Reddit with at least three upvotes.(38GB).5"
+   "text": "pus described in Radford et al. (2019). The text is web content extracted from URLs shared on Reddit with at least three upvotes. (38GB).5"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.2 Data",
    "page": 3,
-   "text": "•STORIES,adatasetintroducedinTrinh and Le (2018)containingasubsetofCommonCrawl dataﬁlteredtomatchthestory-likestyleof Winograd schemas.(31GB)."
+   "text": "• STORIES, a dataset introduced in Trinh and Le (2018) containing a subset of CommonCrawl data ﬁltered to match the story-like style of Winograd schemas. (31GB)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.3 Evaluation",
    "page": 3,
-   "text": "Followingpreviouswork,weevaluateourpretrained models on downstream tasks using the following three benchmarks."
+   "text": "Following previous work, we evaluate our pretrained models on downstream tasks using the following three benchmarks."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.3 Evaluation",
    "page": 3,
-   "text": "GLUE The General Language UnderstandingEvaluation(GLUE)benchmark(Wang et al., 2019b) is a collectionof 9 datasetsfor evaluating naturallanguageunderstandingsystems.6Tasks are framedas eithersingle-sentenceclassiﬁcation orsentence-pairclassiﬁcationtasks.TheGLUE organizersprovidetraininganddevelopmentdata splitsaswellasasubmissionserverandleaderboard that allows participants to evaluate and compare their systems on private held-out test data."
+   "text": "GLUE The General Language Understanding Evaluation (GLUE) benchmark (Wang et al., 2019b) is a collection of 9 datasets for evaluating natural language understanding systems.6 Tasks are framed as either single-sentence classiﬁcation or sentence-pair classiﬁcation tasks. The GLUE organizers provide training and development data splits as well as a submission server and leaderboard that allows participants to evaluate and compare their systems on private held-out test data."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.3 Evaluation",
    "page": 3,
-   "text": "For the replication study in Section 4, we report resultsonthedevelopmentsetsafterﬁnetuning the pretrained models on the corresponding singletask training data (i.e., without multi-task training or ensembling).Our ﬁnetuning procedure follows the original BERT paper (Devlin et al., 2019)."
+   "text": "For the replication study in Section 4, we report results on the development sets after ﬁnetuning the pretrained models on the corresponding singletask training data (i.e., without multi-task training or ensembling). Our ﬁnetuning procedure follows the original BERT paper (Devlin et al., 2019)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.3 Evaluation",
    "page": 3,
-   "text": "InSection5weadditionallyreporttestsetresults obtained from the public leaderboard.These results depend on a several task-speciﬁc modiﬁcations, which we describe in Section 5.1."
+   "text": "In Section 5 we additionally report test set results obtained from the public leaderboard. These results depend on a several task-speciﬁc modiﬁcations, which we describe in Section 5.1."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.3 Evaluation",
    "page": 3,
-   "text": "SQuAD The Stanford Question Answering Dataset (SQuAD) provides a paragraph of context and a question.The task is to answer the question byextractingtherelevantspanfromthecontext. WeevaluateontwoversionsofSQuAD:V1.1 andV2.0(Rajpurkar et al.,2016,2018).InV1.1 the context always contains an answer, whereas in"
+   "text": "SQuAD The Stanford Question Answering Dataset (SQuAD) provides a paragraph of context and a question. The task is to answer the question by extracting the relevant span from the context. We evaluate on two versions of SQuAD: V1.1 and V2.0 (Rajpurkar et al., 2016, 2018). In V1.1 the context always contains an answer, whereas in"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.3 Evaluation",
    "page": 3,
    "text": "5The authors and their afﬁliated institutions are not in any way afﬁliated with the creation of the OpenWebText dataset."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.3 Evaluation",
    "page": 3,
-   "text": "6The datasets are: CoLA (Warstadt et al., 2018), Stanford Sentiment Treebank (SST) (Socher et al., 2013), Microsoft Research Paragraph Corpus (MRPC) (Dolan and Brockett, 2005), Semantic TextualSimilarityBenchmark(STS)(Agirre et al.,2007), QuoraQuestionPairs(QQP)(Iyer et al.,2016),Multi- GenreNLI(MNLI)(Williams et al.,2018),QuestionNLI (QNLI) (Rajpurkar et al., 2016), Recognizing Textual Entailment (RTE) (Dagan et al., 2006; Bar-Haim et al., 2006;Giampiccolo et al.,2007;Bentivogli et al.,2009)and Winograd NLI (WNLI) (Levesque et al., 2011)."
+   "text": "6The datasets are: CoLA (Warstadt et al., 2018), Stanford Sentiment Treebank (SST) (Socher et al., 2013), Microsoft Research Paragraph Corpus (MRPC) (Dolan and Brockett, 2005), Semantic Textual Similarity Benchmark (STS) (Agirre et al., 2007), Quora Question Pairs (QQP) (Iyer et al., 2016), Multi- Genre NLI (MNLI) (Williams et al., 2018), Question NLI (QNLI) (Rajpurkar et al., 2016), Recognizing Textual Entailment (RTE) (Dagan et al., 2006; Bar-Haim et al., 2006; Giampiccolo et al., 2007; Bentivogli et al., 2009) and Winograd NLI (WNLI) (Levesque et al., 2011)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.3 Evaluation",
    "page": 4,
-   "text": "V2.0 some questionsare not answered in the provided context, making the task more challenging."
+   "text": "V2.0 some questions are not answered in the provided context, making the task more challenging."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.3 Evaluation",
    "page": 4,
-   "text": "For SQuAD V1.1 we adoptthesame spanprediction method as BERT (Devlin et al., 2019).For SQuAD V2.0, we add an additionalbinary classiﬁer to predict whether the question is answerable, which we trainjointlyby summing the classiﬁcationandspanlossterms.Duringevaluation,we onlypredictspanindicesonpairsthatareclassiﬁed as answerable."
+   "text": "For SQuAD V1.1 we adopt the same span prediction method as BERT (Devlin et al., 2019). For SQuAD V2.0, we add an additional binary classiﬁer to predict whether the question is answerable, which we train jointly by summing the classiﬁcation and span loss terms. During evaluation, we only predict span indices on pairs that are classiﬁed as answerable."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "3.3 Evaluation",
    "page": 4,
-   "text": "RACE TheReAdingComprehensionfromExaminations(RACE)(Lai et al.,2017)taskisa large-scalereadingcomprehensiondatasetwith morethan28,000passagesandnearly100,000 questions.ThedatasetiscollectedfromEnglish examinationsinChina,whicharedesignedfor middleandhighschoolstudents.InRACE, each passage is associated with multiple questions.For every question, the task is to select one correct answerfromfouroptions.RACEhassigniﬁcantly longer context than other popular reading comprehensiondatasetsandtheproportionofquestions that requires reasoning is very large."
+   "text": "RACE The ReAding Comprehension from Examinations (RACE) (Lai et al., 2017) task is a large-scale reading comprehension dataset with more than 28,000 passages and nearly 100,000 questions. The dataset is collected from English examinations in China, which are designed for middle and high school students. In RACE, each passage is associated with multiple questions. For every question, the task is to select one correct answer from four options. RACE has signiﬁcantly longer context than other popular reading comprehension datasets and the proportion of questions that requires reasoning is very large."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "4 Training Procedure Analysis",
    "page": 4,
-   "text": "This section explores and quantiﬁes which choices areimportantforsuccessfullypretrainingBERT models.Wekeepthemodelarchitectureﬁxed.7"
+   "text": "This section explores and quantiﬁes which choices are important for successfully pretraining BERT models. We keep the model architecture ﬁxed.7"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "4 Training Procedure Analysis",
    "page": 4,
-   "text": "Speciﬁcally,webeginbytrainingBERTmodels withthesameconﬁgurationasBERTBASE(L= 12, H= 768, A = 12, 110M params)."
+   "text": "Speciﬁcally, we begin by training BERT models with the same conﬁguration as BERTBASE (L = 12, H = 768, A = 12, 110M params)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "4.1 Static vs. Dynamic Masking",
    "page": 4,
-   "text": "AsdiscussedinSection2,BERTreliesonrandomlymaskingandpredictingtokens.TheoriginalBERTimplementationperformedmasking once during data preprocessing,resulting in a single static mask.To avoid using the same mask for each training instance in every epoch, training data wasduplicated10timessothateachsequenceis masked in 10 different ways over the 40 epochs of training.Thus,eachtrainingsequencewasseen with the same mask four times during training."
+   "text": "As discussed in Section 2, BERT relies on randomly masking and predicting tokens. The original BERT implementation performed masking once during data preprocessing, resulting in a single static mask. To avoid using the same mask for each training instance in every epoch, training data was duplicated 10 times so that each sequence is masked in 10 different ways over the 40 epochs of training. Thus, each training sequence was seen with the same mask four times during training."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "4.1 Static vs. Dynamic Masking",
    "page": 4,
-   "text": "Wecomparethisstrategywithdynamicmaskingwherewegeneratethemaskingpatternevery timewefeedasequencetothemodel.Thisbecomescrucialwhenpretrainingformorestepsor with larger datasets."
+   "text": "We compare this strategy with dynamic masking where we generate the masking pattern every time we feed a sequence to the model. This becomes crucial when pretraining for more steps or with larger datasets."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "4.1 Static vs. Dynamic Masking",
    "page": 4,
-   "text": "7Studyingarchitecturalchanges,includinglargerarchitectures, is an important area for future work."
+   "text": "7Studying architectural changes, including larger architectures, is an important area for future work."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "4.1 Static vs. Dynamic Masking",
    "page": 4,
-   "text": "Table1: Comparisonbetweenstaticanddynamic masking for BERTBASE.We report F1 for SQuAD and accuracy for MNLI-m and SST-2.Reported results are mediansover5randominitializations(seeds).Reference results are from Yang et al. (2019)."
+   "text": "Table 1: Comparison between static and dynamic masking for BERTBASE. We report F1 for SQuAD and accuracy for MNLI-m and SST-2. Reported results are medians over 5 random initializations (seeds). Reference results are from Yang et al. (2019)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 4,
-   "text": "Results Table 1 compares the published BERTBASE results from Devlin et al. (2019) to our reimplementationwitheitherstaticordynamic masking. Weﬁndthatourreimplementation withstaticmaskingperformssimilartothe originalBERTmodel,anddynamicmaskingis comparable or slightly better than static masking."
+   "text": "Table 1 compares the published BERTBASE results from Devlin et al. (2019) to our reimplementation with either static or dynamic masking. We ﬁnd that our reimplementation with static masking performs similar to the original BERT model, and dynamic masking is comparable or slightly better than static masking."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 4,
-   "text": "Given these results and the additional efﬁciency beneﬁtsofdynamicmasking,weusedynamic masking in the remainder of the experiments."
+   "text": "Given these results and the additional efﬁciency beneﬁts of dynamic masking, we use dynamic masking in the remainder of the experiments."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.2 Model Input Format and Next Sentence",
    "page": 4,
-   "text": "4.2 Model Input Format and Next Sentence Prediction"
+   "text": "In the original BERT pretraining procedure, the model observes two concatenated document segments, which are either sampled contiguously from the same document (with p = 0.5) or from distinct documents. In addition to the masked language modeling objective, the model is trained to predict whether the observed document segments come from the same or distinct documents via an auxiliary Next Sentence Prediction (NSP) loss."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.2 Model Input Format and Next Sentence",
    "page": 4,
-   "text": "IntheoriginalBERTpretrainingprocedure,the modelobservestwoconcatenateddocumentsegments,whichareeithersampledcontiguously fromthesamedocument(withp=0.5)orfrom distinct documents.In addition to the masked languagemodelingobjective,the model is trainedto predictwhethertheobserveddocumentsegments come fromthe sameor distinctdocumentsviaan auxiliary Next Sentence Prediction (NSP) loss."
+   "text": "The NSP loss was hypothesized to be an important factor in training the original BERT model. Devlin et al. (2019) observe that removing NSP hurts performance, with signiﬁcant performance degradation on QNLI, MNLI, and SQuAD 1.1. However, some recent work has questioned the necessity of the NSP loss (Lample and Conneau, 2019; Yang et al., 2019; Joshi et al., 2019). To better understand this discrepancy, we compare several alternative training formats:"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.2 Model Input Format and Next Sentence",
    "page": 4,
-   "text": "The NSP loss was hypothesized to be an importantfactorintrainingtheoriginalBERTmodel. Devlin et al.(2019)observethatremovingNSP hurtsperformance,withsigniﬁcantperformance degradationonQNLI,MNLI,andSQuAD1.1. However,somerecentworkhasquestionedthe necessityoftheNSPloss(Lample and Conneau, 2019; Yang et al., 2019; Joshi et al., 2019). To betterunderstandthis discrepancy,we compare several alternative training formats:"
+   "text": "• SEGMENT-PAIR+NSP: This follows the original input format used in BERT (Devlin et al., 2019), with the NSP loss. Each input has a pair of segments, which can each contain multiple natural sentences, but the total combined length must be less than 512 tokens."
   },
   {
-   "section": "Background",
-   "heading": "Background",
-   "page": 4,
-   "text": "•SEGMENT-PAIR+NSP:This follows the original input format used in BERT (Devlin et al., 2019), with the NSP loss.Each input has a pair of segments, which can each containmultiplenatural sentences,butthetotalcombinedlengthmust be less than 512 tokens."
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Model",
    "page": 5,
    "text": "Our reimplementation (without NSP loss):"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Model",
    "page": 5,
-   "text": "Table 2:Development set results for base models pretrained over BOOKCORPUS and WIKIPEDIA.All models are trainedfor1Mstepswithabatchsizeof256sequences.WereportF1forSQuADandaccuracyforMNLI-m, SST-2 and RACE. Reported results are medians over ﬁve random initializations (seeds). Results for BERTBASEand XLNetBASEare from Yang et al. (2019)."
+   "text": "Table 2: Development set results for base models pretrained over BOOKCORPUS and WIKIPEDIA. All models are trained for 1M steps with a batch size of 256 sequences. We report F1 for SQuAD and accuracy for MNLI-m, SST-2 and RACE. Reported results are medians over ﬁve random initializations (seeds). Results for BERTBASE and XLNetBASE are from Yang et al. (2019)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Model",
    "page": 5,
-   "text": "•SENTENCE-PAIR+NSP:Eachinputcontainsa pairofnaturalsentences,eithersampledfrom acontiguousportionofonedocumentorfrom separatedocuments.Since these inputs are signiﬁcantlyshorterthan512tokens,weincrease the batch size so that the total number of tokens remains similar to SEGMENT-PAIR+NSP.We retain the NSP loss."
+   "text": "• SENTENCE-PAIR+NSP: Each input contains a pair of natural sentences, either sampled from a contiguous portion of one document or from separate documents. Since these inputs are signiﬁcantly shorter than 512 tokens, we increase the batch size so that the total number of tokens remains similar to SEGMENT-PAIR+NSP. We retain the NSP loss."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Model",
    "page": 5,
-   "text": "•FULL-SENTENCES:Eachinputispackedwith fullsentencessampledcontiguouslyfromone or more documents, such that the total length is at most 512 tokens.Inputs may cross document boundaries.When we reach the end of one document,webeginsamplingsentencesfromthe next document and add an extra separator token between documents.We remove the NSP loss."
+   "text": "• FULL-SENTENCES: Each input is packed with full sentences sampled contiguously from one or more documents, such that the total length is at most 512 tokens. Inputs may cross document boundaries. When we reach the end of one document, we begin sampling sentences from the next document and add an extra separator token between documents. We remove the NSP loss."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Model",
    "page": 5,
-   "text": "•DOC-SENTENCES:InputsareconstructedsimilarlytoFULL-SENTENCES,exceptthatthey maynotcrossdocumentboundaries. Inputs sampledneartheendofadocumentmaybe shorterthan512tokens,so we dynamicallyincreasethebatchsizeinthesecasestoachieve asimilarnumberoftotaltokensasFULL-"
+   "text": "• DOC-SENTENCES: Inputs are constructed similarly to FULL-SENTENCES, except that they may not cross document boundaries. Inputs sampled near the end of a document may be shorter than 512 tokens, so we dynamically increase the batch size in these cases to achieve a similar number of total tokens as FULL-"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 5,
-   "text": "Results Table2showsresultsforthefourdifferentsettings. Weﬁrstcomparetheoriginal"
+   "text": "Table 2 shows results for the four different settings. We ﬁrst compare the original"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 5,
-   "text": "SEGMENT-PAIRinputformatfromDevlin et al. (2019)totheSENTENCE-PAIRformat;bothformatsretaintheNSPloss,butthelatterusessinglesentences. Weﬁndthatusingindividual sentenceshurtsperformanceondownstream tasks, which we hypothesize is because the model is not able to learn long-range dependencies."
+   "text": "SEGMENT-PAIR input format from Devlin et al. (2019) to the SENTENCE-PAIR format; both formats retain the NSP loss, but the latter uses single sentences. We ﬁnd that using individual sentences hurts performance on downstream tasks, which we hypothesize is because the model is not able to learn long-range dependencies."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 5,
-   "text": "WenextcomparetrainingwithouttheNSP lossandtrainingwithblocksoftextfromasingledocument(DOC-SENTENCES). Weﬁndthat thissettingoutperformstheoriginallypublished BERTBASE results and that removing the NSP loss matchesorslightlyimprovesdownstreamtask performance,incontrasttoDevlin et al.(2019). It ispossiblethattheoriginalBERT implementationmayonlyhaveremovedthelosstermwhile still retaining theSEGMENT-PAIRinput format."
+   "text": "We next compare training without the NSP loss and training with blocks of text from a single document (DOC-SENTENCES). We ﬁnd that this setting outperforms the originally published BERTBASE results and that removing the NSP loss matches or slightly improves downstream task performance, in contrast to Devlin et al. (2019). It is possible that the original BERT implementation may only have removed the loss term while still retaining the SEGMENT-PAIR input format."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 5,
-   "text": "Finallyweﬁndthatrestrictingsequencesto come from a single document (DOC-SENTENCES) performsslightlybetterthanpackingsequences frommultipledocuments(FULL-SENTENCES). However,becausetheDOC-SENTENCESformat resultsinvariablebatchsizes,weuseFULL-"
+   "text": "Finally we ﬁnd that restricting sequences to come from a single document (DOC-SENTENCES) performs slightly better than packing sequences from multiple documents (FULL-SENTENCES). However, because the DOC-SENTENCES format results in variable batch sizes, we use FULL-"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 5,
-   "text": "SENTENCESintheremainderofourexperiments for easier comparison with related work."
+   "text": "SENTENCES in the remainder of our experiments for easier comparison with related work."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.3 Training with large batches",
    "page": 5,
-   "text": "PastworkinNeuralMachineTranslationhas shownthattrainingwithverylargemini-batches can both improve optimization speed and end-task performancewhenthelearningrateisincreased appropriately(Ott et al.,2018).Recentworkhas shownthatBERT isalsoamenabletolargebatch training (You et al., 2019)."
+   "text": "Past work in Neural Machine Translation has shown that training with very large mini-batches can both improve optimization speed and end-task performance when the learning rate is increased appropriately (Ott et al., 2018). Recent work has shown that BERT is also amenable to large batch training (You et al., 2019)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.3 Training with large batches",
    "page": 5,
-   "text": "Devlin et al. (2019) originally trained BERTBASEfor1Mstepswithabatchsizeof 256sequences. Thisisequivalentincomputationalcost,viagradientaccumulation,totraining for 125K steps with a batch size of 2K sequences, or for 31K steps with a batch size of 8K."
+   "text": "Devlin et al. (2019) originally trained BERTBASE for 1M steps with a batch size of 256 sequences. This is equivalent in computational cost, via gradient accumulation, to training for 125K steps with a batch size of 2K sequences, or for 31K steps with a batch size of 8K."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.3 Training with large batches",
+   "page": 5,
+   "text": "In Table 3 we compare perplexity and end-"
+  },
+  {
+   "section": "Results",
+   "heading": "4.3 Training with large batches",
    "page": 6,
-   "text": "Table 3:Perplexity on held-out training data (ppl) and development set accuracy for base models trained over BOOKCORPUSandWIKIPEDIAwithvaryingbatch sizes (bsz).We tune the learning rate (lr) for each setting. Models make the same number of passes over the data (epochs) and have the same computational cost."
+   "text": "Table 3: Perplexity on held-out training data (ppl) and development set accuracy for base models trained over BOOKCORPUS and WIKIPEDIA with varying batch sizes (bsz). We tune the learning rate (lr) for each setting. Models make the same number of passes over the data (epochs) and have the same computational cost."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.3 Training with large batches",
    "page": 6,
-   "text": "task performance of BERTBASE as we increase the batchsize,controllingforthenumberofpasses throughthetrainingdata.Weobservethattraining with large batches improves perplexityfor the maskedlanguagemodelingobjective,aswellas end-task accuracy.Large batches are also easier to parallelizeviadistributeddataparalleltraining,8"
+   "text": "task performance of BERTBASE as we increase the batch size, controlling for the number of passes through the training data. We observe that training with large batches improves perplexity for the masked language modeling objective, as well as end-task accuracy. Large batches are also easier to parallelize via distributed data parallel training,8"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.3 Training with large batches",
    "page": 6,
-   "text": "andinlaterexperimentswetrainwithbatchesof 8K sequences. Notably You et al. (2019) train BERT with even larger batche sizes, up to 32K sequences.We leave furtherexplorationofthelimitsoflargebatch training to future work."
+   "text": "and in later experiments we train with batches of 8K sequences. Notably You et al. (2019) train BERT with even larger batche sizes, up to 32K sequences. We leave further exploration of the limits of large batch training to future work."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.4 Text Encoding",
    "page": 6,
-   "text": "Byte-PairEncoding(BPE) (Sennrich et al.,2016) is a hybrid between character- and word-level representationsthat allowshandlingthelargevocabulariescommoninnaturallanguagecorpora.Instead of full words, BPE relies on subwords units, which are extracted by performing statistical analysis of the training corpus."
+   "text": "Byte-Pair Encoding (BPE) (Sennrich et al., 2016) is a hybrid between character- and word-level representations that allows handling the large vocabularies common in natural language corpora. Instead of full words, BPE relies on subwords units, which are extracted by performing statistical analysis of the training corpus."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.4 Text Encoding",
    "page": 6,
-   "text": "BPEvocabularysizestypicallyrangefrom 10K-100K subword units.However, unicode characterscanaccountforasizeableportionofthis vocabularywhenmodelinglargeanddiversecorpora,suchastheonesconsideredinthiswork. Radford et al.(2019)introduceacleverimplementationofBPEthatusesbytesinsteadofunicodecharactersas thebasesubwordunits.Using bytes makes it possible to learn a subword vocabulary of a modest size (50K units) that can still encodeanyinputtextwithoutintroducingany“unknown” tokens."
+   "text": "BPE vocabulary sizes typically range from 10K-100K subword units. However, unicode characters can account for a sizeable portion of this vocabulary when modeling large and diverse corpora, such as the ones considered in this work. Radford et al. (2019) introduce a clever implementation of BPE that uses bytes instead of unicode characters as the base subword units. Using bytes makes it possible to learn a subword vocabulary of a modest size (50K units) that can still encode any input text without introducing any “unknown” tokens."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.4 Text Encoding",
    "page": 6,
-   "text": "8Large batch training can improve training efﬁciency even withoutlargescaleparallelhardwarethroughgradientaccumulation,wherebygradientsfrommultiplemini-batches areaccumulatedlocallybeforeeachoptimizationstep.This functionalityissupportednativelyinFAIRSEQ(Ott et al., 2019)."
+   "text": "8Large batch training can improve training efﬁciency even without large scale parallel hardware through gradient accumulation, whereby gradients from multiple mini-batches are accumulated locally before each optimization step. This functionality is supported natively in FAIRSEQ (Ott et al., 2019)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.4 Text Encoding",
    "page": 6,
-   "text": "The original BERT implementation(Devlin et al.,2019)usesacharacter-level BPEvocabularyofsize30K,whichislearned afterpreprocessingtheinputwithheuristictokenizationrules.FollowingRadford et al.(2019), weinsteadconsidertrainingBERTwithalarger byte-levelBPEvocabularycontaining50Ksubwordunits,withoutanyadditionalpreprocessing ortokenizationoftheinput.Thisaddsapproximately15Mand20Madditionalparametersfor BERTBASE and BERTLARGE, respectively."
+   "text": "The original BERT implementation (Devlin et al., 2019) uses a character-level BPE vocabulary of size 30K, which is learned after preprocessing the input with heuristic tokenization rules. Following Radford et al. (2019), we instead consider training BERT with a larger byte-level BPE vocabulary containing 50K subword units, without any additional preprocessing or tokenization of the input. This adds approximately 15M and 20M additional parameters for BERTBASE and BERTLARGE, respectively."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "4.4 Text Encoding",
    "page": 6,
-   "text": "Earlyexperimentsrevealedonlyslightdifferencesbetweentheseencodings, withthe Radford et al.(2019) BPEachieving slightly worse end-taskperformanceon some tasks.Nevertheless,webelievetheadvantagesofauniversalencodingschemeoutweighstheminordegredationinperformanceandusethisencodingin theremainderofourexperiments. Amoredetailed comparisonof these encodingsis left to future work."
+   "text": "Early experiments revealed only slight differences between these encodings, with the Radford et al. (2019) BPE achieving slightly worse end-task performance on some tasks. Nevertheless, we believe the advantages of a universal encoding scheme outweighs the minor degredation in performance and use this encoding in the remainder of our experiments. A more detailed comparison of these encodings is left to future work."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5 RoBERTa",
    "page": 6,
-   "text": "Intheprevioussectionweproposemodiﬁcations totheBERTpretrainingprocedurethatimprove end-taskperformance. Wenowaggregatethese improvementsandevaluatetheircombinedimpact. WecallthisconﬁgurationRoBERTafor R"
+   "text": "In the previous section we propose modiﬁcations to the BERT pretraining procedure that improve end-task performance. We now aggregate these improvements and evaluate their combined impact. We call this conﬁguration RoBERTa for R"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5 RoBERTa",
    "page": 6,
-   "text": "pproach. Speciﬁcally,RoBERTaistrainedwithdynamicmasking (Section 4.1),FULL-SENTENCESwithout NSP loss (Section 4.2), large mini-batches (Section 4.3) and a larger byte-level BPE (Section 4.4)."
+   "text": "pproach. Speciﬁcally, RoBERTa is trained with dynamic masking (Section 4.1), FULL-SENTENCES without NSP loss (Section 4.2), large mini-batches (Section 4.3) and a larger byte-level BPE (Section 4.4)."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5 RoBERTa",
    "page": 6,
-   "text": "Additionally,weinvestigatetwootherimportantfactorsthathavebeenunder-emphasizedin previouswork:(1)thedatausedforpretraining, and (2) the numberof trainingpassesthroughthe data.Forexample,therecentlyproposedXLNet architecture(Yang et al.,2019)ispretrainedusingnearly10timesmoredatathantheoriginal BERT (Devlin et al., 2019).It is also trained with a batch size eight times larger for half as many optimizationsteps,thusseeingfourtimesasmany sequences in pretraining compared to BERT."
+   "text": "Additionally, we investigate two other important factors that have been under-emphasized in previous work: (1) the data used for pretraining, and (2) the number of training passes through the data. For example, the recently proposed XLNet architecture (Yang et al., 2019) is pretrained using nearly 10 times more data than the original BERT (Devlin et al., 2019). It is also trained with a batch size eight times larger for half as many optimization steps, thus seeing four times as many sequences in pretraining compared to BERT."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5 RoBERTa",
    "page": 6,
-   "text": "To help disentangle the importance of these factorsfromothermodelingchoices(e.g.,thepretraining objective), we begin by training RoBERTa followingtheBERTLARGEarchitecture(L=24, H=1024,A=16,355Mparameters). We pretrain for 100K steps over a comparable BOOK- CORPUSplusWIKIPEDIAdatasetaswasusedin"
+   "text": "To help disentangle the importance of these factors from other modeling choices (e.g., the pretraining objective), we begin by training RoBERTa following the BERTLARGE architecture (L = 24, H = 1024, A = 16, 355M parameters). We pretrain for 100K steps over a comparable BOOK- CORPUS plus WIKIPEDIA dataset as was used in"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Model",
    "page": 7,
-   "text": "Model data bsz steps SQuAD MNLI-m SST-2 (v1.1/2.0)"
+   "text": "Table 4: Development set results for RoBERTa as we pretrain over more data (16GB → 160GB of text) and pretrain for longer (100K → 300K → 500K steps). Each row accumulates improvements from the rows above. RoBERTa matches the architecture and training objective of BERTLARGE. Results for BERTLARGE and XLNetLARGE are from Devlin et al. (2019) and Yang et al. (2019), respectively. Complete results on all GLUE tasks can be found in the Appendix."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Model",
    "page": 7,
-   "text": "Table 4: Development set results for RoBERTa as we pretrain over more data (16GB →160GB of text) and pretrain for longer (100K →300K →500K steps).Each row accumulates improvements from the rows above.RoBERTa matches the architecture and training objective of BERTLARGE.Results for BERTLARGEand XLNetLARGEare from Devlin et al. (2019) and Yang et al. (2019), respectively.Complete results on all GLUE tasks can be found in the Appendix."
+   "text": "Devlin et al. (2019). We pretrain our model using 1024 V100 GPUs for approximately one day."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 7,
-   "text": "Devlin et al. (2019).We pretrainour model using 1024 V100 GPUs for approximately one day."
+   "text": "We present our results in Table 4. When controlling for training data, we observe that RoBERTa provides a large improvement over the originally reported BERTLARGE results, reafﬁrming the importance of the design choices we explored in Section 4."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 7,
-   "text": "Results We present our results in Table 4.When controllingfortrainingdata,weobservethat RoBERTa providesalargeimprovementoverthe originally reported BERTLARGE results, reafﬁrming the importanceof the designchoiceswe explored in Section 4."
+   "text": "Next, we combine this data with the three additional datasets described in Section 3.2. We train RoBERTa over the combined data with the same number of training steps as before (100K). In total, we pretrain over 160GB of text. We observe further improvements in performance across all downstream tasks, validating the importance of data size and diversity in pretraining.9"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 7,
-   "text": "Next,wecombinethisdatawiththethreeadditionaldatasetsdescribedinSection3.2. We trainRoBERTaoverthecombineddatawiththe samenumberoftrainingstepsasbefore(100K). Intotal,wepretrainover160GBoftext.Weobserve further improvements in performance across all downstream tasks, validating the importance of data size and diversity in pretraining.9"
+   "text": "Finally, we pretrain RoBERTa for signiﬁcantly longer, increasing the number of pretraining steps from 100K to 300K, and then further to 500K. We again observe signiﬁcant gains in downstream task performance, and the 300K and 500K step models outperform XLNetLARGE across most tasks. We note that even our longest-trained model does not appear to overﬁt our data and would likely beneﬁt from additional training."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 7,
-   "text": "Finally,wepretrainRoBERTa forsigniﬁcantly longer,increasingthe number of pretrainingsteps from 100K to 300K, and then further to 500K. We again observe signiﬁcant gains in downstream task performance,andthe300Kand500Kstepmodels outperform XLNetLARGE across most tasks.We note thateven our longest-trainedmodel doesnot appear to overﬁt our data and would likely beneﬁt from additional training."
+   "text": "In the rest of the paper, we evaluate our best RoBERTa model on the three different benchmarks: GLUE, SQuaD and RACE. Speciﬁcally"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 7,
-   "text": "Intherestofthepaper,weevaluateourbest RoBERTamodelonthethreedifferentbenchmarks:GLUE,SQuaDandRACE.Speciﬁcally"
+   "text": "9Our experiments conﬂate increases in data size and diversity. We leave a more careful analysis of these two dimensions to future work."
   },
   {
-   "section": "Background",
-   "heading": "Background",
-   "page": 7,
-   "text": "9Ourexperimentsconﬂateincreasesindatasizeanddiversity.We leave a more careful analysis of these two dimensions to future work."
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 7,
    "text": "we consider RoBERTa trained for 500K steps over all ﬁve of the datasets introduced in Section 3.2."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5.1 GLUE Results",
    "page": 7,
-   "text": "ForGLUEweconsidertwoﬁnetuningsettings. Intheﬁrstsetting(single-task,dev)weﬁnetune RoBERTa separatelyfor each of the GLUE tasks, usingonlythetrainingdataforthecorrespondingtask.Weconsideralimitedhyperparameter sweepforeachtask,withbatchsizes∈{16, 32} and learning rates ∈{1e−5, 2e−5, 3e−5}, with a linear warmup for the ﬁrst 6% of steps followed by a linear decay to 0.We ﬁnetune for 10 epochs and performearly stoppingbasedon each task’sevaluation metric on the dev set.The rest of the hyperparameters remain the same as during pretraining. In this setting,we reportthe mediandevelopment setresultsforeachtaskoverﬁverandominitializations, without model ensembling."
+   "text": "For GLUE we consider two ﬁnetuning settings. In the ﬁrst setting (single-task, dev) we ﬁnetune RoBERTa separately for each of the GLUE tasks, using only the training data for the corresponding task. We consider a limited hyperparameter sweep for each task, with batch sizes ∈{16, 32} and learning rates ∈{1e−5, 2e−5, 3e−5}, with a linear warmup for the ﬁrst 6% of steps followed by a linear decay to 0. We ﬁnetune for 10 epochs and perform early stopping based on each task’s evaluation metric on the dev set. The rest of the hyperparameters remain the same as during pretraining. In this setting, we report the median development set results for each task over ﬁve random initializations, without model ensembling."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5.1 GLUE Results",
    "page": 7,
-   "text": "In the second setting (ensembles, test), we compare RoBERTa to other approacheson the test set viatheGLUEleaderboard.WhilemanysubmissionstotheGLUEleaderboarddependonmultitask ﬁnetuning, our submission depends only on single-task ﬁnetuning. For RTE, STS and MRPC wefoundithelpfultoﬁnetunestartingfromthe MNLI single-taskmodel,ratherthanthebaseline pretrained RoBERTa.We explore a slightly wider hyperparameter space, described in the Appendix, and ensemble between 5 and 7 models per task."
+   "text": "In the second setting (ensembles, test), we compare RoBERTa to other approaches on the test set via the GLUE leaderboard. While many submissions to the GLUE leaderboard depend on multitask ﬁnetuning, our submission depends only on single-task ﬁnetuning. For RTE, STS and MRPC we found it helpful to ﬁnetune starting from the MNLI single-task model, rather than the baseline pretrained RoBERTa. We explore a slightly wider hyperparameter space, described in the Appendix, and ensemble between 5 and 7 models per task."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5.1 GLUE Results",
    "page": 8,
    "text": "MNLI QNLI QQP RTE SST MRPC CoLA STS WNLI Avg"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5.1 GLUE Results",
    "page": 8,
-   "text": "Table 5:Results on GLUE. Allresults are based on a24-layer architecture.BERTLARGEand XLNetLARGEresults are from Devlin et al. (2019) and Yang et al. (2019), respectively.RoBERTa results on the development set are a median over ﬁve runs.RoBERTaresults on the testsetare ensembles of single-taskmodels.For RTE,STS and MRPC we ﬁnetune starting from the MNLI model instead of the baseline pretrained model. Averages are obtained from the GLUE leaderboard."
+   "text": "Table 5: Results on GLUE. All results are based on a 24-layer architecture. BERTLARGE and XLNetLARGE results are from Devlin et al. (2019) and Yang et al. (2019), respectively. RoBERTa results on the development set are a median over ﬁve runs. RoBERTa results on the test set are ensembles of single-task models. For RTE, STS and MRPC we ﬁnetune starting from the MNLI model instead of the baseline pretrained model. Averages are obtained from the GLUE leaderboard."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5.1 GLUE Results",
    "page": 8,
-   "text": "Task-speciﬁcmodiﬁcations TwooftheGLUE tasksrequiretask-speciﬁcﬁnetuningapproaches to achieve competitive leaderboard results."
+   "text": "Task-speciﬁc modiﬁcations Two of the GLUE tasks require task-speciﬁc ﬁnetuning approaches to achieve competitive leaderboard results."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5.1 GLUE Results",
    "page": 8,
-   "text": ": RecentsubmissionsontheGLUE leaderboardadopta pairwiserankingformulation fortheQNLItask,inwhichcandidateanswers areminedfromthetrainingsetandcomparedto oneanother,andasingle(question,candidate) pairisclassiﬁedaspositive(Liu et al.,2019b,a; Yang et al.,2019).Thisformulationsigniﬁcantly simpliﬁesthetask,butisnotdirectlycomparable toBERT(Devlin et al.,2019).Followingrecent work,weadopttherankingapproachforourtest submission,but for direct comparisonwith BERT we report development set results based on a pure classiﬁcation approach."
+   "text": ": Recent submissions on the GLUE leaderboard adopt a pairwise ranking formulation for the QNLI task, in which candidate answers are mined from the training set and compared to one another, and a single (question, candidate) pair is classiﬁed as positive (Liu et al., 2019b,a; Yang et al., 2019). This formulation signiﬁcantly simpliﬁes the task, but is not directly comparable to BERT (Devlin et al., 2019). Following recent work, we adopt the ranking approach for our test submission, but for direct comparison with BERT we report development set results based on a pure classiﬁcation approach."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5.1 GLUE Results",
    "page": 8,
-   "text": ": WefoundtheprovidedNLI-format datatobechallengingtoworkwith. Instead weusethereformattedWNLIdatafromSuper- GLUE(Wang et al.,2019a),whichindicatesthe spanofthequerypronounandreferent.We ﬁnetune RoBERTa using the margin ranking loss from Kocijan et al.(2019).Foragiveninputsentence, weusespaCy(Honnibal and Montani,2017)to extract additional candidate noun phrases from the sentenceand ﬁnetune our model so that it assigns higherscoresto positivereferentphrasesthanfor anyofthegeneratednegativecandidatephrases. Oneunfortunateconsequenceofthisformulation is that we can only make use of the positive training examples, which excludes over half of the provided training examples.10"
+   "text": ": We found the provided NLI-format data to be challenging to work with. Instead we use the reformatted WNLI data from Super- GLUE (Wang et al., 2019a), which indicates the span of the query pronoun and referent. We ﬁnetune RoBERTa using the margin ranking loss from Kocijan et al. (2019). For a given input sentence, we use spaCy (Honnibal and Montani, 2017) to extract additional candidate noun phrases from the sentence and ﬁnetune our model so that it assigns higher scores to positive referent phrases than for any of the generated negative candidate phrases. One unfortunate consequence of this formulation is that we can only make use of the positive training examples, which excludes over half of the provided training examples.10"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5.1 GLUE Results",
    "page": 8,
    "text": "10While we only use the provided WNLI training data, our"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 8,
-   "text": "Results We present our results in Table 5.In the ﬁrst setting(single-task,dev),RoBERTa achieves state-of-the-artresultsonall9oftheGLUE taskdevelopmentsets.Crucially,RoBERTauses thesamemaskedlanguagemodelingpretrainingobjectiveandarchitectureasBERTLARGE,yet consistentlyoutperformsbothBERTLARGEand XLNetLARGE.Thisraisesquestionsabouttherelativeimportanceofmodelarchitectureandpretraining objective, compared to more mundane details like dataset size and training time that we explore in this work."
+   "text": "We present our results in Table 5. In the ﬁrst setting (single-task, dev), RoBERTa achieves state-of-the-art results on all 9 of the GLUE task development sets. Crucially, RoBERTa uses the same masked language modeling pretraining objective and architecture as BERTLARGE, yet consistently outperforms both BERTLARGE and XLNetLARGE. This raises questions about the relative importance of model architecture and pretraining objective, compared to more mundane details like dataset size and training time that we explore in this work."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "Results",
    "page": 8,
-   "text": "Inthesecondsetting(ensembles,test),we submitRoBERTatotheGLUEleaderboardand achievestate-of-the-artresultson 4 outof 9 tasks and the highest average score to date.This is especially exciting because RoBERTa does not depend onmulti-taskﬁnetuning,unlikemostof theother top submissions.We expect future work may furtherimprovetheseresultsbyincorporatingmore sophisticated multi-task ﬁnetuning procedures."
+   "text": "In the second setting (ensembles, test), we submit RoBERTa to the GLUE leaderboard and achieve state-of-the-art results on 4 out of 9 tasks and the highest average score to date. This is especially exciting because RoBERTa does not depend on multi-task ﬁnetuning, unlike most of the other top submissions. We expect future work may further improve these results by incorporating more sophisticated multi-task ﬁnetuning procedures."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Results",
+   "heading": "5.2 SQuAD Results",
    "page": 8,
-   "text": "WeadoptamuchsimplerapproachforSQuAD comparedtopastwork. Inparticular,while both BERT (Devlin et al., 2019) and XL- Net (Yang et al., 2019) augment their training data withadditionalQAdatasets,weonlyﬁnetune RoBERTa using theprovidedSQuAD training data.Yang et al.(2019)alsoemployedacustom layer-wiselearningratescheduletoﬁnetune"
+   "text": "We adopt a much simpler approach for SQuAD compared to past work. In particular, while both BERT (Devlin et al., 2019) and XL- Net (Yang et al., 2019) augment their training data with additional QA datasets, we only ﬁnetune"
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "RoBERTa using the provided SQuAD training",
+   "page": 8,
+   "text": "data. Yang et al. (2019) also employed a custom layer-wise learning rate schedule to ﬁnetune"
+  },
+  {
+   "section": "Method",
+   "heading": "RoBERTa using the provided SQuAD training",
    "page": 8,
    "text": "results could potentially be improved by augmenting this with additional pronoun disambiguation datasets."
   },
   {
-   "section": "Background",
-   "heading": "Background",
+   "section": "Method",
+   "heading": "Model",
    "page": 9,
-   "text": "Table 6:Results on SQuAD. † indicates results that dependonadditionalexternaltrainingdata.RoBERTa usesonlytheprovidedSQuADdatainbothdevand testsettings.BERTLARGEandXLNetLARGEresultsare fromDevlin et al.(2019)andYang et al.(2019),respectively."
+   "text": "Table 6: Results on SQuAD. † indicates results that depend on additional external training data. RoBERTa uses only the provided SQuAD data in both dev and test settings. BERTLARGE and XLNetLARGE results are from Devlin et al. (2019) and Yang et al. (2019), respectively."
+  },
+  {
+   "section": "Method",
+   "heading": "Model",
+   "page": 9,
+   "text": "XLNet, while we use the same learning rate for all layers."
+  },
+  {
+   "section": "Method",
+   "heading": "Model",
+   "page": 9,
+   "text": "For SQuAD v1.1 we follow the same ﬁnetuning procedure as Devlin et al. (2019). For SQuAD v2.0, we additionally classify whether a given question is answerable; we train this classiﬁer jointly with the span predictor by summing the classiﬁcation and span loss terms."
+  },
+  {
+   "section": "Results",
+   "heading": "Results",
+   "page": 9,
+   "text": "We present our results in Table 6. On the SQuAD v1.1 development set, RoBERTa matches the state-of-the-art set by XLNet. On the SQuAD v2.0 development set, RoBERTa sets a new state-of-the-art, improving over XLNet by 0.4 points (EM) and 0.6 points (F1)."
+  },
+  {
+   "section": "Results",
+   "heading": "Results",
+   "page": 9,
+   "text": "We also submit RoBERTa to the public SQuAD 2.0 leaderboard and evaluate its performance relative to other systems. Most of the top systems build upon either BERT (Devlin et al., 2019) or XLNet (Yang et al., 2019), both of which rely on additional external training data. In contrast, our submission does not use any additional data."
+  },
+  {
+   "section": "Results",
+   "heading": "Results",
+   "page": 9,
+   "text": "Our single RoBERTa model outperforms all but one of the single model submissions, and is the top scoring system among those that do not rely on data augmentation."
+  },
+  {
+   "section": "Results",
+   "heading": "5.3 RACE Results",
+   "page": 9,
+   "text": "In RACE, systems are provided with a passage of text, an associated question, and four candidate answers. Systems are required to classify which of the four candidate answers is correct."
+  },
+  {
+   "section": "Results",
+   "heading": "5.3 RACE Results",
+   "page": 9,
+   "text": "We modify RoBERTa for this task by concate-"
+  },
+  {
+   "section": "Method",
+   "heading": "Model",
+   "page": 9,
+   "text": "Table 7: Results on the RACE test set. BERTLARGE and XLNetLARGE results are from Yang et al. (2019)."
+  },
+  {
+   "section": "Method",
+   "heading": "Model",
+   "page": 9,
+   "text": "nating each candidate answer with the corresponding question and passage. We then encode each of these four sequences and pass the resulting [CLS] representations through a fully-connected layer, which is used to predict the correct answer. We truncate question-answer pairs that are longer than 128 tokens and, if needed, the passage so that the total length is at most 512 tokens."
+  },
+  {
+   "section": "Method",
+   "heading": "Model",
+   "page": 9,
+   "text": "Results on the RACE test sets are presented in Table 7. RoBERTa achieves state-of-the-art results on both middle-school and high-school settings."
   },
   {
    "section": "Background",
-   "heading": "Background",
+   "heading": "6 Related Work",
    "page": 9,
-   "text": "XLNet,whileweusethesamelearningratefor all layers."
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
-   "page": 9,
-   "text": "ForSQuADv1.1wefollowthesameﬁnetuning procedure as Devlin et al. (2019).For SQuAD v2.0,weadditionallyclassifywhetheragiven questionisanswerable;wetrainthisclassiﬁer jointlywiththespanpredictorbysummingthe classiﬁcation and span loss terms."
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
-   "page": 9,
-   "text": "Results WepresentourresultsinTable6.On theSQuADv1.1developmentset,RoBERTa matches the state-of-the-artset by XLNet.On the SQuADv2.0developmentset,RoBERTasetsa new state-of-the-art, improving over XLNet by 0.4 points (EM) and 0.6 points (F1)."
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
-   "page": 9,
-   "text": "We also submit RoBERTa to the public SQuAD 2.0leaderboardandevaluateitsperformancerelativetoothersystems.Mostofthetopsystems builduponeitherBERT(Devlin et al.,2019)or XLNet(Yang et al.,2019),bothofwhichrelyon additionalexternaltrainingdata.Incontrast,our submission does not use any additional data."
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
-   "page": 9,
-   "text": "Our single RoBERTa model outperforms all but oneofthesinglemodelsubmissions,andisthe topscoringsystemamongthosethatdonotrely on data augmentation."
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
-   "page": 9,
-   "text": "In RACE, systems are providedwith a passageof text, an associated question, and four candidate answers.Systemsarerequiredtoclassifywhichof the four candidate answers is correct."
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
-   "page": 9,
-   "text": "Table 7:Results on the RACE test set.BERTLARGEand XLNetLARGEresults are from Yang et al. (2019)."
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
-   "page": 9,
-   "text": "nating each candidate answer with the corresponding question and passage.We then encode each of these four sequences and pass the resulting [CLS] representationsthroughafully-connectedlayer, whichisusedtopredictthecorrectanswer.We truncate question-answer pairs that are longer than 128 tokensand,if needed,the passageso that the total length is at most 512 tokens."
-  },
-  {
-   "section": "Background",
-   "heading": "Background",
-   "page": 9,
-   "text": "ResultsontheRACEtestsetsarepresentedin Table 7. RoBERTa achieves state-of-the-art results on both middle-school and high-school settings."
-  },
-  {
-   "section": "Background",
-   "heading": "Related Work",
-   "page": 9,
-   "text": "Pretraining methods have been designed with different training objectives, including language modeling (Dai and Le, 2015; Peters et al., 2018; Howard and Ruder, 2018), machinetranslation(McCann et al.,2017),and maskedlanguagemodeling(Devlin et al.,2019; Lample and Conneau, 2019). Many recent papershaveusedabasicrecipeofﬁnetuning modelsforeachendtask(Howard and Ruder, 2018; Radford et al., 2018), and pretraining withsomevariantofamaskedlanguagemodel objective. However, newer methods have improvedperformancebymulti-taskﬁnetuning (Dong et al., 2019), incorporating entity embeddings (Sun et al., 2019), span prediction(Joshi et al.,2019),andmultiplevariants ofautoregressivepretraining(Song et al.,2019; Chan et al.,2019;Yang et al.,2019). Performanceisalsotypicallyimprovedbytraining bigger models on more data (Devlin et al., 2019;Baevski et al.,2019;Yang et al.,2019; Radford et al.,2019).Ourgoalwastoreplicate, simplify,andbettertunethetrainingofBERT, asareferencepointforbetterunderstandingthe relative performance of all of these methods."
+   "text": "Pretraining methods have been designed with different training objectives, including language modeling (Dai and Le, 2015; Peters et al., 2018; Howard and Ruder, 2018), machine translation (McCann et al., 2017), and masked language modeling (Devlin et al., 2019; Lample and Conneau, 2019). Many recent papers have used a basic recipe of ﬁnetuning models for each end task (Howard and Ruder, 2018; Radford et al., 2018), and pretraining with some variant of a masked language model objective. However, newer methods have improved performance by multi-task ﬁne tuning (Dong et al., 2019), incorporating entity embeddings (Sun et al., 2019), span prediction (Joshi et al., 2019), and multiple variants of autoregressive pretraining (Song et al., 2019; Chan et al., 2019; Yang et al., 2019). Performance is also typically improved by training bigger models on more data (Devlin et al., 2019; Baevski et al., 2019; Yang et al., 2019; Radford et al., 2019). Our goal was to replicate, simplify, and better tune the training of BERT, as a reference point for better understanding the relative performance of all of these methods."
   },
   {
    "section": "Conclusion",
-   "heading": "Conclusion",
+   "heading": "7 Conclusion",
    "page": 10,
-   "text": "WecarefullyevaluateanumberofdesigndecisionswhenpretrainingBERTmodels. We ﬁndthatperformancecanbesubstantiallyimprovedbytrainingthemodellonger,withbigger batchesovermoredata;removingthenextsentencepredictionobjective;trainingonlongersequences;anddynamicallychangingthemasking pattern applied to the training data.Our improved pretrainingprocedure,whichwecallRoBERTa, achievesstate-of-the-artresultsonGLUE, RACE andSQuAD,withoutmulti-taskﬁnetuningfor GLUEoradditionaldataforSQuAD.Theseresultsillustratetheimportanceofthesepreviouslyoverlookeddesigndecisionsandsuggest thatBERT’spretrainingobjectiveremainscompetitive with recently proposed alternatives."
+   "text": "We carefully evaluate a number of design decisions when pretraining BERT models. We ﬁnd that performance can be substantially improved by training the model longer, with bigger batches over more data; removing the next sentence prediction objective; training on longer sequences; and dynamically changing the masking pattern applied to the training data. Our improved pretraining procedure, which we call RoBERTa, achieves state-of-the-art results on GLUE, RACE and SQuAD, without multi-task ﬁnetuning for GLUE or additional data for SQuAD. These results illustrate the importance of these previously overlooked design decisions and suggest that BERT’s pretraining objective remains competitive with recently proposed alternatives."
   },
   {
    "section": "Conclusion",
-   "heading": "Conclusion",
+   "heading": "7 Conclusion",
    "page": 10,
    "text": "We additionally use a novel dataset, CC-NEWS, and release our models and code for pretraining and ﬁnetuning at: https://github.com/pytorch/fairseq."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Uszkoreit, Llion Jones, Aidan N Gomez, Łukasz Kaiser, and Illia Polosukhin. 2017. Attention is all you need. In Advances in neural information processing systems."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Table 9 describes the hyperparameters for pretraining of RoBERTaLARGE and RoBERTaBASE"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Alex Wang, Yada Pruksachatkun, Nikita Nangia,"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Amanpreet Singh, Julian Michael, Felix Hill, Omer Levy, and Samuel R. Bowman. 2019a. SuperGLUE: A stickier benchmark for general-purpose language understanding systems. arXiv preprint 1905.00537."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Finetuning hyperparameters for RACE, SQuAD and GLUE are given in Table 10. We select the best hyperparameter values based on the median of 5 random seeds for each task."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Alex Wang, Amanpreet Singh, Julian Michael, Felix"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Hill, Omer Levy, and Samuel R. Bowman. 2019b. GLUE: A multi-task benchmark and analysis platform for natural language understanding. In International Conference on Learning Representations (ICLR)."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Alex Warstadt, Amanpreet Singh, and Samuel R. Bow-"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "man. 2018. Neural network acceptability judgments. arXiv preprint 1805.12471."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Adina Williams, Nikita Nangia, and Samuel Bowman."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "2018. A broad-coverage challenge corpus for sentence understanding through inference. In North American Association for Computational Linguistics (NAACL)."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Zhilin Yang, Zihang Dai, Yiming Yang, Jaime Car-"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "bonell, Ruslan Salakhutdinov, and Quoc V Le. 2019. Xlnet: Generalized autoregressive pretraining for language understanding. arXiv preprint arXiv:1906.08237."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Yang You, Jing Li, Jonathan Hseu, Xiaodan Song,"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "James Demmel, and Cho-Jui Hsieh. 2019. Reducing bert pre-training time from 3 days to 76 minutes. arXiv preprint arXiv:1904.00962."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Rowan Zellers, Ari Holtzman, Hannah Rashkin, Yonatan Bisk, Ali Farhadi, Franziska Roesner, and Yejin Choi. 2019. Defending against neural fake news. arXiv preprint arXiv:1905.12616."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Yukun Zhu, Ryan Kiros, Richard Zemel, Ruslan"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Pretraining Hyperparameters",
+   "page": 12,
+   "text": "Salakhutdinov, Raquel Urtasun, Antonio Torralba, and Sanja Fidler. 2015. Aligning books and movies: Towards story-like visual explanations by watching movies and reading books. In arXiv preprint arXiv:1506.06724."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Full results on GLUE",
+   "page": 12,
+   "text": "In Table 8 we present the full set of development set results for RoBERTa. We present results for a LARGE conﬁguration that follows BERTLARGE, as well as a BASE conﬁguration that follows BERTBASE."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Full results on GLUE",
+   "page": 13,
+   "text": "Table 8: Development set results on GLUE tasks for various conﬁgurations of RoBERTa."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Full results on GLUE",
+   "page": 13,
+   "text": "Table 9: Hyperparameters for pretraining RoBERTaLARGE and RoBERTaBASE."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Full results on GLUE",
+   "page": 13,
+   "text": "Table 10: Hyperparameters for ﬁnetuning RoBERTaLARGE on RACE, SQuAD and GLUE."
   }
  ]
 }

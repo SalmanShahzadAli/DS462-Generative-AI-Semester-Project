@@ -13,249 +13,261 @@
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Largelanguagemodels(LLMs)haveattracted increasing attention and exhibited impressive abilities to understand instructions and generate fluent language texts (Brown et al., 2020; Ouyang et al., 2022; Touvron et al., 2023a).Nevertheless, LLMs inevitably manifest hallucinations (Ji et al., 2023) duetotheirstrugglewithfactualerrors(Mallen etal.,2023;Minetal.,2023)andinabilityto securetheaccuracyofgeneratedtextssolelyby"
+   "text": "Large language models (LLMs) have attracted increasing attention and exhibited impressive abilities to understand instructions and generate fluent language texts (Brown et al., 2020; Ouyang et al., 2022; Touvron et al., 2023a). Nevertheless, LLMs inevitably manifest hallucinations (Ji et al., 2023) due to their struggle with factual errors (Mallen et al., 2023; Min et al., 2023) and inability to secure the accuracy of generated texts solely by"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
    "text": "* Equal contribution. 1The code is available at github.com/HuskyInSalt/CRAG"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
    "text": "Henry Feilden (Conservative politician): Henry Master Feilden was an Conservative Party politician…"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
    "text": "Batman (1989 film): of the murder of Bruce Wayne's parents. When Hamm's script was rewritten, …"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Figure 1: The examples show that a low-quality retriever is prone to introducing a substantial amount of irrelevant information,impedingthegeneratorsfromacquiring accurate knowledge and potentially misleading them."
+   "text": "Figure 1: The examples show that a low-quality retriever is prone to introducing a substantial amount of irrelevant information, impeding the generators from acquiring accurate knowledge and potentially misleading them."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
    "text": "the parametric knowledge they encapsulate (Zhang et al., 2023b; Muhlgay et al., 2023)."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Prior research has introduced the retrieval techniquestoincorporatetheknowledgerelevantto inputandaugmentgeneration,asexemplified by retrieval-augmented generation (RAG) (Lewis et al., 2020).In this framework, the input to models isaugmentedbyprependingrelevantdocuments thatareretrievedfromanexternalknowledge corpus (Guu et al., 2020).While RAG serves as a practicable complement to LLMs, its effectiveness is contingent upon the relevance and accuracy of the retrieved documents (Li et al., 2022; Tan et al., 2022).Theheavyrelianceofgenerationonthe retrievedknowledgeraisessignificantconcerns aboutthemodel’sbehaviorandperformancein scenarios where retrieval may fail or return inaccurate results (Shi et al., 2023).As Figure 1 shows that a low-quality retriever is prone to introducing"
+   "text": "Prior research has introduced the retrieval techniques to incorporate the knowledge relevant to input and augment generation, as exemplified by retrieval-augmented generation (RAG) (Lewis et al., 2020). In this framework, the input to models is augmented by prepending relevant documents that are retrieved from an external knowledge corpus (Guu et al., 2020). While RAG serves as a practicable complement to LLMs, its effectiveness is contingent upon the relevance and accuracy of the retrieved documents (Li et al., 2022; Tan et al., 2022). The heavy reliance of generation on the retrieved knowledge raises significant concerns about the model’s behavior and performance in scenarios where retrieval may fail or return inaccurate results (Shi et al., 2023). As Figure 1 shows that a low-quality retriever is prone to introducing"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "asubstantialamountofirrelevantinformation, impedingthemodelsfromacquiringaccurate knowledge and potentially misleading them, resulting in issues such as hallucinations (Zhang et al., 2023b). However,mostconventionalRAGapproaches indiscriminately incorporate the retrieved documents, regardless of whether these documents are relevant or not (Rony et al., 2022). Furthermore, current methods mostly treat complete documents as reference knowledge both during retrieval and utilization.But a considerable portion of the text withintheseretrieveddocumentsisoftennonessentialforgeneration,whichshouldnothave been equally referred to and involved in RAG."
+   "text": "a substantial amount of irrelevant information, impeding the models from acquiring accurate knowledge and potentially misleading them, resulting in issues such as hallucinations (Zhang et al., 2023b). However, most conventional RAG approaches indiscriminately incorporate the retrieved documents, regardless of whether these documents are relevant or not (Rony et al., 2022). Furthermore, current methods mostly treat complete documents as reference knowledge both during retrieval and utilization. But a considerable portion of the text within these retrieved documents is often nonessential for generation, which should not have been equally referred to and involved in RAG."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "Onaccountoftheaboveissues,thispaper particularly studies the scenarios where theretrieverreturnsinaccurateresults. A methodnamedCorrectiveRetrieval-Augmented Generation(CRAG)isproposedtoself-correct the results of retriever and improve the utilization ofdocumentsforaugmentinggeneration. A lightweightretrievalevaluatorisdesignedto assess the overall quality of retrieved documents foraquery.Thisservesasacrucialcomponent inRAG,contributingtoinformativegeneration by reviewing and evaluating the relevance andreliabilityoftheretrieveddocuments. A confidencedegreeisquantifiedbasedonwhich different knowledge retrieval actions of {Correct, Incorrect, Ambiguous} can be triggered.For the latter two actions, large-scale web searches (Piktus et al., 2021; Komeili et al., 2022) are integrated as astrategicextension,sinceretrievalfromstatic andlimitedcorporacanonlyreturnsub-optimal documentsintermsofscopeanddiversity.This augmentationisimplementedtobroadenthe spectrumofretrievedinformation,harnessing theexpansiveanddynamicnatureoftheweb tocomplementandenrichtheinitiallyobtained documents.Furthermore, to eliminate redundant contexts contained in retrieved documents that are unhelpful for RAG, a decompose-then-recompose algorithmismeticulouslycraftedthroughoutthe retrievalandutilizationprocess.Thisalgorithm ensurestherefinementofretrievedinformation, optimizingtheextractionofkeyinsightsand minimizing the inclusion of non-essential elements, thereby enhancing the utilization of retrieved data."
+   "text": "On account of the above issues, this paper particularly studies the scenarios where the retriever returns inaccurate results. A method named Corrective Retrieval-Augmented Generation (CRAG) is proposed to self-correct the results of retriever and improve the utilization of documents for augmenting generation. A lightweight retrieval evaluator is designed to assess the overall quality of retrieved documents for a query. This serves as a crucial component in RAG, contributing to informative generation by reviewing and evaluating the relevance and reliability of the retrieved documents. A confidence degree is quantified based on which different knowledge retrieval actions of {Correct, Incorrect, Ambiguous} can be triggered. For the latter two actions, large-scale web searches (Piktus et al., 2021; Komeili et al., 2022) are integrated as a strategic extension, since retrieval from static and limited corpora can only return sub-optimal documents in terms of scope and diversity. This augmentation is implemented to broaden the spectrum of retrieved information, harnessing the expansive and dynamic nature of the web to complement and enrich the initially obtained documents. Furthermore, to eliminate redundant contexts contained in retrieved documents that are unhelpful for RAG, a decompose-then-recompose algorithm is meticulously crafted throughout the retrieval and utilization process. This algorithm ensures the refinement of retrieved information, optimizing the extraction of key insights and minimizing the inclusion of non-essential elements, thereby enhancing the utilization of retrieved data."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "CRAGisplug-and-playandexperimentally implementedintoRAG(Lewisetal.,2020)and Self-RAG (Asai et al., 2024) for demonstrating its adaptability to RAG-based approaches.Results on"
+   "text": "CRAG is plug-and-play and experimentally implemented into RAG (Lewis et al., 2020) and Self-RAG (Asai et al., 2024) for demonstrating its adaptability to RAG-based approaches. Results on"
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "four datasets of PopQA (Mallen et al., 2023), Biography (Min et al., 2023), Pub Health (Zhang et al., 2023a), and Arc-Challenge (Bhakthavatsalam et al., 2021) show that CRAG can significantly improve the performance of standard RAG and state-of-theartSelf-RAG,demonstratingitsgeneralizability across both short- and long-form generation tasks. To facilitate others to reproduce our results, we will publish all source code later."
+   "text": "four datasets of PopQA (Mallen et al., 2023), Biography (Min et al., 2023), Pub Health (Zhang et al., 2023a), and Arc-Challenge (Bhakthavatsalam et al., 2021) show that CRAG can significantly improve the performance of standard RAG and state-of-theart Self-RAG, demonstrating its generalizability across both short- and long-form generation tasks. To facilitate others to reproduce our results, we will publish all source code later."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "In summary, our contributions in this paper are three-fold:1)Thispaperstudiesthescenarios where the retriever returns inaccurate results and, tothebestofourknowledge,makesthefirst attempt to design corrective strategies for RAG to improve its robustness.2) A plug-and-play method named CRAG is proposed to improve the ability of automatic self-correction and efficient utilization ofretrieveddocuments.3)Experimentalresults extensively demonstrateCRAG’s adaptability to RAG-basedapproachesanditsgeneralizability across short- and long-form generation tasks."
+   "text": "In summary, our contributions in this paper are three-fold: 1) This paper studies the scenarios where the retriever returns inaccurate results and, to the best of our knowledge, makes the first attempt to design corrective strategies for RAG to improve its robustness. 2) A plug-and-play method named CRAG is proposed to improve the ability of automatic self-correction and efficient utilization of retrieved documents. 3) Experimental results extensively demonstrate CRAG’s adaptability to RAG-based approaches and its generalizability across short- and long-form generation tasks."
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 2,
-   "text": "Hallucinations of LLMs Although LLMs have exhibited impressive abilities to understand instructions and generate fluent language texts (Bang et al., 2023; Qin et al., 2023; Zhong et al., 2023), one of the most severe issues that LLMs have still been struggling with is hallucinations.As many studies found (Tonmoy et al., 2024; Zhang et al., 2023b; Shuster et al., 2021), either outdated information orincorrectknowledgethatisactivatedwould seriouslyresultinhallucinations. Large-scale unregulated training data collection, low proportion ofhigh-qualitysamplingdata,imperfectionof dataallocationintheinputspace,andmany other realistic factors could impact the LLMs and exacerbate the problems.Thus, it is obvious that thelackofaccurateandspecificknowledgecan lead to misleading or even inaccurate generation, which will severely hurt the experience of users in most practical applications."
+   "text": "Hallucinations of LLMs Although LLMs have exhibited impressive abilities to understand instructions and generate fluent language texts (Bang et al., 2023; Qin et al., 2023; Zhong et al., 2023), one of the most severe issues that LLMs have still been struggling with is hallucinations. As many studies found (Tonmoy et al., 2024; Zhang et al., 2023b; Shuster et al., 2021), either outdated information or incorrect knowledge that is activated would seriously result in hallucinations. Large-scale unregulated training data collection, low proportion of high-quality sampling data, imperfection of data allocation in the input space, and many other realistic factors could impact the LLMs and exacerbate the problems. Thus, it is obvious that the lack of accurate and specific knowledge can lead to misleading or even inaccurate generation, which will severely hurt the experience of users in most practical applications."
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 2,
-   "text": "Retrieval-Augmented Generation RAG (Lewis etal.,2020;Guuetal.,2020)isregardedasa useful method to address the issues above, which enhancestheinputquestionsofgenerativeLMs with retrieved documents.It usually provides an extraknowledgesourcefromaspecificcorpus, i.e.,Wikipedia,whichgreatlyimprovestheperformance of LMs in a variety of tasks, especially intheknowledge-intensiveones.Theproposed"
+   "text": "Retrieval-Augmented Generation RAG (Lewis et al., 2020; Guu et al., 2020) is regarded as a useful method to address the issues above, which enhances the input questions of generative LMs with retrieved documents. It usually provides an extra knowledge source from a specific corpus, i.e., Wikipedia, which greatly improves the performance of LMs in a variety of tasks, especially in the knowledge-intensive ones. The proposed"
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 3,
-   "text": "methods generally leverage information retrieval to supply documents containing relevant knowledge for generative LLMs.Earlier studies adopt either sparse or dense retrievers at the front end of a pretrained language model that specializes in response generation. Despite this, the methods above usually ignore a question, what if the retrieval goes wrong? Sincethepurposeofintroducingaretrievalisto secure that generative LMs can obtain relevant and accurateknowledge.Ifretrieveddocumentsare irrelevant, the retrieval system can even exacerbate the factual error that LMs make."
+   "text": "methods generally leverage information retrieval to supply documents containing relevant knowledge for generative LLMs. Earlier studies adopt either sparse or dense retrievers at the front end of a pretrained language model that specializes in response generation. Despite this, the methods above usually ignore a question, what if the retrieval goes wrong? Since the purpose of introducing a retrieval is to secure that generative LMs can obtain relevant and accurate knowledge. If retrieved documents are irrelevant, the retrieval system can even exacerbate the factual error that LMs make."
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 3,
-   "text": "AdvancedRAG Manyadvancedapproaches havebeendevelopedfromtheoriginalRAGin recent years(Zhang et al., 2024; Kim et al., 2024; Wang et al., 2024; Liu et al., 2024).Considering"
+   "text": "Advanced RAG Many advanced approaches have been developed from the original RAG in recent years (Zhang et al., 2024; Kim et al., 2024; Wang et al., 2024; Liu et al., 2024). Considering"
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 3,
-   "text": "that retrieval is sometimes unnecessary for some queries,conversely,responseswithoutretrieval areevenmoreaccurateinmanysituations.Self- RAG (Asai et al., 2024) is proposed to selectively retrieveknowledgeandintroduceacriticmodel to decide whether to retrieve.Yoran et al. (2024) designed an NLI model to identify the irrelevant contextandimproverobustness. SAIL(Luo etal.,2023)istunedoninstructionstoinsert retrieveddocumentsbeforeinstructions.While Toolformer (Schick et al., 2023) is pre-trained for callingAPIssuchasWikipedia.Inaddition,in somelong-textgenerationtasks,externalknowledgeisneededmorethanonce,andwhento retrieve should be concerned.Jiang et al. (2023) actively anticipate future content and decide when and what to retrieve in long-form generation."
+   "text": "that retrieval is sometimes unnecessary for some queries, conversely, responses without retrieval are even more accurate in many situations. Self- RAG (Asai et al., 2024) is proposed to selectively retrieve knowledge and introduce a critic model to decide whether to retrieve. Yoran et al. (2024) designed an NLI model to identify the irrelevant context and improve robustness. SAIL (Luo et al., 2023) is tuned on instructions to insert retrieved documents before instructions. While Toolformer (Schick et al., 2023) is pre-trained for calling APIs such as Wikipedia. In addition, in some long-text generation tasks, external knowledge is needed more than once, and when to retrieve should be concerned. Jiang et al. (2023) actively anticipate future content and decide when and what to retrieve in long-form generation."
   },
   {
    "section": "Background",
-   "heading": "Related Work",
+   "heading": "2 Related Work",
    "page": 3,
-   "text": "Comparedwithrecentstudies(Schicketal., 2023; Luo et al., 2023; Asai et al., 2024) that are themostrelevanttoourwork,amaindifference shouldbehighlighted.Theseapproachestarget on exploiting retrieval as a useful tool to augment generation or whether retrieval is necessary, while this study particularly studies the scenarios where the retriever returns inaccurate results.To the best of our knowledge, this paper makes the first attempt to explore and design corrective strategies for RAG to improve its robustness of generation."
+   "text": "Compared with recent studies (Schick et al., 2023; Luo et al., 2023; Asai et al., 2024) that are the most relevant to our work, a main difference should be highlighted. These approaches target on exploiting retrieval as a useful tool to augment generation or whether retrieval is necessary, while this study particularly studies the scenarios where the retriever returns inaccurate results. To the best of our knowledge, this paper makes the first attempt to explore and design corrective strategies for RAG to improve its robustness of generation."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "3 Task Formulation",
    "page": 3,
-   "text": "Following previous work (Lewis et al., 2020; Asai etal.,2024),giveninputXandanaccessible corpuscontainingalargeamountofknowledge documentsC={d1, ..., dN},thesystemisexpectedtogeneratetheoutputY. Theentire"
+   "text": "Following previous work (Lewis et al., 2020; Asai et al., 2024), given input X and an accessible corpus containing a large amount of knowledge documents C = {d1, ..., dN}, the system is expected to generate the output Y. The entire"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "3 Task Formulation",
    "page": 3,
-   "text": "frameworkisusuallydividedintoaretrieverR and a generator G.The retriever R aims to retrieve the top-Kdocuments D={dr1, ..., drk} that are relevant to the input Xfrom the corpus C.Based ontheinputXandtheretrievedresultsD,the generator G is responsible for generating the output Y.This framework can be formulated as:"
+   "text": "framework is usually divided into a retriever R and a generator G. The retriever R aims to retrieve the top-K documents D = {dr1, ..., drk} that are relevant to the input X from the corpus C. Based on the input X and the retrieved results D, the generator G is responsible for generating the output Y. This framework can be formulated as:"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "3 Task Formulation",
    "page": 3,
-   "text": "It shows that the retriever and generator are seamlessly coupled, exhibiting low risk tolerance.Any unsuccessful retrieval can result in an unsatisfactory response, regardless of the impressive abilities of the generator.This is exactly the focus of this paper to improve the robustness of generation."
+   "text": "It shows that the retriever and generator are seamlessly coupled, exhibiting low risk tolerance. Any unsuccessful retrieval can result in an unsatisfactory response, regardless of the impressive abilities of the generator. This is exactly the focus of this paper to improve the robustness of generation."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.1 Overview of Model Inference",
    "page": 3,
-   "text": "Figure2andAlgorithm1presentanoverview ofCRAGat inference,which designs corrective strategies to improve the robustness of generation. Given an input query and the retrieved documents from any retriever, a lightweight retrieval evaluator isconstructedtoestimatetherelevancescore ofretrieveddocumentstotheinputquery(Section 4.2).The relevance score is quantified into a total of three confidence degrees and then triggered the corresponding actions:{Correct, Incorrect, Ambiguous} (Section 4.3).If the action Correct istriggered,theretrieveddocumentswillberefinedintomorepreciseknowledgestrips.This refinement operation involves knowledge decomposition,filter,andrecomposition(Section4.4). If the action Incorrect is triggered, the retrieved documents will be discarded. Instead, web searches areresortedtoandregardedascomplementary knowledgesourcesforcorrections(Section4.5). Eventually,whenitcannotconfidentlymakea correct or incorrect judgment, a soft and balanced action Ambiguous which combines both of them is triggered.After optimizing the retrieval results, an arbitrary generative model can be adopted."
+   "text": "Figure 2 and Algorithm 1 present an overview of CRAG at inference, which designs corrective strategies to improve the robustness of generation. Given an input query and the retrieved documents from any retriever, a lightweight retrieval evaluator is constructed to estimate the relevance score of retrieved documents to the input query (Section 4.2). The relevance score is quantified into a total of three confidence degrees and then triggered the corresponding actions: {Correct, Incorrect, Ambiguous} (Section 4.3). If the action Correct is triggered, the retrieved documents will be refined into more precise knowledge strips. This refinement operation involves knowledge decomposition, filter, and recomposition (Section 4.4). If the action Incorrect is triggered, the retrieved documents will be discarded. Instead, web searches are resorted to and regarded as complementary knowledge sources for corrections (Section 4.5). Eventually, when it cannot confidently make a correct or incorrect judgment, a soft and balanced action Ambiguous which combines both of them is triggered. After optimizing the retrieval results, an arbitrary generative model can be adopted."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 3,
-   "text": "It is natural to wonder whether the retrieved documents are accurate or not before using them, which issignificantsinceirrelevantormisleadingmessages can be identified in this way.The accuracy of the retrieval evaluator undeniably plays a pivotal role in shaping the overall system performance, as it influences the outcomes of subsequent processes."
+   "text": "It is natural to wonder whether the retrieved documents are accurate or not before using them, which is significant since irrelevant or misleading messages can be identified in this way. The accuracy of the retrieval evaluator undeniably plays a pivotal role in shaping the overall system performance, as it influences the outcomes of subsequent processes."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 4,
    "text": "x: Who was the screenwriter for Death of a Batman? d1 d2 Retrieval Retrieved Documents"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 4,
-   "text": "q:Death of a Batman; screenwriter; Wikipedia"
+   "text": "q: Death of a Batman; screenwriter; Wikipedia"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 4,
-   "text": "Figure 2:An overview of the proposed CRAG at inference.A retrieval evaluator is constructed to evaluate the relevanceoftheretrieveddocumentstotheinput,andestimateaconfidencedegreebasedonwhichdifferent knowledge retrieval actions of {Correct, Incorrect, Ambiguous} can be triggered."
+   "text": "Figure 2: An overview of the proposed CRAG at inference. A retrieval evaluator is constructed to evaluate the relevance of the retrieved documents to the input, and estimate a confidence degree based on which different knowledge retrieval actions of {Correct, Incorrect, Ambiguous} can be triggered."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 4,
-   "text": "Our objective is to correct the retrieved documents if they are irrelevant.Specifically, T5-large (Raffel et al., 2020) is adopted for initializing the retrieval evaluator and fine-tuned. Its parameter size is much smaller than the most current LLMs (Touvron et al., 2023a,b; Chowdhery et al., 2023; Anil et al., 2023; Brown et al., 2020; Ouyang et al., 2022; OpenAI, 2023).Toensureallexperimentalresultswere comparable with Self-RAG (Asai et al., 2024), the same retrieval results through Contriever (Izacard etal.,2022)providedbySelf-RAGwerealso adopted in our experiments.The relevance signals for fine-tuning the evaluator can be collected from the existing datasets.For example, PopQA (Mallen et al., 2023) provides the golden subject wiki title from wikipedia for each question.We can use that to track a not 100% relevant but rather high-quality passage.We utilized that as the relevance signals for fine-tuning the retrieval evaluator.2On the other hand,thenegativesamplesforfine-tuningwere allrandomlysampledfromtheretrievalresults, whicharerathersimilartotheinputquerybut"
+   "text": "Our objective is to correct the retrieved documents if they are irrelevant. Specifically, T5-large (Raffel et al., 2020) is adopted for initializing the retrieval evaluator and fine-tuned. Its parameter size is much smaller than the most current LLMs (Touvron et al., 2023a,b; Chowdhery et al., 2023; Anil et al., 2023; Brown et al., 2020; Ouyang et al., 2022; OpenAI, 2023). To ensure all experimental results were comparable with Self-RAG (Asai et al., 2024), the same retrieval results through Contriever (Izacard et al., 2022) provided by Self-RAG were also adopted in our experiments. The relevance signals for fine-tuning the evaluator can be collected from the existing datasets. For example, PopQA (Mallen et al., 2023) provides the golden subject wiki title from wikipedia for each question. We can use that to track a not 100% relevant but rather high-quality passage. We utilized that as the relevance signals for fine-tuning the retrieval evaluator.2 On the other hand, the negative samples for fine-tuning were all randomly sampled from the retrieval results, which are rather similar to the input query but"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 4,
    "text": "2https://huggingface.co/datasets/akariasai/PopQA"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 4,
-   "text": "notrelevant.Moredetailsaboutthisfine-tuning stepcanbereferredtoinAppendixB.3. For every question, there are generally 10 documents retrieved.The question is concatenated with each singledocumentastheinput,andtheevaluator predictstherelevancescoreforeachquestiondocument pair individually. We also tried to prompt ChatGPTtoidentifytheretrievalrelevancefor comparison, but it underperforms as elaborated in Section 5.5.Based on these calculated relevance scores,afinaljudgmentismadeastowhether theretrievaliscorrectornotassociatedwiththe actiontrigger.Inourproposedframework,the retrievalqualityisevaluatedatarelativelylow cost without the need to have access to large and expensive LLMs.Compared with the critic model ofSelf-RAG(Asaietal.,2024)thatinstructiontunedLLaMA-2(7B),theevaluatordesignedin CRAG demonstrates the advantages of being quite lightweight (0.77B)."
+   "text": "not relevant. More details about this fine-tuning step can be referred to in Appendix B.3. For every question, there are generally 10 documents retrieved. The question is concatenated with each single document as the input, and the evaluator predicts the relevance score for each questiondocument pair individually. We also tried to prompt ChatGPT to identify the retrieval relevance for comparison, but it underperforms as elaborated in Section 5.5. Based on these calculated relevance scores, a final judgment is made as to whether the retrieval is correct or not associated with the action trigger. In our proposed framework, the retrieval quality is evaluated at a relatively low cost without the need to have access to large and expensive LLMs. Compared with the critic model of Self-RAG (Asai et al., 2024) that instructiontuned LLaMA-2 (7B), the evaluator designed in CRAG demonstrates the advantages of being quite lightweight (0.77B)."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 5,
-   "text": "Require :E(Retrieval Evaluator), W(Query Rewriter), G (Generator) Input :x (Input question), D= {d1, d2, ..., dk} (Retrieved documents) Output:y (Generated response)"
+   "text": "Require :E (Retrieval Evaluator), W (Query Rewriter), G (Generator) Input :x (Input question), D = {d1, d2, ..., dk} (Retrieved documents) Output :y (Generated response)"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 5,
-   "text": "1scorei = Eevaluates the relevance of each pair (x, di), di∈D"
+   "text": "1 scorei = E evaluates the relevance of each pair (x, di), di ∈ D"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 5,
-   "text": "2Confidence = Calculate and give a final judgment based on {score1, score2, ...scorek} //Confidencehas3optionalvalues:[CORRECT],[INCORRECT]or[AMBIGUOUS]"
+   "text": "2 Confidence = Calculate and give a final judgment based on {score1, score2, ...scorek} // Confidence has 3 optional values: [CORRECT], [INCORRECT] or [AMBIGUOUS]"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 5,
    "text": "4 Internal_Knowledge = Knowledge_Refine(x, D)"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 5,
-   "text": "7 External_Knowledge = Web_Search(WRewrites x for searching)"
+   "text": "6 else if Confidence == [INCORRECT] then"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
+   "page": 5,
+   "text": "7 External_Knowledge = Web_Search(W Rewrites x for searching)"
+  },
+  {
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
+   "page": 5,
+   "text": "9 else if Confidence == [AMBIGUOUS] then"
+  },
+  {
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 5,
    "text": "10 Internal_Knowledge = Knowledge_Refine(x, D)"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 5,
-   "text": "11 External_Knowledge = Web_Search(WRewrites x for searching)"
+   "text": "11 External_Knowledge = Web_Search(W Rewrites x for searching)"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.2 Retrieval Evaluator",
    "page": 5,
    "text": "12 k = Internal_Knowledge + External_Knowledge"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.3 Action Trigger",
    "page": 5,
-   "text": "To correct the irrelevant documents and refine the target documents as needed, actions should be executed discriminately.Based on the aforementioned confidence score for each retrieved document, three types of actions are designed and triggered accordingly where the upper and lower thresholds are set. Iftheconfidencescoreishigherthantheupper threshold, the retrieved document is identified as Correct, while identified as Incorrect if below thelowerthreshold.Otherwise,amoresoftand intermediateaction,i.e.,Ambiguousisexecuted. Each retrieved document is conducted individually and integrated eventually. Correct Here,aretrievalisassumedCorrect when the confidence score of at least one retrieved documentishigherthantheupperthreshold.If so,it means that there are relevant documents in the retrieved results, and the knowledge from the retrieval results is supposed to be more reliable and accurate.However, even if a relevant document can be found, there is inevitably some noisy knowledge stripsinthisdocument. Toextractthemost critical knowledge strips within this document, a knowledge refinement method is further designed which will be elaborated in Section 4.4. Incorrect Besides, a retrieval is assumed Incorrectwhentheconfidencescoresofall retrieved documents are below the lower threshold. Thisindicatesthatallretrieveddocumentsare"
+   "text": "To correct the irrelevant documents and refine the target documents as needed, actions should be executed discriminately. Based on the aforementioned confidence score for each retrieved document, three types of actions are designed and triggered accordingly where the upper and lower thresholds are set. If the confidence score is higher than the upper threshold, the retrieved document is identified as Correct, while identified as Incorrect if below the lower threshold. Otherwise, a more soft and intermediate action, i.e., Ambiguous is executed. Each retrieved document is conducted individually and integrated eventually. Correct Here, a retrieval is assumed Correct when the confidence score of at least one retrieved document is higher than the upper threshold. If so, it means that there are relevant documents in the retrieved results, and the knowledge from the retrieval results is supposed to be more reliable and accurate. However, even if a relevant document can be found, there is inevitably some noisy knowledge strips in this document. To extract the most critical knowledge strips within this document, a knowledge refinement method is further designed which will be elaborated in Section 4.4. Incorrect Besides, a retrieval is assumed Incorrect when the confidence scores of all retrieved documents are below the lower threshold. This indicates that all retrieved documents are"
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.3 Action Trigger",
    "page": 5,
-   "text": "consideredirrelevant,whichareunhelpfulfor generation.Once the knowledge from the retrieval resultsisjudgedtobeinaccurate,itisunwiseto stillgetstuckinit,whichislikelytoresultin fabricated facts.Therefore, we need to seek new sourcesofknowledgeforcorrection.Here,web search is introduced to search from the Internet as elaboratedinSection4.5.Thiscorrectiveaction helps overcome the embarrassing challenge where no reliable knowledge can be referred to."
+   "text": "considered irrelevant, which are unhelpful for generation. Once the knowledge from the retrieval results is judged to be inaccurate, it is unwise to still get stuck in it, which is likely to result in fabricated facts. Therefore, we need to seek new sources of knowledge for correction. Here, web search is introduced to search from the Internet as elaborated in Section 4.5. This corrective action helps overcome the embarrassing challenge where no reliable knowledge can be referred to."
   },
   {
-   "section": "Background",
-   "heading": "Related Work",
+   "section": "Method",
+   "heading": "4.3 Action Trigger",
    "page": 5,
-   "text": "Ambiguous Except for the above two situations, the remaining will be assigned to an intermediate action of Ambiguous.This generally occurs when the accuracy of the retrieval is hard to distinguish andtheevaluatorgivesanintermediatescore. Since the retrieval evaluator is not confident in its judgment,both types of processed knowledge in Correct and Incorrect are combined to complement each other.Implementing such a moderating andsoftstrategycansignificantlycontributeto strengthening the robustness and resilience of the system, fostering a more adaptable framework for optimal performance."
+   "text": "Ambiguous Except for the above two situations, the remaining will be assigned to an intermediate action of Ambiguous. This generally occurs when the accuracy of the retrieval is hard to distinguish and the evaluator gives an intermediate score. Since the retrieval evaluator is not confident in its judgment, both types of processed knowledge in Correct and Incorrect are combined to complement each other. Implementing such a moderating and soft strategy can significantly contribute to strengthening the robustness and resilience of the system, fostering a more adaptable framework for optimal performance."
   },
   {
    "section": "Discussion",
    "heading": "Discussion",
    "page": 5,
-   "text": "Preliminary experiments of employing only the Correct and Incorrect actions show that the efficacy of CRAG was easily affected by the accuracy of the retrieval evaluator.The reason might be the distinct knowledge switch for all input cases, regardless of the level of confidence in their judgment.ThedesignoftheAmbiguousaction"
+   "text": "Preliminary experiments of employing only the Correct and Incorrect actions show that the efficacy of CRAG was easily affected by the accuracy of the retrieval evaluator. The reason might be the distinct knowledge switch for all input cases, regardless of the level of confidence in their judgment. The design of the Ambiguous action"
   },
   {
    "section": "Discussion",
@@ -265,237 +277,339 @@
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "4.4 Knowledge Refinement",
    "page": 6,
-   "text": "Given a retrieved relevant document, a decomposethen-recomposeknowledgerefinementmethod isdesignedtofurtherextractthemostcritical knowledgestripsinit. Toobtainfine-grained retrieval results, we segmented the retrieved results into internal strips. If a retrieved result is as short as one or two sentences, it is regarded as an individual strip, otherwise, retrieval documents are required to be split into smaller units which generally consist ofafewsentencesaccordingtothetotallength. Thescaleisassumedtoincludeanindependent piece of information, and the filtering is based on thesegments.Then,theretrievalevaluatorfinetuned in Section 4.2 is employed to calculate the relevancescoreofeachknowledgestrip.Based onthesescores,irrelevantknowledgestripsare filtered out, while relevant ones are recomposed via concatenation in order, namely internal knowledge."
+   "text": "Given a retrieved relevant document, a decomposethen-recompose knowledge refinement method is designed to further extract the most critical knowledge strips in it. To obtain fine-grained retrieval results, we segmented the retrieved results into internal strips. If a retrieved result is as short as one or two sentences, it is regarded as an individual strip, otherwise, retrieval documents are required to be split into smaller units which generally consist of a few sentences according to the total length. The scale is assumed to include an independent piece of information, and the filtering is based on the segments. Then, the retrieval evaluator finetuned in Section 4.2 is employed to calculate the relevance score of each knowledge strip. Based on these scores, irrelevant knowledge strips are filtered out, while relevant ones are recomposed via concatenation in order, namely internal knowledge."
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "4.5 Web Search",
    "page": 6,
-   "text": "Itwouldbemoreintelligentifasystemitself could determine that its existing knowledge corpus couldnotsolvetheproblemwellandturnto additionalexternalknowledgeforhelp.Onthe contrary, even if a system knows that the existing knowledgecannotsolvetheproblem,butstill sticks to the limited knowledge corpus, it will only giveafabricatedfactintheend,whichiscalled hallucination..Therefore, it is extremely important toseekcomplementaryexternalknowledgeif theretrievedresultsareallassumedirrelevant, andweconsiderasystemthatknowswhatit doesn’tknowandwhatitcannotanswertobe moreintelligentthanonethatclingstolimited knowledgeandisincapableofseekingexternal knowledge.Since retrieval from static and limited corporacanonlyreturnsub-optimaldocuments intermsofscopeanddiversity,large-scaleweb searches (Piktus et al., 2021; Komeili et al., 2022) areintegratedasastrategicextensionofRAG. Specifically,the inputs are rewritten into queries composed of keywords by ChatGPT to mimic the dailyusageofsearchengine. Thepromptfor rewritingisshowninAppendixA.InCRAG, apublicandaccessiblecommercialwebsearch API is adopted to generate a series of URL links"
+   "text": "It would be more intelligent if a system itself could determine that its existing knowledge corpus could not solve the problem well and turn to additional external knowledge for help. On the contrary, even if a system knows that the existing knowledge cannot solve the problem, but still sticks to the limited knowledge corpus, it will only give a fabricated fact in the end, which is called hallucination.. Therefore, it is extremely important to seek complementary external knowledge if the retrieved results are all assumed irrelevant, and we consider a system that knows what it doesn’t know and what it cannot answer to be more intelligent than one that clings to limited knowledge and is incapable of seeking external knowledge. Since retrieval from static and limited corpora can only return sub-optimal documents in terms of scope and diversity, large-scale web searches (Piktus et al., 2021; Komeili et al., 2022) are integrated as a strategic extension of RAG. Specifically, the inputs are rewritten into queries composed of keywords by ChatGPT to mimic the daily usage of search engine. The prompt for rewriting is shown in Appendix A. In CRAG, a public and accessible commercial web search API is adopted to generate a series of URL links"
   },
   {
    "section": "Discussion",
-   "heading": "Discussion",
+   "heading": "4.5 Web Search",
    "page": 6,
-   "text": "foreveryquery. 3Consideringthatknowledge fromlarge-scalewebsearchescouldintroduce biases or unreliable information, authoritative and regulated web pages like Wikipedia are preferred, which can significantly help mitigate these issues. Moreover,weutilizetheURLlinkstonavigate web pages, transcribe their content, and employ the same knowledge refinement method as Section 4.4 toderivetherelevantwebknowledge,namely external knowledge."
+   "text": "for every query. 3 Considering that knowledge from large-scale web searches could introduce biases or unreliable information, authoritative and regulated web pages like Wikipedia are preferred, which can significantly help mitigate these issues. Moreover, we utilize the URL links to navigate web pages, transcribe their content, and employ the same knowledge refinement method as Section 4.4 to derive the relevant web knowledge, namely external knowledge."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5 Experiments",
    "page": 6,
    "text": "We conducted experiments to extensively demon-"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5 Experiments",
    "page": 6,
-   "text": "strateCRAG’sadaptabilitytoRAG-basedapproaches and its generalizability across both shortand long-form generation tasks."
+   "text": "strate CRAG’s adaptability to RAG-based approaches and its generalizability across both shortand long-form generation tasks."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.1 Tasks, Datasets and Metrics",
    "page": 6,
-   "text": "CRAG was evaluated on four datasets, including PopQA(Mallenetal.,2023)(short-formgeneration),Biography(Minetal.,2023)(long-form generation), PubHealth (Zhang et al., 2023a) (trueor-false question), and Arc-Challenge (Bhakthavatsalametal.,2021)(multiple-choicequestion). Followingpreviouswork,accuracywasadopted astheevaluationmetricforPopQA,PubHealth, and Arc-Challenge.FactScore (Min et al., 2023) was adopted as the evaluation metric for Biography. Readers can refer to Appendix B.1 for more details. The same metrics are used because our proposed methodiscomparabletopreviousstudies,since weusedthesameretrievalresultsasprevious work.Thedifferenceliesinthatourmotivation istoimprovetheretrievalqualitybycorrecting theretrievalresultsthatthesystemjudgesto beoflowquality. Thiscanbeanalogousto RAG’s augmentation to standalone parameterized languagemodelsandwefurtheraugmentRAG with corrective strategies."
+   "text": "CRAG was evaluated on four datasets, including PopQA (Mallen et al., 2023) (short-form generation), Biography (Min et al., 2023) (long-form generation), PubHealth (Zhang et al., 2023a) (trueor-false question), and Arc-Challenge (Bhakthavatsalam et al., 2021) (multiple-choice question). Following previous work, accuracy was adopted as the evaluation metric for PopQA, PubHealth, and Arc-Challenge. FactScore (Min et al., 2023) was adopted as the evaluation metric for Biography. Readers can refer to Appendix B.1 for more details. The same metrics are used because our proposed method is comparable to previous studies, since we used the same retrieval results as previous work. The difference lies in that our motivation is to improve the retrieval quality by correcting the retrieval results that the system judges to be of low quality. This can be analogous to RAG’s augmentation to standalone parameterized language models and we further augment RAG with corrective strategies."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.2 Baselines",
    "page": 6,
-   "text": "proacheswithandwithoutretrieval,wherethe latter can be further split into standard RAG and latest advanced RAG, including:"
+   "text": "We primarily compared CRAG with both ap-"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.2 Baselines",
    "page": 6,
-   "text": "Baselines without retrieval. We evaluated some publicLLMs,LLaMA2-7B,13B(Touvronetal., 2023b), instruction-tuned models, Alpaca-7B,13B (Dubois et al., 2023), and CoVE65B(Dhuliawala et al., 2024) which introduces iterative engineering"
+   "text": "proaches with and without retrieval, where the latter can be further split into standard RAG and latest advanced RAG, including:"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.2 Baselines",
+   "page": 6,
+   "text": "Baselines without retrieval. We evaluated some public LLMs, LLaMA2-7B,13B (Touvron et al., 2023b), instruction-tuned models, Alpaca-7B,13B (Dubois et al., 2023), and CoVE65B (Dhuliawala et al., 2024) which introduces iterative engineering"
+  },
+  {
+   "section": "Results",
+   "heading": "5.2 Baselines",
    "page": 6,
    "text": "3In this study, Google Search API is utilized for searching."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.2 Baselines",
    "page": 7,
    "text": "PopQA Bio Pub ARC Method (Accuracy) (FactScore) (Accuracy) (Accuracy)"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.2 Baselines",
    "page": 7,
-   "text": "Table 1:Overall evaluation results on the test sets of four datasets.Results are separated based on the generation LLMs.Bold numbers indicate the best performance among all methods and LLMs.Gray-colored bold scores indicate the best performance using a specific LLM. * indicates the results reproduced by us, otherwise results except ours are cited from their original papers."
+   "text": "Table 1: Overall evaluation results on the test sets of four datasets. Results are separated based on the generation LLMs. Bold numbers indicate the best performance among all methods and LLMs. Gray-colored bold scores indicate the best performance using a specific LLM. * indicates the results reproduced by us, otherwise results except ours are cited from their original papers."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.2 Baselines",
    "page": 7,
-   "text": "toimprovethefactualityofLLMgenerations. ProprietyLLMssuchasLLaMA2-chat13Band ChatGPT are also included."
+   "text": "to improve the factuality of LLM generations. Propriety LLMs such as LLaMA2-chat13B and ChatGPT are also included."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.2 Baselines",
    "page": 7,
-   "text": "StandardRAG.Weevaluatedthestandard RAG (Lewis et al., 2020) where an LM generates outputgiventhequeryprependedwiththetop retrieveddocumentsusingthesameretrieveras inoursystem. Hereweadoptedseveralpublicinstruction-tunedLLMs,includingLLaMA2- 7B, 13B (Touvron et al., 2023b), Alpaca-7B,13B (Duboisetal.,2023),aswellasLLaMA2-7B instruction-tuned in Self-RAG (Asai et al., 2024)."
+   "text": "Standard RAG. We evaluated the standard RAG (Lewis et al., 2020) where an LM generates output given the query prepended with the top retrieved documents using the same retriever as in our system. Here we adopted several public instruction-tuned LLMs, including LLaMA2- 7B, 13B (Touvron et al., 2023b), Alpaca-7B,13B (Dubois et al., 2023), as well as LLaMA2-7B instruction-tuned in Self-RAG (Asai et al., 2024)."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.2 Baselines",
    "page": 7,
    "text": "Advanced RAG. (1) SAIL (Luo et al., 2023) that instruction-tuned an LM on the Alpaca instructiontuning data with top retrieved documents inserted"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.2 Baselines",
    "page": 7,
-   "text": "beforeinstructions. (2)Self-RAG(Asaietal., 2024) that tuned the LLaMA2 on the instructiontuningdatacomtainingseveralsetsofreflection tokenswhichwerelabeledbyGPT-4(OpenAI, 2023).(3)FollowingAsaietal.(2024),wealso cited the results of retrieval-augmented baselines trained with private data:Ret-ChatGPT and Ret- LLaMA-chat,whichdeploythesameaugmentation technique above,as well as perplexity.ai,an InstructGPT-based production search system."
+   "text": "before instructions. (2) Self-RAG (Asai et al., 2024) that tuned the LLaMA2 on the instructiontuning data comtaining several sets of reflection tokens which were labeled by GPT-4 (OpenAI, 2023). (3) Following Asai et al. (2024), we also cited the results of retrieval-augmented baselines trained with private data: Ret-ChatGPT and Ret- LLaMA-chat, which deploy the same augmentation technique above, as well as perplexity.ai, an InstructGPT-based production search system."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.3 Results",
    "page": 7,
-   "text": "5.3 Results Table 1 presents the results on four datasets.The model coupling the proposed method with standard RAG is named CRAG and that coupling with Self- RAG is named Self-CRAG. Readers can refer to"
+   "text": "Table 1 presents the results on four datasets. The model coupling the proposed method with standard RAG is named CRAG and that coupling with Self- RAG is named Self-CRAG. Readers can refer to"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.3 Results",
    "page": 8,
-   "text": "Appendix B.3 for more implementation details of our proposed methods.From these results, we can conclude the following findings:"
+   "text": "Appendix B.3 for more implementation details of our proposed methods. From these results, we can conclude the following findings:"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.3 Results",
    "page": 8,
-   "text": "First,theproposedmethodcansignificantly improvetheperformanceofRAGandSelf-RAG. Specifically,asshownintable1,CRAGoutperformedRAGbymarginsof7.0%accuracyon PopQA,14.9%FactScoreonBiography,36.6% accuracyonPubHealth,and15.4%accuracyon Arc-Challenge when based on SelfRAG-LLaMA2- 7b,aswellasbymarginsof4.4%accuracy onPopQA,2.8%FactScoreonBiography,and 10.3% on Arc-Challenge when based on LLaMA2hf-7b. Comparedwiththecurrentstate-of-theartSelf-RAG,Self-CRAGoutperformeditby marginsof20.0%accuracyonPopQA,36.9% FactScoreonBiography,and4.0%accuracyon Arc-Challenge when based on LLaMA2-hf-7b, as well as by margins of 6.9% accuracy on PopQA, 5.0% FactScore on Biography, and 2.4% accuracy on PubHealth, when based on SelfRAG-LLaMA2- 7b.Theseresultsdemonstratedtheadaptability ofCRAGwhichisplug-and-playandcanbe implemented into RAG-based approaches."
+   "text": "First, the proposed method can significantly improve the performance of RAG and Self-RAG. Specifically, as shown in table 1, CRAG outperformed RAG by margins of 7.0% accuracy on PopQA, 14.9% FactScore on Biography, 36.6% accuracy on PubHealth, and 15.4% accuracy on Arc-Challenge when based on SelfRAG-LLaMA2- 7b, as well as by margins of 4.4% accuracy on PopQA, 2.8% FactScore on Biography, and 10.3% on Arc-Challenge when based on LLaMA2hf-7b. Compared with the current state-of-theart Self-RAG, Self-CRAG outperformed it by margins of 20.0% accuracy on PopQA, 36.9% FactScore on Biography, and 4.0% accuracy on Arc-Challenge when based on LLaMA2-hf-7b, as well as by margins of 6.9% accuracy on PopQA, 5.0% FactScore on Biography, and 2.4% accuracy on PubHealth, when based on SelfRAG-LLaMA2- 7b. These results demonstrated the adaptability of CRAG which is plug-and-play and can be implemented into RAG-based approaches."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.3 Results",
    "page": 8,
-   "text": "Second,theproposedmethoddemonstrated greatgeneralizabilityacrossavarietyofgenerationtasks. Inparticular,thesebenchmarks reported in Table 1 respectively represent different practicalscenariosincludingshort-formentity generation(PopQA),long-formgeneration(Biography),andclosed-settasks(PubHealth,Arc- Challenge).Theseresultsverifiedtheconsistent effectiveness of CRAG. Its versatility across a spectrum of tasks underscores its robust capabilities and generalizability across diverse scenarios."
+   "text": "Second, the proposed method demonstrated great generalizability across a variety of generation tasks. In particular, these benchmarks reported in Table 1 respectively represent different practical scenarios including short-form entity generation (PopQA), long-form generation (Biography), and closed-set tasks (PubHealth, Arc- Challenge). These results verified the consistent effectiveness of CRAG. Its versatility across a spectrum of tasks underscores its robust capabilities and generalizability across diverse scenarios."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.3 Results",
    "page": 8,
-   "text": "Third,theproposedmethodexhibitedgreater flexibilityinreplacingtheunderlyingLLMgenerator.ItcanbeseenthatCRAGstillshowed competitiveperformancewhentheunderlying LLMswaschangedfromSelfRAG-LLaMA2-7b to LLaMA2-hf-7b, while the performance of Self- RAG dropped significantly, even underperforming thestandardRAGonseveralbenchmarks.The reason for these results is that Self-RAG needs to be instruction-tuned using human or LLM annotated datatolearntooutputspecialcritictokensas needed, while this ability is not learned in common LLMs.CRAGdoesnothaveanyrequirements forthisability.Asyoucanimagine,whenmore advancedLLMsareavailableinthefuture,they can be coupled with CRAG easily, while additional instruction tuning is still necessary for Self-RAG."
+   "text": "Third, the proposed method exhibited greater flexibility in replacing the underlying LLM generator. It can be seen that CRAG still showed competitive performance when the underlying LLMs was changed from SelfRAG-LLaMA2-7b to LLaMA2-hf-7b, while the performance of Self- RAG dropped significantly, even underperforming the standard RAG on several benchmarks. The reason for these results is that Self-RAG needs to be instruction-tuned using human or LLM annotated data to learn to output special critic tokens as needed, while this ability is not learned in common LLMs. CRAG does not have any requirements for this ability. As you can imagine, when more advanced LLMs are available in the future, they can be coupled with CRAG easily, while additional instruction tuning is still necessary for Self-RAG."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.3 Results",
    "page": 8,
-   "text": "Table 2:Ablation study for removing each single action on the PopQA dataset in terms of accuracy."
+   "text": "Table 2: Ablation study for removing each single action on the PopQA dataset in terms of accuracy."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.3 Results",
    "page": 8,
-   "text": "Table 3:Ablation study for removing each knowledge utilization operation on the PopQA in terms of accuracy."
+   "text": "Table 3: Ablation study for removing each knowledge utilization operation on the PopQA in terms of accuracy."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.4 Ablation Study",
    "page": 8,
-   "text": "Theimpactofeachtriggeredaction. Tofurtherverifytheeffectivenessoftriggeredactions designedintheretrievalevaluator,ablationtests forremovingeachsingleactionintheproposed methodwereconductedasshowninTable2. Evaluations on the PopQA dataset were conducted to demonstrate the performance change in terms of accuracy.Specifically,whentheactionCorrect orIncorrectwasremoved,itwasmergedwith Ambiguoussothattheproportionthatoriginally triggeredCorrectorIncorrectwouldtrigger Ambiguous.Ontheotherhand,whentheaction Ambiguouswasremoved,therewasonlyone thresholdagainstwhichallinputqueriesclearly triggeredCorrectorIncorrect. Fromthese results, it can be seen that there was a performance drop no matter which action was removed, illustrating that each action contributed to improving the robustness of generation.To further illustrate the study, experiments are also conducted by triggering only one action once, and the results shown in the appendix also prove the consistency."
+   "text": "The impact of each triggered action. To further verify the effectiveness of triggered actions designed in the retrieval evaluator, ablation tests for removing each single action in the proposed method were conducted as shown in Table 2. Evaluations on the PopQA dataset were conducted to demonstrate the performance change in terms of accuracy. Specifically, when the action Correct or Incorrect was removed, it was merged with Ambiguous so that the proportion that originally triggered Correct or Incorrect would trigger Ambiguous. On the other hand, when the action Ambiguous was removed, there was only one threshold against which all input queries clearly triggered Correct or Incorrect. From these results, it can be seen that there was a performance drop no matter which action was removed, illustrating that each action contributed to improving the robustness of generation. To further illustrate the study, experiments are also conducted by triggering only one action once, and the results shown in the appendix also prove the consistency."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.4 Ablation Study",
    "page": 9,
    "text": "Our Retrieval Evaluator (T5-based) 84.3 ChatGPT 58.0 ChatGPT-CoT 62.4 ChatGPT-few-shot 64.7"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.4 Ablation Study",
    "page": 9,
-   "text": "Table4:Evaluationofourretrievalevaluatorand ChatGPT for the retrieval results on the PopQA dataset."
+   "text": "Table 4: Evaluation of our retrieval evaluator and ChatGPT for the retrieval results on the PopQA dataset."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.4 Ablation Study",
    "page": 9,
-   "text": "The impact of each knowledge utilization operation. Table3illustratedhowtheperformance changed if a key knowledge utilization operation was ablated.Evaluations on the PopQA dataset in terms of accuracy were conducted by individually removing the knowledge utilization operations of document refinement, search query rewriting, and external knowledge selection. Removing document refinement denoted that the original retrieved documents were directly fed to the following generator, as in most existing works.Additionally, removing search query rewriting denoted that questions were not rewritten into queries consisting of keywords during knowledge searching.Eventually, removing knowledge selection denoted that all searched content of web pages was all regarded as the external knowledgewithoutselection.Theseresultshelp derivethefindingsthattheperformanceofthe final system degraded no matter which knowledge utilization operation was removed, revealing that each knowledge utilization operation contributed to improving the utilization of knowledge."
+   "text": "The impact of each knowledge utilization operation. Table 3 illustrated how the performance changed if a key knowledge utilization operation was ablated. Evaluations on the PopQA dataset in terms of accuracy were conducted by individually removing the knowledge utilization operations of document refinement, search query rewriting, and external knowledge selection. Removing document refinement denoted that the original retrieved documents were directly fed to the following generator, as in most existing works. Additionally, removing search query rewriting denoted that questions were not rewritten into queries consisting of keywords during knowledge searching. Eventually, removing knowledge selection denoted that all searched content of web pages was all regarded as the external knowledge without selection. These results help derive the findings that the performance of the final system degraded no matter which knowledge utilization operation was removed, revealing that each knowledge utilization operation contributed to improving the utilization of knowledge."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.5 Accuracy of the Retrieval Evaluator",
    "page": 9,
-   "text": "The quality of the retrieval evaluator significantly determined the performance of the entire system. Given the document retrieval results, we assessed whethertheretrievalevaluatorcanaccurately determine the overall quality of these results.The assessmentaccuracyonthePopQAdatasetof ourretrievalevaluatorandthecommercialLLM ChatGPTonthedocumentretrievalresultswas showninTable4. ThepromptsofChatGPT, ChatGPT-CoT, and ChatGPT-few-shot used in our experimentscanbereferredtoinAppendixA. ResultsrevealthatthelightweightT5-basedretrievalevaluatorsignificantlyoutperformedthe competitive ChatGPT in all settings."
+   "text": "The quality of the retrieval evaluator significantly determined the performance of the entire system. Given the document retrieval results, we assessed whether the retrieval evaluator can accurately determine the overall quality of these results. The assessment accuracy on the PopQA dataset of our retrieval evaluator and the commercial LLM ChatGPT on the document retrieval results was shown in Table 4. The prompts of ChatGPT, ChatGPT-CoT, and ChatGPT-few-shot used in our experiments can be referred to in Appendix A. Results reveal that the lightweight T5-based retrieval evaluator significantly outperformed the competitive ChatGPT in all settings."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.6 Robustness to Retrieval Performance",
    "page": 9,
-   "text": "Tofurtherverifytherobustnessoftheproposed method to retrieval performance, we studied how the generation performance changed given different"
+   "text": "To further verify the robustness of the proposed method to retrieval performance, we studied how the generation performance changed given different"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.6 Robustness to Retrieval Performance",
    "page": 9,
-   "text": "Figure3:ThegenerationperformanceofSelf-RAG and Self-CRAG given different retrieval performance on the PopQA dataset with SelfRAG-LLaMA-7b.The lower horizontal line demonstrates the performance of the generator without retrieval."
+   "text": "Figure 3: The generation performance of Self-RAG and Self-CRAG given different retrieval performance on the PopQA dataset with SelfRAG-LLaMA-7b. The lower horizontal line demonstrates the performance of the generator without retrieval."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.6 Robustness to Retrieval Performance",
    "page": 9,
-   "text": "Table5:ComparisonresultsbetweenCRAG,Self- CRAGandRAG,Self-RAGwiththesameinputin terms of accuracy."
+   "text": "Table 5: Comparison results between CRAG, Self- CRAG and RAG, Self-RAG with the same input in terms of accuracy."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.6 Robustness to Retrieval Performance",
    "page": 9,
-   "text": "retrieval performance.A part of accurate retrieval resultsweredeliberatelyremovedatrandomto imitatealow-qualityretrieverandevaluatehow the performance changed.Figure 3 demonstrated theperformancechangeofSelf-RAGandSelf- CRAGonthePopQAdataset. Itcanbeseen that the generation performance of Self-RAG and Self-CRAG dropped as the retrieval performance dropped, indicating that the generator relied heavily onthequalityoftheretriever.Furthermore,as the retrieval performance dropped, the generation performance of Self-CRAG dropped more slightly thanthatofSelf-RAG.Theseresultsimplythe superiorityofSelf-CRAGoverSelf-RAGonenhancing the robustness to retrieval performance."
+   "text": "retrieval performance. A part of accurate retrieval results were deliberately removed at random to imitate a low-quality retriever and evaluate how the performance changed. Figure 3 demonstrated the performance change of Self-RAG and Self- CRAG on the PopQA dataset. It can be seen that the generation performance of Self-RAG and Self-CRAG dropped as the retrieval performance dropped, indicating that the generator relied heavily on the quality of the retriever. Furthermore, as the retrieval performance dropped, the generation performance of Self-CRAG dropped more slightly than that of Self-RAG. These results imply the superiority of Self-CRAG over Self-RAG on enhancing the robustness to retrieval performance."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.7 Consistent Supplementation of Web",
    "page": 9,
-   "text": "5.7 Consistent Supplementation of Web Search Knowledge"
+   "text": "This paper highlights the necessity of enhancing the retrieved context by incorporating additional information when the initial retrieval results are irrelevant and unreliable. Meanwhile, it is also crucial to confirm that the primary improvements in our method stem from the self-correction mech-"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
-   "page": 9,
-   "text": "Thispaperhighlightsthenecessityofenhancing theretrievedcontextbyincorporatingadditional informationwhentheinitialretrievalresultsare irrelevantandunreliable.Meanwhile,itisalso crucial to confirm that the primary improvements in our method stem from the self-correction mech-"
-  },
-  {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.7 Consistent Supplementation of Web",
    "page": 10,
-   "text": "Table 6:computational overhead assessment of RAG,"
+   "text": "Table 6: computational overhead assessment of RAG,"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.7 Consistent Supplementation of Web",
    "page": 10,
-   "text": "CRAG, Self-CRAG, and Self-RAG about FLOPs per token on GPUs and executing time per instance.The upper bound of Self-CRAG is lower because only three passages are provided as input (correct, incorrect and ambiguouscontent). Allthedatainthetableonly represents a rough estimate of the generation phase, the retrieval and data-processing stages are not included."
+   "text": "CRAG, Self-CRAG, and Self-RAG about FLOPs per token on GPUs and executing time per instance. The upper bound of Self-CRAG is lower because only three passages are provided as input (correct, incorrect and ambiguous content). All the data in the table only represents a rough estimate of the generation phase, the retrieval and data-processing stages are not included."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.7 Consistent Supplementation of Web",
    "page": 10,
-   "text": "anism, rather than solely from the supplementary informationobtainedthroughwebsearches.To furtherdemonstratetheeffectivenessoftheproposed self-correction mechanism, both RAG and Self-RAGwereconsistentlysupplementedwith web search knowledge to ensure they had access tothesamescopeoftheretrievedknowledge. TheresultsinTable5showthatconsistently supplementing RAG or Self-RAG with web search knowledge can improve the performance in most cases (except Self-RAG w.web using the original LLaMA2 model), though the improvement remains limited.Furthermore,augmentingRAGorSelf- RAG with the proposed self-correction mechanism significantly outperformed the models consistently supplementedwithwebsearchknowledgeinall cases.Thisfindingconfirmsthattheobserved advancementsareprimarilyattributabletothe proposed self-correction mechanism."
+   "text": "anism, rather than solely from the supplementary information obtained through web searches. To further demonstrate the effectiveness of the proposed self-correction mechanism, both RAG and Self-RAG were consistently supplemented with web search knowledge to ensure they had access to the same scope of the retrieved knowledge. The results in Table 5 show that consistently supplementing RAG or Self-RAG with web search knowledge can improve the performance in most cases (except Self-RAG w. web using the original LLaMA2 model), though the improvement remains limited. Furthermore, augmenting RAG or Self- RAG with the proposed self-correction mechanism significantly outperformed the models consistently supplemented with web search knowledge in all cases. This finding confirms that the observed advancements are primarily attributable to the proposed self-correction mechanism."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.8 Computational Overhead Analysis",
    "page": 10,
-   "text": "Toillustratethatourself-correctionmechanism servesasalightweight,plug-and-playsolution for various RAG-based frameworks, we measured thecomputationaloverhead.FLOPsprediction formulas in Narayanan et al. (2021) were employed, with the results presented in Table 6 which shows the predicted FLOPs per token on GPUs.Due to the adaptive nature of Self-RAG, which varies its generationstrategiesbasedoninput,thecomputational overhead cannot be precisely determined. Therefore, we present an estimated range instead. Additionally,weconductedtheexperimentson PopQAtoassesstheaverageexecutiontimeper instanceinpractice,asdetailedinTable6.The findingsindicatethattheself-correctionmechanism incurs only modest computational overhead"
+   "text": "To illustrate that our self-correction mechanism serves as a lightweight, plug-and-play solution for various RAG-based frameworks, we measured the computational overhead. FLOPs prediction formulas in Narayanan et al. (2021) were employed, with the results presented in Table 6 which shows the predicted FLOPs per token on GPUs. Due to the adaptive nature of Self-RAG, which varies its generation strategies based on input, the computational overhead cannot be precisely determined. Therefore, we present an estimated range instead. Additionally, we conducted the experiments on PopQA to assess the average execution time per instance in practice, as detailed in Table 6. The findings indicate that the self-correction mechanism incurs only modest computational overhead"
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Results",
+   "heading": "5.8 Computational Overhead Analysis",
    "page": 10,
    "text": "while significantly enhancing performance, thereby validating its lightweight nature."
   },
   {
-   "section": "Discussion",
-   "heading": "Discussion",
+   "section": "Conclusion",
+   "heading": "6 Conclusion & Limitation",
    "page": 10,
-   "text": "This paper studies the problem where RAG-based approaches are challenged if retrieval goes wrong, thereby exposing inaccurate and misleading knowledgetogenerativeLMs. CorrectiveRetrieval Augmented Generation is proposed to improve the robustness of generation.Essentially, a lightweight retrieval evaluator is to estimate and trigger three knowledge retrieval actions discriminately.With the further leverage of web search and optimized knowledgeutilization,CRAGhassignificantly improved the ability of automatic self-correction andefficientutilizationofretrieveddocuments. Experiments extensively demonstrate its adaptabilitytoRAG-basedapproachesaswellasgeneralizabilityacrossshort-andlong-formgeneration tasks.While we primarily proposed to improve the RAG framework from a corrective perspective and CRAGcanbeseamlesslycoupledwithvarious RAG-basedapproaches,fine-tuninganexternal retrieval evaluator is inevitable.How to eliminate this external evaluator and equip LLMs with better retrieval evaluation capabilities will be our future work."
+   "text": "This paper studies the problem where RAG-based approaches are challenged if retrieval goes wrong, thereby exposing inaccurate and misleading knowledge to generative LMs. Corrective Retrieval Augmented Generation is proposed to improve the robustness of generation. Essentially, a lightweight retrieval evaluator is to estimate and trigger three knowledge retrieval actions discriminately. With the further leverage of web search and optimized knowledge utilization, CRAG has significantly improved the ability of automatic self-correction and efficient utilization of retrieved documents. Experiments extensively demonstrate its adaptability to RAG-based approaches as well as generalizability across short- and long-form generation tasks. While we primarily proposed to improve the RAG framework from a corrective perspective and CRAG can be seamlessly coupled with various RAG-based approaches, fine-tuning an external retrieval evaluator is inevitable. How to eliminate this external evaluator and equip LLMs with better retrieval evaluation capabilities will be our future work."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiments",
+   "page": 15,
+   "text": "CRAG was evaluated on four datasets, which are in public domain and licensed for research purposes, including:"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiments",
+   "page": 15,
+   "text": "PopQA (Mallen et al., 2023) is a short-form generation task. Generally, only one entity of factual knowledge is expected to be answered for each single question. In our experiments, we exactly followed the setting in Self-RAG (Asai et al., 2024) which evaluated methods on a long-tail subset consisting of 1,399 rare entity queries whose monthly Wikipedia page views are less than 100. Accuracy was adopted as the evaluation metric."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiments",
+   "page": 15,
+   "text": "Biography (Min et al., 2023) is a long-form generation task that is tasked to generate a detailed biography about a certain entity. Following previous work, FactScore (Min et al., 2023) was adopted to evaluate the generated biographies."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiments",
+   "page": 15,
+   "text": "PubHealth (Zhang et al., 2023a) is a task in health care domain consisting of true-or-false questions. Claims are represented about health with factual information, and the model is tasked to verify the authenticity and give the judgment. Accuracy was adopted as the evaluation metric."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiments",
+   "page": 15,
+   "text": "Arc-Challenge (Bhakthavatsalam et al., 2021) is a multiple-choice question task about some daily commonsense science phenomena. Given a scientific event that occurs in daily life, the model is required to select the correct description among 3 or 4 optional choices. Accuracy was adopted as the evaluation metric as well."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiments compute Resources",
+   "page": 15,
+   "text": "We used NVIDIA A800 80GB GPU for experi-"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Experiments compute Resources",
+   "page": 15,
+   "text": "ments. For LLaMA-2 (7B) generation, it occupies over 40GB memory during inference. For T5-large (0.77B) fine-tuning, it takes much less compared with LLaMA-2."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Implementation Details",
+   "page": 15,
+   "text": "Retrieval Evaluator: We fine-tuned the retrieval evaluator based on the lightweight T5-large (Raffel et al., 2020) pre-trained model. The dataset we used is the version provided by Self-RAG (Asai et al., 2024). Specifically, the original PopQA dataset consists of 14k samples, 1,399 of which were used for testing following Self-RAG (Asai et al., 2024), and the remaining were used for fine-tuning to avoid information leakage. Besides, the fine-tuned evaluator was transferred and also"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Implementation Details",
+   "page": 15,
+   "text": "utilized on the Bio, Pub and ARC datasets during inference. The label of positive samples was 1, while that of negative ones was -1. At inference, the evaluator scored the relevance from -1 to 1 for each document. The two confidence thresholds for triggering one of the three actions were set empirically. Specifically, they were set as (0.59, -0.99) in PopQA, (0.5, -0.91) in PubQA and Arc-"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Implementation Details",
+   "page": 15,
+   "text": "Internal Knowledge: To obtain fine-grained retrieval results, we segmented the retrieved results into internal strips. If a retrieved result is as short as one or two sentences, it is regarded as an individual strip, otherwise, retrieval documents are required to be split into smaller units which generally consist of a few sentences according to the total length. The scale is assumed to include an independent piece of information, and the filtering is based on the segments. We directly adopted the evaluator again for knowledge strips filtering, and the top-k is set to 5, filter threshold as -0.5."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Implementation Details",
+   "page": 15,
+   "text": "External Knowledge: Google Search API was adopted to search for the relevant URLs, top-k is set to 5, and pages from Wikipedia will be added preferentially. The searched web pages are generally in the form of HTML files, where content is split with special tokens like <p> and </p>. Thus an extra segmentation like the knowledge refinement is not required, related knowledge paragraphs can be directly selected with the evaluator similar to internal knowledge. In this way, the accuracy of the search outcomes can be ensured without compromising the quality and relevance of the information used for generation."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Implementation Details",
+   "page": 15,
+   "text": "Generator: As CRAG is a plug-and-play method, all generation models that can be utilized in RAG fit our approach as well. To be consistent with baselines for comparison, we adopted LLaMA2 (Touvron et al., 2023b) for the generation. We first introduced the LLaMA2-hf- 7b from huggingface to generate responses. Since Self-RAG (Asai et al., 2024) fine-tuned LLaMA2 and reached a new state-of-the-art performance on several tasks, we further utilized the launched model, SelfRAG-LLaMA2-7b, as a new generator to be consistent with their work and study the specific improvement of our method."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Implementation Details",
+   "page": 15,
+   "text": "Self-CRAG: To demonstrate that our plug-andplay approach can be utilized in other concurrent studies, we specifically designed to insert our CRAG into the Self-RAG (Asai et al., 2024) framework and named it Self-CRAG. Self-RAG"
+  },
+  {
+   "section": "Appendix",
+   "heading": "Implementation Details",
+   "page": 16,
+   "text": "Table 11: Ablation study for removing only a single action on the PopQA dataset in terms of accuracy."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Implementation Details",
+   "page": 16,
+   "text": "is an advanced RAG approach that introduces a critic model to decide whether to retrieve and which retrieved document to be referred for generation. It meets our demand for deciding which action to be triggered, thus we replaced the retrieved items in Self-RAG with our processed internal knowledge for Correct, external knowledge for Incorrect, and combined knowledge for Ambiguous."
+  },
+  {
+   "section": "Appendix",
+   "heading": "More Detailed Results",
+   "page": 16,
+   "text": "Ablation Study: The following results in Table 11 demonstrate the ablation study by triggering one action only for all instances."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Results on PubHealth and Arc-Challenge",
+   "page": 16,
+   "text": "It is worth mentioning that the performance on PubHealth based on LLaMA2-hf-7b was much worse than others. We studied these cases and found that LLaMA2-hf-7b is relatively weak in instruction comprehension. Most of the cases fail to generate True or False in such a binaryquestion task, resulting in a low accuracy during the evaluation. This situation somewhat happens in Arc-Challenge as well, when the model is tasked to generate the index of a candidate."
   }
  ]
 }

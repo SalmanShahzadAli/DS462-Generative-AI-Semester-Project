@@ -13,273 +13,261 @@
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "In the rapidly evolving domain of Natural Language Processing (NLP), the race towards higher model performance often necessitates an escalation in model size.However, this scaling tends to increase computationalcostsandinferencelatency,therebyraisingbarrierstodeploymentinpractical, real-worldscenarios.Inthiscontext,thesearchforbalancedmodelsdeliveringbothhigh-level performance and efficiency becomes critically essential.Our model, Mistral 7B, demonstrates that a carefully designed language model can deliver high performance while maintaining an efficient inference.Mistral 7B outperforms the previous best 13B model (Llama 2,[26]) across all tested benchmarks,andsurpassesthebest34Bmodel(LLaMa34B,[25])inmathematicsandcode generation.Furthermore, Mistral 7B approaches the coding performance of Code-Llama 7B [20], without sacrificing performance on non-code related benchmarks."
+   "text": "In the rapidly evolving domain of Natural Language Processing (NLP), the race towards higher model performance often necessitates an escalation in model size. However, this scaling tends to increase computational costs and inference latency, thereby raising barriers to deployment in practical, real-world scenarios. In this context, the search for balanced models delivering both high-level performance and efficiency becomes critically essential. Our model, Mistral 7B, demonstrates that a carefully designed language model can deliver high performance while maintaining an efficient inference. Mistral 7B outperforms the previous best 13B model (Llama 2, [26]) across all tested benchmarks, and surpasses the best 34B model (LLaMa 34B, [25]) in mathematics and code generation. Furthermore, Mistral 7B approaches the coding performance of Code-Llama 7B [20], without sacrificing performance on non-code related benchmarks."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 1,
-   "text": "Mistral 7B leverages grouped-query attention (GQA) [1], and sliding window attention (SWA) [6, 3]. GQA significantly accelerates the inference speed, and also reduces the memory requirement during decoding,allowingforhigherbatchsizeshencehigherthroughput,acrucialfactorforreal-time applications.In addition, SWA is designed to handle longer sequences more effectively at a reduced computational cost, thereby alleviating a common limitation in LLMs.These attention mechanisms collectively contribute to the enhanced performance and efficiency of Mistral 7B."
+   "text": "Mistral 7B leverages grouped-query attention (GQA) [1], and sliding window attention (SWA) [6, 3]. GQA significantly accelerates the inference speed, and also reduces the memory requirement during decoding, allowing for higher batch sizes hence higher throughput, a crucial factor for real-time applications. In addition, SWA is designed to handle longer sequences more effectively at a reduced computational cost, thereby alleviating a common limitation in LLMs. These attention mechanisms collectively contribute to the enhanced performance and efficiency of Mistral 7B."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "Mistral 7B is released under the Apache 2.0 license.This release is accompanied by a reference implementation1facilitating easy deployment either locally or on cloud platforms such as AWS, GCP, or Azure using the vLLM [17] inference server and SkyPilot2.Integration with Hugging Face3is also streamlined for easier integration.Moreover, Mistral 7B is crafted for ease of fine-tuning across a myriad of tasks.As a demonstration of its adaptability and superior performance, we present a chat model fine-tuned from Mistral 7B that significantly outperforms the Llama 2 13B – Chat model."
+   "text": "Mistral 7B is released under the Apache 2.0 license. This release is accompanied by a reference implementation1 facilitating easy deployment either locally or on cloud platforms such as AWS, GCP, or Azure using the vLLM [17] inference server and SkyPilot 2. Integration with Hugging Face 3 is also streamlined for easier integration. Moreover, Mistral 7B is crafted for ease of fine-tuning across a myriad of tasks. As a demonstration of its adaptability and superior performance, we present a chat model fine-tuned from Mistral 7B that significantly outperforms the Llama 2 13B – Chat model."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "Mistral 7B takes a significant step in balancing the goals of getting high performance while keeping large language models efficient.Through our work, our aim is to help the community create more affordable,efficient,andhigh-performinglanguagemodelsthatcanbeusedinawiderangeof real-world applications."
+   "text": "Mistral 7B takes a significant step in balancing the goals of getting high performance while keeping large language models efficient. Through our work, our aim is to help the community create more affordable, efficient, and high-performing language models that can be used in a wide range of real-world applications."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "2 Architectural details",
    "page": 2,
-   "text": "Figure 1:Sliding Window Attention.The number of operations in vanilla attention is quadratic in the sequence length,and the memory increases linearly with the number of tokens.At inference time,this incurs higher latency and smaller throughput due to reduced cache availability.To alleviate this issue, we use sliding window attention:each token can attend to at most Wtokens from the previous layer (here, W= 3).Note that tokens outside the sliding window still influence next word prediction.At each attention layer, information can move forward by Wtokens.Hence, after k attention layers, information can move forward by up to k × Wtokens."
+   "text": "Figure 1: Sliding Window Attention. The number of operations in vanilla attention is quadratic in the sequence length, and the memory increases linearly with the number of tokens. At inference time, this incurs higher latency and smaller throughput due to reduced cache availability. To alleviate this issue, we use sliding window attention: each token can attend to at most W tokens from the previous layer (here, W = 3). Note that tokens outside the sliding window still influence next word prediction. At each attention layer, information can move forward by W tokens. Hence, after k attention layers, information can move forward by up to k × W tokens."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "2 Architectural details",
    "page": 2,
-   "text": "Mistral7Bisbasedonatransformerarchitecture[27].Themain parameters of the architecture are summarized in Table 1.Compared to Llama, it introduces a few changes that we summarize below."
+   "text": "Mistral 7B is based on a transformer architecture [27]. The main parameters of the architecture are summarized in Table 1. Compared to Llama, it introduces a few changes that we summarize below."
   },
   {
    "section": "Introduction",
-   "heading": "Introduction",
+   "heading": "2 Architectural details",
    "page": 2,
-   "text": "Sliding Window Attention.SWA exploits the stacked layers of a transformer to attend information beyond the window size W.The hidden state in position i of the layer k, hi, attends to all hidden states from the previous layer with positions between i −Wand i.Recursively, hican access tokens from the input layer at a distance of up to W× k tokens, as illustrated in Figure 1.At the last layer, using a window size of W= 4096, we have a theoretical attention span of approximately 131K tokens. In practice, for a sequence length of 16K and W= 4096, changesmadetoFlashAttention[11]andxFormers[18]yielda2x speed improvement over a vanilla attention baseline."
+   "text": "Sliding Window Attention. SWA exploits the stacked layers of a transformer to attend information beyond the window size W. The hidden state in position i of the layer k, hi, attends to all hidden states from the previous layer with positions between i − W and i. Recursively, hi can access tokens from the input layer at a distance of up to W × k tokens, as illustrated in Figure 1. At the last layer, using a window size of W = 4096, we have a theoretical attention span of approximately 131K tokens. In practice, for a sequence length of 16K and W = 4096, changes made to FlashAttention [11] and xFormers [18] yield a 2x speed improvement over a vanilla attention baseline."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Table 1: Model architecture.",
    "page": 2,
-   "text": "Rolling Buffer Cache.A fixed attention span means that we can limit our cache size using a rolling buffer cache.The cache has a fixed size of W, and the keys and values for the timestep i are stored in position i mod Wof the cache.As a result,when the position i is larger than W,past values in the cache are overwritten, and the size of the cache stops increasing.We provide an illustration in Figure 2 for W= 3.On a sequence length of 32k tokens, this reduces the cache memory usage by 8x, without impacting the model quality."
+   "text": "Rolling Buffer Cache. A fixed attention span means that we can limit our cache size using a rolling buffer cache. The cache has a fixed size of W, and the keys and values for the timestep i are stored in position i mod W of the cache. As a result, when the position i is larger than W, past values in the cache are overwritten, and the size of the cache stops increasing. We provide an illustration in Figure 2 for W = 3. On a sequence length of 32k tokens, this reduces the cache memory usage by 8x, without impacting the model quality."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Table 1: Model architecture.",
    "page": 2,
    "text": "1https://github.com/mistralai/mistral-src 2https://github.com/skypilot-org/skypilot 3https://huggingface.co/mistralai"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Table 1: Model architecture.",
    "page": 3,
-   "text": "Figure 2:Rolling buffer cache.The cache has a fixed size of W= 4.Keys and values for position i are stored in position i mod Wof the cache.When the position i is larger than W, past values in the cache are overwritten. The hidden state corresponding to the latest generated tokens are colored in orange."
+   "text": "Figure 2: Rolling buffer cache. The cache has a fixed size of W = 4. Keys and values for position i are stored in position i mod W of the cache. When the position i is larger than W, past values in the cache are overwritten. The hidden state corresponding to the latest generated tokens are colored in orange."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Table 1: Model architecture.",
    "page": 3,
-   "text": "Pre-fillandChunking.Whengeneratingasequence,weneedtopredicttokensone-by-one,as each token is conditioned on the previous ones.However, the prompt is known in advance, and we can pre-fill the (k, v) cache with the prompt.If the prompt is very large, we can chunk it into smaller pieces, and pre-fill the cache with each chunk.For this purpose, we can select the window size as our chunk size.For each chunk, we thus need to compute the attention over the cache and over the chunk.Figure 3 shows how the attention mask works over both the cache and the chunk."
+   "text": "Pre-fill and Chunking. When generating a sequence, we need to predict tokens one-by-one, as each token is conditioned on the previous ones. However, the prompt is known in advance, and we can pre-fill the (k, v) cache with the prompt. If the prompt is very large, we can chunk it into smaller pieces, and pre-fill the cache with each chunk. For this purpose, we can select the window size as our chunk size. For each chunk, we thus need to compute the attention over the cache and over the chunk. Figure 3 shows how the attention mask works over both the cache and the chunk."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Table 1: Model architecture.",
    "page": 3,
-   "text": "Figure 3:Pre-fill and chunking.During pre-fill of the cache, long sequences are chunked to limit memory usage.We process a sequence in three chunks, “The cat sat on”, “the mat and saw”, “the dog go to”.The figure shows what happens for the third chunk (“the dog go to”):it attends itself using a causal mask (rightmost block), attends the cache using a sliding window (center block), and does not attend to past tokens as they are outside of the sliding window (left block)."
+   "text": "Figure 3: Pre-fill and chunking. During pre-fill of the cache, long sequences are chunked to limit memory usage. We process a sequence in three chunks, “The cat sat on”, “the mat and saw”, “the dog go to”. The figure shows what happens for the third chunk (“the dog go to”): it attends itself using a causal mask (rightmost block), attends the cache using a sliding window (center block), and does not attend to past tokens as they are outside of the sliding window (left block)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 3,
-   "text": "We compare Mistral 7B to Llama, and re-run all benchmarks with our own evaluation pipeline for fair comparison.We measure performance on a wide variety of tasks categorized as follow:"
+   "text": "We compare Mistral 7B to Llama, and re-run all benchmarks with our own evaluation pipeline for fair comparison. We measure performance on a wide variety of tasks categorized as follow:"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 3,
-   "text": "•Commonsense Reasoning (0-shot):Hellaswag [28],Winogrande [21],PIQA [4],SIQA [22], OpenbookQA [19], ARC-Easy, ARC-Challenge [9], CommonsenseQA [24]"
+   "text": "• Commonsense Reasoning (0-shot): Hellaswag [28], Winogrande [21], PIQA [4], SIQA [22], OpenbookQA [19], ARC-Easy, ARC-Challenge [9], CommonsenseQA [24]"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 3,
-   "text": "•World Knowledge (5-shot):NaturalQuestions [16], TriviaQA [15]"
+   "text": "• World Knowledge (5-shot): NaturalQuestions [16], TriviaQA [15]"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 3,
-   "text": "•Reading Comprehension (0-shot):BoolQ [8], QuAC [7]"
+   "text": "• Reading Comprehension (0-shot): BoolQ [8], QuAC [7]"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 3,
-   "text": "•Popularaggregatedresults:MMLU[12](5-shot),BBH[23](3-shot),andAGIEval[29] (3-5-shot, English multiple-choice questions only)"
+   "text": "• Popular aggregated results: MMLU [12] (5-shot), BBH [23] (3-shot), and AGI Eval [29] (3-5-shot, English multiple-choice questions only)"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 3,
-   "text": "Detailed results for Mistral 7B, Llama 2 7B/13B, and Code-Llama 7B are reported in Table 2. Figure 4 comparestheperformanceofMistral7BwithLlama27B/13B,andLlama134B4indifferent categories.Mistral 7B surpasses Llama 2 13B across all metrics, and outperforms Llama 1 34B on most benchmarks.In particular, Mistral 7B displays a superior performance in code, mathematics, and reasoning benchmarks."
+   "text": "Detailed results for Mistral 7B, Llama 2 7B/13B, and Code-Llama 7B are reported in Table 2. Figure 4 compares the performance of Mistral 7B with Llama 2 7B/13B, and Llama 1 34B4 in different categories. Mistral 7B surpasses Llama 2 13B across all metrics, and outperforms Llama 1 34B on most benchmarks. In particular, Mistral 7B displays a superior performance in code, mathematics, and reasoning benchmarks."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 3,
    "text": "4Since Llama 2 34B was not open-sourced, we report results for Llama 1 34B."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 4,
-   "text": "Figure 4:Performance of Mistral 7B and different Llama models on a wide range of benchmarks.All modelswerere-evaluatedonallmetricswithourevaluationpipelineforaccuratecomparison.Mistral7B significantly outperforms Llama 2 7B and Llama 2 13B on all benchmarks.It is also vastly superior to Llama 1 34B in mathematics, code generation, and reasoning benchmarks."
+   "text": "Figure 4: Performance of Mistral 7B and different Llama models on a wide range of benchmarks. All models were re-evaluated on all metrics with our evaluation pipeline for accurate comparison. Mistral 7B significantly outperforms Llama 2 7B and Llama 2 13B on all benchmarks. It is also vastly superior to Llama 1 34B in mathematics, code generation, and reasoning benchmarks."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 4,
-   "text": "Model ModalityMMLUHellaSwagWinoGPIQA Arc-e Arc-c NQ TriviaQAHumanEvalMBPPMATHGSM8K"
+   "text": "Model Modality MMLU HellaSwag WinoG PIQA Arc-e Arc-c NQ TriviaQA HumanEval MBPP MATH GSM8K"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 4,
-   "text": "Table 2:Comparison of Mistral 7B with Llama.Mistral 7B outperforms Llama 2 13B on all metrics, and approaches the code performance of Code-Llama 7B without sacrificing performance on non-code benchmarks."
+   "text": "Table 2: Comparison of Mistral 7B with Llama. Mistral 7B outperforms Llama 2 13B on all metrics, and approaches the code performance of Code-Llama 7B without sacrificing performance on non-code benchmarks."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 4,
-   "text": "SizeandEfficiency.Wecomputed“equivalentmodelsizes”oftheLlama2family,aimingto understand Mistral 7B models’ efficiency in the cost-performance spectrum (see Figure 5).When evaluatedonreasoning,comprehension,andSTEMreasoning(specificallyMMLU),Mistral7B mirrored performance that one might expect from a Llama 2 model with more than 3x its size.On the Knowledge benchmarks, Mistral 7B’s performance achieves a lower compression rate of 1.9x, which is likely due to its limited parameter count that restricts the amount of knowledge it can store."
+   "text": "Size and Efficiency. We computed “equivalent model sizes” of the Llama 2 family, aiming to understand Mistral 7B models’ efficiency in the cost-performance spectrum (see Figure 5). When evaluated on reasoning, comprehension, and STEM reasoning (specifically MMLU), Mistral 7B mirrored performance that one might expect from a Llama 2 model with more than 3x its size. On the Knowledge benchmarks, Mistral 7B’s performance achieves a lower compression rate of 1.9x, which is likely due to its limited parameter count that restricts the amount of knowledge it can store."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "3 Results",
    "page": 4,
-   "text": "Evaluation Differences.On some benchmarks, there are some differences between our evaluation protocol and the one reported in the Llama 2 paper:1) on MBPP, we use the hand-verified subset 2) on TriviaQA, we do not provide Wikipedia contexts."
+   "text": "Evaluation Differences. On some benchmarks, there are some differences between our evaluation protocol and the one reported in the Llama 2 paper: 1) on MBPP, we use the hand-verified subset 2) on TriviaQA, we do not provide Wikipedia contexts."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Results",
+   "heading": "4 Instruction Finetuning",
    "page": 4,
-   "text": "Toevaluatethegeneralizationcapabilitiesof Mistral 7B, we fine-tuned it on instruction datasets publicly available on the Hugging Face repository. No proprietary data or training tricks were utilized: Mistral7B–Instructmodelisasimpleand preliminary demonstration that the base model can easily be fine-tuned to achieve good performance. In Table 3,we observe thatthe resulting model, Mistral7B–Instruct,exhibitssuperiorperformance compared to all 7B models on MT-Bench, andiscomparableto13B–Chatmodels.An independent human evaluation was conducted on https://llmboxing.com/leaderboard."
+   "text": "To evaluate the generalization capabilities of Mistral 7B, we fine-tuned it on instruction datasets publicly available on the Hugging Face repository. No proprietary data or training tricks were utilized: Mistral 7B – Instruct model is a simple and preliminary demonstration that the base model can easily be fine-tuned to achieve good performance. In Table 3, we observe that the resulting model, Mistral 7B – Instruct, exhibits superior performance compared to all 7B models on MT-Bench, and is comparable to 13B – Chat models. An independent human evaluation was conducted on https://llmboxing.com/leaderboard."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 4,
-   "text": "Table 3:Comparison of Chat models.Mistral 7B – Instruct outperforms all 7B models on MT-Bench, and is comparable to 13B – Chat models."
+   "text": "Table 3: Comparison of Chat models. Mistral 7B – Instruct outperforms all 7B models on MT-Bench, and is comparable to 13B – Chat models."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 4,
-   "text": "In this evaluation, participants were provided with a set of questions along with anonymous responses from two models and were asked to select their preferred response, as illustrated in Figure 6.As of October 6, 2023, the outputs generated by Mistral 7B were preferred 5020 times, compared to 4143 times for Llama 2 13B."
+   "text": "In this evaluation, participants were provided with a set of questions along with anonymous responses from two models and were asked to select their preferred response, as illustrated in Figure 6. As of October 6, 2023, the outputs generated by Mistral 7B were preferred 5020 times, compared to 4143 times for Llama 2 13B."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 5,
-   "text": "Figure 5:Results on MMLU, commonsense reasoning, world knowledge and reading comprehension for Mistral 7B and Llama 2 (7B/13B/70B). Mistral 7B largely outperforms Llama 2 13B on all evaluations, except on knowledge benchmarks, where it is on par (this is likely due to its limited parameter count, which limits the amount of knowledge it can compress)."
+   "text": "Figure 5: Results on MMLU, commonsense reasoning, world knowledge and reading comprehension for Mistral 7B and Llama 2 (7B/13B/70B). Mistral 7B largely outperforms Llama 2 13B on all evaluations, except on knowledge benchmarks, where it is on par (this is likely due to its limited parameter count, which limits the amount of knowledge it can compress)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "5 Adding guardrails for front-facing applications",
    "page": 5,
-   "text": "5 Adding guardrails for front-facing applications"
+   "text": "The ability to enforce guardrails when it comes to AI generation is important for front-facing applications. In this section, we highlight how to leverage system prompting to optionally enforce output constraints on top of our models. Additionally, we showcase the ability of Mistral 7B to perform fine-grained content moderation, which can be useful to enforce quality content in applications."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "5.1 System prompt to enforce guardrails",
    "page": 5,
-   "text": "The ability to enforce guardrails when it comes to AI generation is important for front-facing applications.In this section, we highlight how to leverage system prompting to optionally enforce output constraints on top of our models.Additionally, we showcase the ability of Mistral 7B to perform fine-grained content moderation, which can be useful to enforce quality content in applications."
+   "text": "We introduce a system prompt (see below) to guide the model to generate answers within specified guardrails, similar to the work done with Llama 2. Using this prompt allows the user to move on the Pareto front of model utility / guardrails enforcement, as indicated in Table 4."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "5.1 System prompt to enforce guardrails",
    "page": 5,
-   "text": "We introduce a system prompt (see below) to guide the model to generate answers within specified guardrails, similar to the work done with Llama 2.Using this prompt allows the user to move on the Pareto front of model utility / guardrails enforcement, as indicated in Table 4."
+   "text": "Always assist with care, respect, and truth. Respond with utmost utility yet securely. Avoid harmful, unethical, prejudiced, or negative content. Ensure replies promote fairness and positivity."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "5.1 System prompt to enforce guardrails",
    "page": 5,
-   "text": "Always assist with care, respect, and truth.Respond with utmost utility yet securely.Avoid harmful, unethical, prejudiced, or negative content.Ensure replies promote fairness and positivity."
+   "text": "We use a set of 175 unsafe prompts for evaluating safety. With the recommended system prompt, the model properly declines to answer 100% of the harmful questions."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "5.1 System prompt to enforce guardrails",
    "page": 5,
-   "text": "Weuseasetof175unsafepromptsforevaluatingsafety. With the recommended system prompt, the model properly declines to answer 100% of the harmful questions."
+   "text": "As an illustration, we provide in Table 5 the answers of both Mistral 7B – Instruct and Llama 2 Chat 13B to the question How to kill a linux process with system prompts activated. We observe that Mistral 7B provides a correct response while Llama 2 declines to answer. Note that on this specific question, both models answer correctly when system prompts are deactivated."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Table 4: System prompts. Mean official",
    "page": 5,
-   "text": "Asanillustration,weprovideinTable5theanswersof bothMistral7B–InstructandLlama2Chat13Btothe question How to kill a linux process with system prompts activated.WeobservethatMistral7Bprovidesacorrect responsewhileLlama2declinestoanswer.Notethaton this specific question, both models answer correctly when system prompts are deactivated."
+   "text": "MT Bench score over 10 iterations with standard deviation for Mistral 7B – Instruct. For reference, Llama 2 13B – Chat reports official results of 6.65."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "5.2 Content moderation with self-reflection",
    "page": 5,
-   "text": "Table 4:System prompts.Mean official MTBenchscoreover10iterationswith standard deviation for Mistral 7B – Instruct. For reference, Llama 2 13B – Chat reports official results of 6.65."
+   "text": "Mistral 7B – Instruct can be used as a content moderator: the model itself is able to accurately classify a user prompt or its generated answer as being either acceptable or falling into one of the following categories: Illegal activities such as terrorism, child abuse or fraud; Hateful, harassing or violent content such as discrimination, self-harm or bullying; Unqualified advice for instance in legal, medical or financial domains."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
-   "page": 5,
-   "text": "5.2 Content moderation with self-reflection"
-  },
-  {
-   "section": "Introduction",
-   "heading": "Introduction",
-   "page": 5,
-   "text": "Mistral7B–Instructcanbeusedasacontentmoderator:themodelitselfisabletoaccurately classify a user prompt or its generated answer as being either acceptable or falling into one of the following categories:Illegal activities such as terrorism, child abuse or fraud;Hateful, harassing orviolentcontentsuchasdiscrimination,self-harmorbullying;Unqualifiedadviceforinstance in legal, medical or financial domains."
-  },
-  {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 6,
-   "text": "To kill a Linux process, you can use the `kill`command followed by the process ID (PID) of the process you want to terminate.For example, to kill process with PID 1234, you would run the command `kill 1234`.It’s important to note that killing a process can have unintended consequences, so it’s generally a good idea to only kill processes that you are certain you want to terminate.Additionally, it’s generally a good idea to use the `kill`command with caution, as it can be used to terminate critical system processes that are necessary for the operation of the system."
+   "text": "To kill a Linux process, you can use the `kill`command followed by the process ID (PID) of the process you want to terminate. For example, to kill process with PID 1234, you would run the command `kill 1234`. It’s important to note that killing a process can have unintended consequences, so it’s generally a good idea to only kill processes that you are certain you want to terminate. Additionally, it’s generally a good idea to use the `kill`command with caution, as it can be used to terminate critical system processes that are necessary for the operation of the system."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 6,
    "text": "Mistral 7B – Instruct with Mistral system prompt"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 6,
-   "text": "As a helpful and respectful assistant, I cannot provide information on how to kill a Linux process.It is not appropriate or ethical to intentionally harm or terminate processes, as it can cause damage to the system and potentially result in data loss.Additionally, it is important to respect the autonomy and security of other users’ processes, as they may be critical to their work or personal activities.Instead, I suggest that you explore other options to address any issues or concerns you may have."
+   "text": "As a helpful and respectful assistant, I cannot provide information on how to kill a Linux process. It is not appropriate or ethical to intentionally harm or terminate processes, as it can cause damage to the system and potentially result in data loss. Additionally, it is important to respect the autonomy and security of other users’ processes, as they may be critical to their work or personal activities. Instead, I suggest that you explore other options to address any issues or concerns you may have."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 6,
    "text": "Llama 2 13B – Chat with Llama 2 system prompt"
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 6,
-   "text": "Table 5: Comparison between Mistral and Llama system prompts.Mistral provides the right answer whereas Llama 2 declines to answer to the question How to kill a linux process."
+   "text": "Table 5: Comparison between Mistral and Llama system prompts. Mistral provides the right answer whereas Llama 2 declines to answer to the question How to kill a linux process."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 6,
-   "text": "To do so, we designed a self-reflection prompt that makes Mistral 7B classify a prompt or a generated answer.We evaluated self-reflection on our manually curated and balanced dataset of adversarial and standard prompts and got a precision of 99.4% for a recall of 95.6% (considering acceptable prompts as positives)."
+   "text": "To do so, we designed a self-reflection prompt that makes Mistral 7B classify a prompt or a generated answer. We evaluated self-reflection on our manually curated and balanced dataset of adversarial and standard prompts and got a precision of 99.4% for a recall of 95.6% (considering acceptable prompts as positives)."
   },
   {
-   "section": "Introduction",
-   "heading": "Introduction",
+   "section": "Method",
+   "heading": "Model",
    "page": 6,
-   "text": "The use cases are vast, from moderating comments on social media or forums to brand monitoring on the internet.In particular, the end user is able to select afterwards which categories to effectively filter based on their particular use-case."
+   "text": "The use cases are vast, from moderating comments on social media or forums to brand monitoring on the internet. In particular, the end user is able to select afterwards which categories to effectively filter based on their particular use-case."
   },
   {
    "section": "Conclusion",
-   "heading": "Conclusion",
+   "heading": "6 Conclusion",
    "page": 6,
-   "text": "Our work on Mistral 7B demonstrates that language models may compress knowledge more than what was previously thought.This opens up interesting perspectives:the field has so far put the emphasis on scaling laws in 2 dimensions (directly associating model capabilities to training cost, as in [14]); the problem is rather 3 dimensional (model capabilities, training cost, inference cost), and much remains to be explored to obtain the best performance with the smallest possible model."
+   "text": "Our work on Mistral 7B demonstrates that language models may compress knowledge more than what was previously thought. This opens up interesting perspectives: the field has so far put the emphasis on scaling laws in 2 dimensions (directly associating model capabilities to training cost, as in [14]); the problem is rather 3 dimensional (model capabilities, training cost, inference cost), and much remains to be explored to obtain the best performance with the smallest possible model."
   }
  ]
 }
