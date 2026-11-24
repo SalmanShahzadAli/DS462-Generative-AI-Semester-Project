@@ -4,6 +4,9 @@
  "title": "BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension",
  "year": 2019,
  "pages": 10,
+ "events": [
+  "References heading on p9"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",

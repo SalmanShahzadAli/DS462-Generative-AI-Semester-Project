@@ -4,6 +4,9 @@
  "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
  "year": 2019,
  "pages": 5,
+ "events": [
+  "References heading on p5"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",

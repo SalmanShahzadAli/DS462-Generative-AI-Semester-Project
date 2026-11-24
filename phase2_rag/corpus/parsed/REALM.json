@@ -4,6 +4,9 @@
  "title": "REALM: Retrieval-Augmented Language Model Pre-Training",
  "year": 2020,
  "pages": 12,
+ "events": [
+  "References heading on p9"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",

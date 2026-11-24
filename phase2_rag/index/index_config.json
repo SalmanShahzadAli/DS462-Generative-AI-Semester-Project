@@ -1,0 +1,9 @@
+{
+  "model": "BAAI/bge-small-en-v1.5",
+  "dim": 384,
+  "n_chunks": 1934,
+  "chunks_file": "chunks.jsonl",
+  "header": true,
+  "query_prefix": true,
+  "metric": "cosine (inner product, normalised)"
+}

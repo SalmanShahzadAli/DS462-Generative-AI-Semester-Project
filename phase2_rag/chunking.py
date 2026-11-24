@@ -11,6 +11,7 @@ Rules
   * Sliding window of `size` words with `overlap` words of overlap. The end of a window is moved back to the
     nearest sentence end (last quarter of the window) and the next window starts at a sentence start inside
     the overlap, so chunks read cleanly. A tiny tail (< 20 words) is absorbed into the previous chunk.
+  * Text is NFKC-normalised, so PDF ligatures (fi, fl, ffi) become plain letters.
   * "Tokens" are whitespace words; 200 words is roughly 270 word-pieces, safely inside the 512-token limit of
     the embedding model.
 
@@ -21,6 +22,7 @@ Run from the repo root:
 import argparse
 import json
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -82,7 +84,7 @@ def chunk_paper(record, size=200, overlap=40):
     for seg in segments(record["paragraphs"]):
         words, para_of = [], []
         for pi, p in enumerate(seg["paras"]):
-            w = p["text"].split()
+            w = unicodedata.normalize("NFKC", p["text"]).split()     # "\ufb01ne-tune" -> "fine-tune"
             words.extend(w)
             para_of.extend([pi] * len(w))
         section = seg["section"]

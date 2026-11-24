@@ -4,6 +4,9 @@
  "title": "Llama 2: Open Foundation and Fine-Tuned Chat Models",
  "year": 2023,
  "pages": 77,
+ "events": [
+  "References heading on p37"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",

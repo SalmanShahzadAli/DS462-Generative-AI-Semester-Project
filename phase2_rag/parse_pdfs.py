@@ -30,6 +30,15 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent
 CORPUS = ROOT / "corpus"
 PDF_DIR, PARSED_DIR = CORPUS / "pdfs", CORPUS / "parsed"
+OVERRIDES_PATH = ROOT / "section_overrides.json"
+# Optional manual section labels for papers whose headings are non-standard, e.g.
+#   {"Adapters": [["2 Adapter tuning", "Method"], ["3 Experiments", "Results"]]}
+# A detected heading that starts with the given text (case-insensitive) is forced to that section;
+# the label "Skip" drops the text under that heading.
+
+
+def load_overrides():
+    return json.loads(OVERRIDES_PATH.read_text(encoding="utf-8")) if OVERRIDES_PATH.exists() else {}
 
 SECTIONS = ["Abstract", "Introduction", "Background", "Method", "Results", "Discussion", "Conclusion", "Appendix"]
 
@@ -103,7 +112,7 @@ def body_font_size(pages_blocks):
     for blocks in pages_blocks:
         for b in blocks:
             for ln in b["lines"]:
-                counts[round(ln["size"], 1)] += len(ln["text"])
+                counts[round(ln["size"] * 2) / 2] += len(ln["text"])      # 0.5 pt bins: 10.8/10.9/11.0 -> 11.0
     return counts.most_common(1)[0][0] if counts else 10.0
 
 
@@ -116,7 +125,7 @@ def merge_number_lines(blocks, body):
     flat = [(bi, li, ln) for bi, b in enumerate(blocks) for li, ln in enumerate(b["lines"])]
     drop = set()
     for bi, li, ln in flat:
-        if not NUM_ONLY.match(ln["text"]) or not (ln["bold"] or ln["size"] >= body + 0.4):
+        if not NUM_ONLY.match(ln["text"]) or not (ln["bold"] or ln["size"] >= body + 0.6):
             continue
         for bj, lj, other in flat:
             if (bj, lj) == (bi, li) or (bj, lj) in drop:
@@ -241,7 +250,7 @@ def parse_heading(line, body_size, allow_letters):
     text = line["text"].strip()
     if not 3 <= len(text) <= 95:
         return None
-    emphasised = line["bold"] or line["size"] >= body_size + 0.4 or (text.isupper() and len(text) > 4)
+    emphasised = line["bold"] or line["size"] >= body_size + 0.6 or (text.isupper() and len(text) > 4)
     if not emphasised:
         return None
     words = text.split()
@@ -259,7 +268,8 @@ def parse_heading(line, body_size, allow_letters):
     bare = text.rstrip(".: ")
     if bare != text and map_heading(bare) != "Abstract":          # "Practical Benefits and Limitations." = run-in
         return None
-    if len(words) <= 8 and text[0].isupper() and map_heading(text) is not None:
+    strong = line["bold"] or text.isupper() or line["size"] >= body_size + 1.5
+    if strong and len(words) <= 8 and text[0].isupper() and map_heading(text) is not None:
         return 1, text
     return None
 
@@ -292,7 +302,7 @@ def looks_like_text(s):
 
 
 # ------------------------------------------------------------------ one paper
-def parse_pdf(pdf_path):
+def parse_pdf(pdf_path, overrides=()):
     doc = fitz.open(pdf_path)
     pages_blocks = [extract_page(p) for p in doc]
     heights = [p.rect.height for p in doc]
@@ -303,7 +313,7 @@ def parse_pdf(pdf_path):
 
     paragraphs = []
     mode, canon, heading = "front", None, ""          # front -> abstract -> body -> refs
-    seen_refs, ref_run = False, 0
+    seen_refs, ref_run, events = False, 0, []
     for pno, (blocks, W) in enumerate(zip(pages_blocks, widths), start=1):
         for block in reading_order(blocks, W):
             buf = []
@@ -314,8 +324,9 @@ def parse_pdf(pdf_path):
                     text = join_lines(buf)
                     if looks_like_reference(text):
                         ref_run += 1
-                        if ref_run >= 3:                                  # a bibliography without a heading
+                        if ref_run >= 3 and mode == "body":               # a bibliography without a heading
                             mode, seen_refs = "refs", True
+                            events.append(f"bibliography detected by pattern on p{pno}")
                     elif looks_like_text(text):
                         ref_run = 0
                         paragraphs.append({"section": canon, "heading": heading, "page": pno, "text": text})
@@ -328,11 +339,17 @@ def parse_pdf(pdf_path):
                     continue
                 flush()
                 level, text = h
+                forced = next((sec for pat, sec in overrides if text.lower().startswith(pat.lower())), None)
+                if forced:                                                # manual override from section_overrides.json
+                    mode, canon = ("skip", canon) if forced == "Skip" else ("body", forced)
+                    heading = text
+                    continue
                 if level == 1:
                     name = map_heading(text)
                     if name == "References":
                         if mode == "body":                                # ignore a stray heading in the front matter
                             mode, seen_refs = "refs", True
+                            events.append(f"References heading on p{pno}")
                     elif seen_refs:                                       # everything after the references is appendix
                         mode, canon = "body", "Appendix"
                     elif name == "Acknowledgments":
@@ -346,15 +363,15 @@ def parse_pdf(pdf_path):
                     # otherwise: unrecognised top-level heading keeps the current section
                 heading = text
             flush()
-    return {"pages": len(doc), "paragraphs": paragraphs}
+    return {"pages": len(doc), "paragraphs": paragraphs, "events": events}
 
 
 def process(paper_id, meta_row):
-    parsed = parse_pdf(PDF_DIR / f"{paper_id}.pdf")
+    parsed = parse_pdf(PDF_DIR / f"{paper_id}.pdf", load_overrides().get(paper_id, []))
     abstract = {"section": "Abstract", "heading": "Abstract", "page": 1, "text": meta_row["abstract"]}
     record = {"paper_id": paper_id, "arxiv_id": meta_row["arxiv_id"], "title": meta_row["title"],
               "year": int(meta_row["year"]), "pages": parsed["pages"],
-              "paragraphs": [abstract] + parsed["paragraphs"]}
+              "events": parsed["events"], "paragraphs": [abstract] + parsed["paragraphs"]}
     (PARSED_DIR / f"{paper_id}.json").write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding="utf-8")
     return record
 
@@ -374,7 +391,7 @@ def qc_row(record):
 
 
 def print_outline(record):
-    print(f"\nOutline of {record['paper_id']} ({record['pages']} pages)")
+    print(f"\nOutline of {record['paper_id']} ({record['pages']} pages)  events: {record.get('events')}")
     last = None
     for p in record["paragraphs"]:
         key = (p["section"], p["heading"])

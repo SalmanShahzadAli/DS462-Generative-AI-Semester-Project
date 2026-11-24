@@ -4,6 +4,9 @@
  "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
  "year": 2018,
  "pages": 16,
+ "events": [
+  "References heading on p10"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",

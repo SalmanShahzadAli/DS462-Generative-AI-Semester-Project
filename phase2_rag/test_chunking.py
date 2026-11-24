@@ -48,6 +48,14 @@ def test_windows_overlap_cover_everything_and_snap_to_sentences():
         assert is_sentence_end(words[b1 - 1])                   # and each chunk ends at a sentence end
 
 
+def test_ligatures_are_normalised():
+    rec = {"paper_id": "L", "title": "t", "year": 2026, "paragraphs": [
+        {"section": "Method", "heading": "3 Method", "page": 1,
+         "text": "We \ufb01ne-tune and e\ufb03ciently adapt the \ufb02at model parameters for every downstream task we study here."}]}
+    text = chunk_paper(rec, size=100, overlap=20)[0]["text"]
+    assert "fine-tune" in text and "efficiently" in text and "flat" in text and "\ufb01" not in text
+
+
 def test_small_section_is_single_chunk():
     chunks = [c for c in chunk_paper(_record(), size=100, overlap=20) if c["section"] == "Method"]
     assert len(chunks) == 1 and chunks[0]["n_words"] == 60

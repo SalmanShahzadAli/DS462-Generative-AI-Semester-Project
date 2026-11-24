@@ -4,6 +4,9 @@
  "title": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
  "year": 2023,
  "pages": 8,
+ "events": [
+  "References heading on p6"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",

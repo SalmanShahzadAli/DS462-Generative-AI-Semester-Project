@@ -4,6 +4,9 @@
  "title": "Unsupervised Dense Information Retrieval with Contrastive Learning",
  "year": 2021,
  "pages": 21,
+ "events": [
+  "References heading on p13"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",

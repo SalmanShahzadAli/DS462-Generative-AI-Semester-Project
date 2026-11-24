@@ -4,6 +4,7 @@
  "title": "Improving language models by retrieving from trillions of tokens",
  "year": 2021,
  "pages": 43,
+ "events": [],
  "paragraphs": [
   {
    "section": "Abstract",
@@ -121,25 +122,25 @@
   },
   {
    "section": "Method",
-   "heading": "2. The model receives the corresponding",
+   "heading": "2.3. Nearest neighbour retrieval",
    "page": 4,
-   "text": "values Ret(𝐶) ≜ ([𝑁1, 𝐹1], . . . , [𝑁𝑘, 𝐹𝑘]). Both neighbour chunks and their continuations provide meaningful improvements, as illustrated in our ablation study (Appendix D). We use a length 64 for both 𝑁 𝑗 and 𝐹 𝑗, thus Ret(𝐶) has a shape of 𝑘 × 𝑟 with 𝑟 = 128. To avoid retrieving the chunk 𝐶𝑢+1 in the retrieval set Ret(𝐶𝑢), which would break causality during training, we ﬁlter out neighbours originating from the same document as the training sequence 𝑋."
+   "text": "2. The model receives the corresponding values Ret(𝐶) ≜ ([𝑁1, 𝐹1], . . . , [𝑁𝑘, 𝐹𝑘]). Both neighbour chunks and their continuations provide meaningful improvements, as illustrated in our ablation study (Appendix D). We use a length 64 for both 𝑁 𝑗 and 𝐹 𝑗, thus Ret(𝐶) has a shape of 𝑘 × 𝑟 with 𝑟 = 128. To avoid retrieving the chunk 𝐶𝑢+1 in the retrieval set Ret(𝐶𝑢), which would break causality during training, we ﬁlter out neighbours originating from the same document as the training sequence 𝑋."
   },
   {
    "section": "Method",
-   "heading": "2. The model receives the corresponding",
+   "heading": "2.3. Nearest neighbour retrieval",
    "page": 4,
    "text": "For a database of 𝑇 elements, we can query the approximate nearest neighbours in O(log𝑇) time. We use the SCaNN library (Guo et al., 2020) to achieve this. This means that we can query our 2 trillion token database in 10 ms whilst evaluating or sampling from the model; this expense is amortized over a chunk length. Performing retrieval on-the-ﬂy is too slow to keep up with the training calculations—we leverage the frozen aspect of the embedding operator Bert to precompute all approximate nearest neighbours and save the results as part of the data. In Fig. 9 in the Appendix, we show results where we only retrieve neighbours within Wikipedia. We ﬁnd that neighbours tend to come from 2-3 links away from a given article whereas random articles are more than 5 links apart."
   },
   {
    "section": "Method",
-   "heading": "2. The model receives the corresponding",
+   "heading": "2.3. Nearest neighbour retrieval",
    "page": 4,
    "text": "Table 1 | MassiveText. The last column indicates the sampling weight during training. The multilingual subsets include documents in 10 languages. The full breakdown is given in §A.1."
   },
   {
    "section": "Method",
-   "heading": "2. The model receives the corresponding",
+   "heading": "2.3. Nearest neighbour retrieval",
    "page": 4,
    "text": "Source Token count (M) Documents (M) Multilingual Sampling frequency"
   },
@@ -354,67 +355,73 @@
    "text": "Table 3 | Comparison of Retro with existing retrieval approaches."
   },
   {
-   "section": "Method",
-   "heading": "Retriever training",
+   "section": "Background",
+   "heading": "3.1. Retrieval for language modelling",
+   "page": 8,
+   "text": "# Retrieval tokens Granularity Retriever training Retrieval integration"
+  },
+  {
+   "section": "Background",
+   "heading": "3.1. Retrieval for language modelling",
    "page": 8,
    "text": "Continuous Cache O \u0000103\u0001 Token Frozen (LSTM) Add to probs 𝑘NN-LM O \u0000109\u0001 Token Frozen (Transformer) Add to probs Spalm O \u0000109\u0001 Token Frozen (Transformer) Gated logits Dpr O \u0000109\u0001 Prompt Contrastive proxy Extractive QA Realm O \u0000109\u0001 Prompt End-to-End Prepend to prompt RAG O \u0000109\u0001 Prompt Fine-tuned Dpr Cross-attention FiD O \u0000109\u0001 Prompt Frozen Dpr Cross-attention Emdr2 O \u0000109\u0001 Prompt End-to-End (EM) Cross-attention Retro (ours) O \u00001012\u0001 Chunk Frozen (Bert) Chunked cross-attention"
   },
   {
-   "section": "Method",
-   "heading": "Retriever training",
+   "section": "Background",
+   "heading": "3.1. Retrieval for language modelling",
    "page": 9,
    "text": "substantial improvements on Wikitext103 evaluation. Continuous cache and 𝑘NN-LM do not modify the underlying neural-network models, but interpolate at inference between the language model’s output and distributions computed from retrieved tokens. These methods can therefore be plugged into any model without additional training, although this limits the model’s ability to reason about the retrieved text. Spalm (Yogatama et al., 2021) addresses this limitation by adding an extra gating network to post-process the retrieved data; yet most of the network is unaﬀected by the retrieval during inference."
   },
   {
-   "section": "Method",
-   "heading": "Retriever training",
+   "section": "Background",
+   "heading": "3.1. Retrieval for language modelling",
    "page": 9,
    "text": "The retrieval representations may be trained directly instead of relying on a pre-trained model— retriever systems have been developed for this purpose, primarily on open-domain question answering. For example, Dpr (Karpukhin et al., 2020) trains two Bert models (for queries and keys respectively) using a contrastive loss to align the representations of a question and of its answers. Lee et al. (2019) use an inverse cloze task to ﬁnd semantic representations of passages for retrieval. These works diﬀers from continuous cache and 𝑘NN-LM in that they embeds passages (or chunks) of text together, as opposed to each token individually. The retriever network is trained in isolation of the downstream task that uses the retrieval data. This potential issue is speciﬁcally addressed by Realm (Guu et al., 2020), which trains the retrieval system end-to-end to maximize the ﬁnal training cross-entropy. This comes with the extra complexity of searching the database during training and periodically updating the embedding table, severely limiting the scale at which it can operate. RAG (Lewis et al., 2020) and FiD (Izacard and Grave, 2021) build upon Dpr to set the state of the art on question answering benchmarks by training encoder-decoder transformer models. More recently, Emdr2 (Sachan et al., 2021) extends FiD by using an expectation-maximization algorithm to train the retriever end-to-end and achieves state of the art results compared to similarly sized models."
   },
   {
-   "section": "Method",
-   "heading": "Retriever training",
+   "section": "Background",
+   "heading": "3.1. Retrieval for language modelling",
    "page": 9,
    "text": "In the open-domain dialogue setting, BlenderBot 2.0 (Komeili et al., 2021) learns to issue textual internet queries, outperforming dense retrieval methods when evaluated on a task measuring how close model responses are to those of humans. This involves collecting a dataset of human dialogues with associated search queries, which limits the scalability of this approach. Hashemi et al. (2020) introduce the Guided Transformer, a modiﬁed Transformer similar to Retro, for document retrieval and clarifying question selection. Although eﬀective on question answering and other tasks with strong conditioning, none of these methods are designed to model arbitrary text sequences, in contrast with Retro."
   },
   {
-   "section": "Method",
-   "heading": "Retriever training",
+   "section": "Background",
+   "heading": "3.1. Retrieval for language modelling",
    "page": 9,
    "text": "Retro shares components with 𝑘NN-LM and Dpr in that it uses frozen retrieval representations. Retro models longer sequences than QA examples; this requires to reason at a sub-sequence level, and to retrieve diﬀerent documents for the diﬀerent chunks of a sequence. Similar to FiD, Retro processes the retrieved neighbours separately in the encoder, and assemble them in the chunked cross-attention. This diﬀers from e.g. Realm, that prepends retrieved documents to the prompt. Using chunks allows for repeated retrieval whilst generating a sequence as opposed to retrieving only once based on the prompt alone. Furthermore, retrieval is done during the whole pre-training process in Retro, and is not simply plugged-in to solve a certain downstream task. Finally, previous methods based on dense query vectors use small models and retrieval datasets with less than 3B tokens (English Wikipedia). Table 3 summarizes the diﬀerence of Retro with existing approaches."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "3.2. Privacy, safety and fairness",
    "page": 9,
    "text": "Bender et al. (2021); Weidinger et al. (2021) highlight several dangers of large language models. Those stem from their ability to memorise training data, their high training cost, the static nature of their training data (Lazaridou et al., 2021), their tendency of amplifying inherent biases in the training data, and their ability to generate toxic language (Gehman et al., 2020). In this section we inspect these dangers, focusing on how retrieval augmented language models may exacerbate or"
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "3.2. Privacy, safety and fairness",
    "page": 10,
    "text": "Large language models can perfectly memorise parts of their training data (Carlini et al., 2021). When coupled with large training datasets gathered from the web or other sources, this has clear"
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "3.2. Privacy, safety and fairness",
    "page": 10,
    "text": "privacy and safety implications. Retrieval models such as Retro that have access to the entire training dataset during inference exacerbate these privacy issues by being able to directly copy training data. However, retrieval systems oﬀer a path towards mitigating these concerns via obliteration of the retrievable data at inference time. In addition, diﬀerential privacy training (Abadi et al., 2016) of retrieval models could guarantee that no private information is stored in the model weights, while individualisation on private data could be made by updating the retrieval database at inference time."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "3.2. Privacy, safety and fairness",
    "page": 10,
    "text": "Due to their high training cost, re-training large language model regularly to incorporate new data, languages, and norms is prohibitively expensive. To keep retrieval models up-to-date, it may be suﬃcient to update the retrieval database, which is orders of magnitude cheaper than re-training a model from scratch. In addition to the beneﬁts of updating models in terms of fairness and bias, simply training large language models has a signiﬁcant energy cost (Schwartz et al., 2020; Strubell et al., 2019). Retrieval mechanisms oﬀer a path to reducing the compute requirements needed to train and update language models that reach a certain performance."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "3.2. Privacy, safety and fairness",
    "page": 10,
    "text": "Large language models are prone to generating toxic outputs, as shown in Gehman et al. (2020). Bender et al. (2021); Jo and Gebru (2020) advocate for the importance of better training data curation and documentation. Additionally, if portions of the training data are found to be eliciting biased or toxic outputs after training, retrieval allows for some correction, as the oﬀending retrieval data can be retroactively ﬁltered. However, it is also the case that without careful analysis and intervention, retrieval models may exacerbate biases that are present in the training data. Retrieval models can also add a further source of bias through the selection mechanism for retrieval documents. Further work in this area is required to better understand how retrieval aﬀects the bias and toxicity of the model outputs."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "3.2. Privacy, safety and fairness",
    "page": 10,
    "text": "Finally, samples from large models are diﬃcult to interpret, making mitigating these issues all the more challenging (Belinkov et al., 2020; Jain and Wallace, 2019). Retrieval provides more insights in to the outputs of a model, as one can directly visualise or modify the neighbours that are being used. The examples in Table 6, 7, 20 and 21 illustrate how retrieval makes language models more factual and interpretable by providing more transparent outputs."
@@ -505,162 +512,162 @@
   },
   {
    "section": "Results",
-   "heading": "7.5B Retro model, Jurassic-1 and Gopher. Jurassic-1 outperforms the baseline on all datasets",
+   "heading": "4.1. Language modelling",
    "page": 12,
-   "text": "except for books, likely due to the inclusion of books in our training data. Gopher and Retro outperform the baseline on all test sets. Overall, Retro 7.5B outperforms Jurassic-1 and Gopher on a majority of the test sets. On the dm_mathematics and ubuntu_irc subsets, our Retro model does not outperform our 7B baseline and underperforms Jurassic-1. We hypothesise that the retrieved neighbours on these datasets are not helpful, due to a combination of what is in our retrieval dataset and the eﬃcacy of the nearest-neighbour search."
+   "text": "7.5B Retro model, Jurassic-1 and Gopher. Jurassic-1 outperforms the baseline on all datasets except for books, likely due to the inclusion of books in our training data. Gopher and Retro outperform the baseline on all test sets. Overall, Retro 7.5B outperforms Jurassic-1 and Gopher on a majority of the test sets. On the dm_mathematics and ubuntu_irc subsets, our Retro model does not outperform our 7B baseline and underperforms Jurassic-1. We hypothesise that the retrieved neighbours on these datasets are not helpful, due to a combination of what is in our retrieval dataset and the eﬃcacy of the nearest-neighbour search."
   },
   {
    "section": "Results",
-   "heading": "7.5B Retro model, Jurassic-1 and Gopher. Jurassic-1 outperforms the baseline on all datasets",
+   "heading": "4.1. Language modelling",
    "page": 12,
    "text": "Wikitext103. To validate our approach in a controlled setting, we compare our method with 𝑘NN-LM (Khandelwal et al., 2020) on the Wikitext103 dataset in Table 4. We train a baseline transformer"
   },
   {
    "section": "Results",
-   "heading": "7.5B Retro model, Jurassic-1 and Gopher. Jurassic-1 outperforms the baseline on all datasets",
+   "heading": "4.1. Language modelling",
    "page": 12,
    "text": "on the training set of Wikitext103. This transformer has 24 layers, 1024 hidden units, 16 heads and a key size of 64, as in Baevski and Auli (2019). Our baseline does not have adaptive input, and our tokenizer has an open vocabulary, unlike Baevski and Auli (2019), which makes our baseline"
   },
   {
    "section": "Results",
-   "heading": "7.5B Retro model, Jurassic-1 and Gopher. Jurassic-1 outperforms the baseline on all datasets",
+   "heading": "4.1. Language modelling",
    "page": 12,
    "text": "Table 4 | Perplexities on Wikitext103. When using the Wikpedia dataset for retrieval, Retro performs similarly to our implementation of 𝑘NN-LM. As we scale the retrieval dataset, Retro performs much better. The perplexities for retrieving from full MassiveText are quite low, which is partly due to partial overlap with Wikitext103 not caught by our deduplication."
   },
   {
-   "section": "Method",
-   "heading": "Model",
+   "section": "Results",
+   "heading": "4.1. Language modelling",
    "page": 12,
-   "text": "Retrieval Set #Database tokens #Database keys Valid Test"
+   "text": "Model Retrieval Set #Database tokens #Database keys Valid Test"
   },
   {
-   "section": "Method",
-   "heading": "Model",
+   "section": "Results",
+   "heading": "4.1. Language modelling",
    "page": 13,
    "text": "perplexities a bit higher. The full experiment details and hyperparameters are given in §C.2 and Table 11."
   },
   {
-   "section": "Method",
-   "heading": "Model",
+   "section": "Results",
+   "heading": "4.1. Language modelling",
    "page": 13,
    "text": "We re-implement 𝑘NN-LM with our tokenizer and baseline transformer to produce embeddings of size 1024 for every token in Wikitext103. 𝑘NN-LM has probabilities 𝑝𝑘NN-LM = 𝜆𝑝𝑘NN + (1 − 𝜆)𝑝Lm with 𝑝𝑘NN (𝑛𝑘) ∝ exp (−𝛼𝑑𝑘). We tune 𝜆 = 0.118 and 𝛼 = 0.00785 on the validation set (Fig. 7) and report performance for these hyperparameters on both the validation and test set."
   },
   {
-   "section": "Method",
-   "heading": "Model",
+   "section": "Results",
+   "heading": "4.1. Language modelling",
    "page": 13,
    "text": "We ﬁne-tune our baseline transformer into a Retro model (Fig. 7), using the Wikitext103 training data and retrieving from Wikipedia with 2 neighbours. We only train the new weights, as explained in §4.2, and share the embedding weights between the encoder and the main pathway. This is necessary for Wikitext103 which is quite small, as training Retro from scratch in this setting leads to over-ﬁtting."
   },
   {
-   "section": "Method",
-   "heading": "Model",
+   "section": "Results",
+   "heading": "4.1. Language modelling",
    "page": 13,
    "text": "We evaluate the ﬁne-tuned Retro model with diﬀerent retrieval sets. We use 10 neighbours at evaluation for both Retro and 𝑘NN-LM. When retrieving from Wikipedia, we obtain results comparable to our 𝑘NN-LM implementation. Furthermore, scaling the retrieval database to MassiveText yields dramatic improvements, though this is partly due to leakage (see §4.4). For reproducibility, we also include results when retrieving from C4, which are close to previous state-of-the-art and comparable to using 10 % of MassiveText."
   },
   {
-   "section": "Method",
-   "heading": "Model",
+   "section": "Results",
+   "heading": "4.1. Language modelling",
    "page": 13,
    "text": "It is worth noting that 𝑘NN-LM requires 1024 ﬂoats for every token in the retrieval dataset, totalling 15 terabytes (Tb) for the 4 billion tokens in Wikipedia. 𝑘NN-LM and other token-level retrieval approaches therefore don’t scale to retrieval databases with trillions of tokens such as MassiveText. In comparison, Retro only requires 215Gb to index our Wikipedia dataset, and 93Tb for MassiveText. Inspecting the number of retrieval database entries in Table 4 makes it clear why retrieving at the chunk level is necessary when scaling to datasets with trillions of tokens."
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.2. Retro-ﬁtting baseline models",
    "page": 13,
    "text": "We extend baseline models into Retro models by freezing the pre-trained weights and training"
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.2. Retro-ﬁtting baseline models",
    "page": 13,
    "text": "only chunked cross-attention and neighbour encoder parameters (less than 10% of weights for the 7B model) in Fig. 5. This oﬀers an eﬃcient alternative path to enhance transformers with retrieval, requiring only 6 million sequences (3% of the pre-training sequences that we used). Additionally, by only training the new weights we ensure that when evaluated without retrieval, the original model performance is exactly maintained. Retroﬁtting models quickly surpasses the performance of baseline models and even achieves performance close to that of Retro models trained from scratch. The experiment hyperparameters are given in §C.3."
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.3. Question answering",
    "page": 13,
    "text": "We ﬁne-tune our retrieval models on the Natural Questions (Kwiatkowski et al., 2019) dataset"
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.3. Question answering",
    "page": 13,
    "text": "to demonstrate that our retrieval pathway can be used to inject information from arbitrary data sources. We use the version4 provided by Izacard and Grave (2021) which is augmented with the retrieved passages from Dpr (Karpukhin et al., 2020). We ﬁne-tune all the weights of our 7.5B pre-trained Retro model for 25,000 steps using the top 20 retrieved passages. We format the data as “question: {question} \\n answer: {answer}” and left pad the data such that “answer:” coincides with the end of the ﬁrst chunk of 64 tokens and thus aligns with the ﬁrst"
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.3. Question answering",
    "page": 13,
    "text": "retrieving chunk. The model has access to the question via the previous tokens in the sequence as well as the top 20 DPR Wikipedia passages and their titles via the chunked cross-attention mechanism."
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.3. Question answering",
    "page": 13,
    "text": "4https://github.com/facebookresearch/FiD"
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.3. Question answering",
    "page": 14,
    "text": "Figure 5 | Retro-ﬁtting a baseline transformer. Any transformer can be ﬁne-tuned into a retrievalenhanced transformer by randomly initializing and training only the chunked cross-attention and retrieval encoder weights. Fine-tuning in this way quickly recovers and surpasses the non-retrieval performance, and almost achieves the same performance as training a retrieval model from scratch (shown by the arrow on the right hand side of each plot). We ﬁnd good performance Retro-ﬁtting"
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.3. Question answering",
    "page": 14,
    "text": "our models training on only 3% the number of tokens seen during pre-training."
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.3. Question answering",
    "page": 14,
    "text": "The exact match scores are shown in Table 5 and the full ﬁne-tuning details are given in §C.4. Our method is competitive with previous approaches such as Realm, RAG and Dpr, but underperforms the more recent FiD. In contrast with this work, we ﬁnd that increasing the number of neighbours past 20 does not improve Retro performance on this task. We hypothesise that the encoder-decoder structure of T5—the base model in FiD— and the T5 pre-training objective leads to a model that relies more on the encoder output than Retro, which is important in the QA setting. To compete with T5-ﬁnetuned models, future work should consider ways of forcing Retro to rely further on the retrieval encoder output when producing tokens."
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.3. Question answering",
    "page": 14,
    "text": "4.4. Relating retrieval performance to dataset leakage."
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.3. Question answering",
    "page": 14,
    "text": "We report the ﬁltered eval losses as detailed in §2.6 on C4, Curation Corpus and Wikitext103 in Fig. 6. On C4 and Wikitext103, for which there is leakage into the training set, the slope is negative for both baseline models and Retro models. Retro models exploit leakage more strongly than baseline models, as indicated by the more negative slope. This is due to its explicit ability to copy-paste existing training chunks to predict leaked evaluation chunks (see a qualitative example of this model behavior"
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.3. Question answering",
    "page": 14,
    "text": "Table 5 | Question answering results. Exact match accuracy on Natural Questions."
   },
   {
-   "section": "Method",
-   "heading": "Model",
+   "section": "Results",
+   "heading": "4.3. Question answering",
    "page": 15,
    "text": "Max eval/train chunk overlap when filtering"
   },
   {
-   "section": "Method",
-   "heading": "Model",
+   "section": "Results",
+   "heading": "4.3. Question answering",
    "page": 15,
    "text": "Figure 6 | Performance vs. longest common retrieval substring. Evaluation loss as a function of allowed longest common substring between evaluation data chunks and their nearest neighbours. Retrieval still helps when considering chunks with no more than 8 contiguous tokens overlapping with training dataset chunks."
   },
   {
-   "section": "Method",
-   "heading": "Model",
+   "section": "Results",
+   "heading": "4.3. Question answering",
    "page": 15,
    "text": "on a Wikitext103 article in Table 19). On Curation Corpus, retrieval provides a constant oﬀset, which is expected as there is by design no leakage between Curation Corpus and the training dataset."
   },
   {
-   "section": "Method",
-   "heading": "Model",
+   "section": "Results",
+   "heading": "4.3. Question answering",
    "page": 15,
    "text": "On the other hand, Retro outperforms baseline models at all leakage levels, down to 𝛼 = 12.5%. At this level, the loss is computed on chunks with less than 8 contiguous tokens shared with the closest matching chunk in the training dataset—this is a reasonable level of overlap at which we consider that there is no local leakage. Retrieval thus improves predictions on both chunks that are syntactically similar to chunks in the training set, and on chunks that are syntactically diﬀerent from all training chunks. This points toward a non trivial Retro capacity of generalizing based on both model parameters and retrieval database. Similar results are found on the Pile dataset (see Fig. 12, §F.3)."
   },
   {
-   "section": "Method",
+   "section": "Results",
    "heading": "4.5. Using Retro for sampling",
    "page": 15,
    "text": "We show examples of samples obtained using the 7.5B Retro model in Table 6, Table 7 and Appendix E. For each chunk (the ﬁrst one being the prompt), we juxtapose sampled chunks 𝐶𝑢 with retrieved neighbours Ret(𝐶𝑢). To give an indication of local overlap, we colour each sampled token in chunk 𝐶𝑢 based on the length of the longest common preﬁx (LCP) found in the retrieved chunks Ret(𝐶𝑢−1). Similarly, we colour the retrieved chunks based on the LCP in the sampled chunk. For the sample in Table 6, for which we chose the prompt, we observe that the retrieved chunks inﬂuence the sample as there are overlaps between the sampled tokens and neighbour tokens. Overall, retrieval reduces hallucinations (in line with the ﬁndings of Shuster et al. (2021)) and makes the model more knowledgeable, when comparing with samples produced with retrieval disabled. In the sample in Table 7, the model recognises that the prompt is the beginning of the ﬁrst scene of Hamlet and leverages retrieval data to continue it with only a few mistakes. We provide further examples in Appendix E, including examples from the evaluation sets, as well as the detailed procedure used for colouring the tables."

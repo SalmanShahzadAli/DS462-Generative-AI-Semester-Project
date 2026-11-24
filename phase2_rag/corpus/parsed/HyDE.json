@@ -4,6 +4,9 @@
  "title": "Precise Zero-Shot Dense Retrieval without Relevance Labels",
  "year": 2022,
  "pages": 11,
+ "events": [
+  "References heading on p7"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",
@@ -108,20 +111,20 @@
    "text": "\"relevance\" by giving an example; the generated document is not real, can contain factual errors but is like a relevant document. In the second step, we use an unsupervised contrastive encoder to encode this document into an embedding vector. Here, we expect the encoder’s dense bottleneck to serve a lossy compressor, where the extra (hallucinated) details are ﬁltered out from the embedding. We use this vector to search against the corpus embeddings. The most similar real documents are retrieved and returned. The retrieval leverages document-document similarity encoded in the inner-product during contrastive training. Note that, interestingly, with HyDE factorization, the query-document similarity score is no longer explicitly modeled nor computed. Instead, the retrieval task is cast into two NLU and NLG tasks."
   },
   {
-   "section": "Method",
-   "heading": "HyDE appears unsupervised. No model is trained",
+   "section": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "in HyDE: both the generative model and the contrastive encoder remain intact. Supervision signals were only involved in instruction learning of our backbone LLM."
+   "text": "HyDE appears unsupervised. No model is trained in HyDE: both the generative model and the contrastive encoder remain intact. Supervision signals were only involved in instruction learning of our backbone LLM."
   },
   {
-   "section": "Method",
-   "heading": "In our experiments, we show HyDE using Instruct-",
+   "section": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
-   "text": "GPT (Ouyang et al., 2022) and Contriever (Izacard et al., 2021) as backbone models signiﬁcantly outperforms the previous state-of-the-art Contrieveronly zero-shot no-relevance system on 11 queries"
+   "text": "In our experiments, we show HyDE using Instruct- GPT (Ouyang et al., 2022) and Contriever (Izacard et al., 2021) as backbone models signiﬁcantly outperforms the previous state-of-the-art Contrieveronly zero-shot no-relevance system on 11 queries"
   },
   {
-   "section": "Method",
-   "heading": "In our experiments, we show HyDE using Instruct-",
+   "section": "Introduction",
+   "heading": "1 Introduction",
    "page": 2,
    "text": "sets, covering tasks like Web Search, Question Answering, Fact Veriﬁcation and languages like Swahili, Korean, Japanese."
   },
@@ -159,37 +162,25 @@
    "section": "Method",
    "heading": "Models",
    "page": 3,
-   "text": "Zero-Shot Dense Retrieval The tasks of zeroshot (dense) retrieval are arguably empirically deﬁned by Thakur et al. (2021) for the neural retrieval community. Their BEIR benchmark consists of diverse retrieval tasks. The paper and many follow-up research generally consider the"
+   "text": "Zero-Shot Dense Retrieval The tasks of zeroshot (dense) retrieval are arguably empirically deﬁned by Thakur et al. (2021) for the neural retrieval community. Their BEIR benchmark consists of diverse retrieval tasks. The paper and many follow-up research generally consider the Transfer Learning setup where the dense retriever is ﬁrst learned using a diverse and richly supervised corpus and query collection, namely MS-MARCO (Thakur et al., 2021; Wang et al., 2022; Yu et al., 2022)."
   },
   {
    "section": "Method",
-   "heading": "Transfer Learning setup where the dense re-",
-   "page": 3,
-   "text": "triever is ﬁrst learned using a diverse and richly supervised corpus and query collection, namely MS-MARCO (Thakur et al., 2021; Wang et al., 2022; Yu et al., 2022)."
-  },
-  {
-   "section": "Method",
-   "heading": "Transfer Learning setup where the dense re-",
+   "heading": "Models",
    "page": 3,
    "text": "However, as stated by Izacard et al. (2021), such a large collection can rarely be assumed. In this paper, therefore, we study the problem of building effective dense retrieval systems without relevance labels. Similar to Izacard et al. (2021), we also do not assume access to the test time corpora for training. This is a more realistic setup and prevents over-engineering on the test corpora."
   },
   {
    "section": "Method",
-   "heading": "Transfer Learning setup where the dense re-",
+   "heading": "Models",
    "page": 3,
    "text": "By the deﬁnition in Sachan et al. (2022), our setup can be roughly considered as “unsupervised”. Strictly, as with Sachan et al. (2022), the only supervision resides in the LLM, in the processing of learning to follow instructions."
   },
   {
    "section": "Method",
-   "heading": "Transfer Learning setup where the dense re-",
+   "heading": "Models",
    "page": 3,
-   "text": "Generative Retrieval Generative search is a new class of retrieval methods that use neural generative models as search indices (Metzler et al., 2021; Tay et al., 2022; Bevilacqua et al., 2022; Lee et al., 2022). These models use (constrained) decoding to generate document identiﬁers, such as id and sub-string, which map directly to real documents."
-  },
-  {
-   "section": "Method",
-   "heading": "They have to go through special training procedures",
-   "page": 3,
-   "text": "over relevance data; effective search may also need to use novel forms of search indices (Bevilacqua et al., 2022; Lee et al., 2022). In comparison, our method uses the standard MIPS index and requires no training or training data. Our generative model produces an intermediate hypothetical document to be fed into a dense encoder, instead of a real document."
+   "text": "Generative Retrieval Generative search is a new class of retrieval methods that use neural generative models as search indices (Metzler et al., 2021; Tay et al., 2022; Bevilacqua et al., 2022; Lee et al., 2022). These models use (constrained) decoding to generate document identiﬁers, such as id and sub-string, which map directly to real documents. They have to go through special training procedures over relevance data; effective search may also need to use novel forms of search indices (Bevilacqua et al., 2022; Lee et al., 2022). In comparison, our method uses the standard MIPS index and requires no training or training data. Our generative model produces an intermediate hypothetical document to be fed into a dense encoder, instead of a real document."
   },
   {
    "section": "Method",
@@ -199,19 +190,19 @@
   },
   {
    "section": "Method",
-   "heading": "Dense retrieval models similarity between query",
+   "heading": "3.1 Preliminaries",
    "page": 3,
-   "text": "and document with inner product similarity. Given a query q and document d, it uses two encoder function encq and encd to map them into d dimension vectors vq, vd, whose inner product is used as similarity measurement."
+   "text": "Dense retrieval models similarity between query and document with inner product similarity. Given a query q and document d, it uses two encoder function encq and encd to map them into d dimension vectors vq, vd, whose inner product is used as similarity measurement."
   },
   {
    "section": "Method",
-   "heading": "Dense retrieval models similarity between query",
+   "heading": "3.1 Preliminaries",
    "page": 3,
    "text": "For zero-shot retrieval, we consider L query sets Q1, Q2, ..., QL and their corresponding search corpus, document sets D1, D2, ..., DL. Denote the j-th query from i-th set query set Qi as qij. We need to fully deﬁne mapping functions encq and encd without access to any query set Qi, document set Di, or any relevance judgment rij."
   },
   {
    "section": "Method",
-   "heading": "Dense retrieval models similarity between query",
+   "heading": "3.1 Preliminaries",
    "page": 3,
    "text": "The difﬁculty of zero-shot dense retrieval lies precisely in Equation 1: it requires learning of two embedding functions (for query and document respectively) into the same embedding space where inner product captures relevance. Without relevance judgments/scores to ﬁt, learning becomes intractable."
   },
@@ -243,85 +234,61 @@
    "section": "Method",
    "heading": "3.2 HyDE",
    "page": 4,
-   "text": "to be “write a paragraph that answers the question”. The generated document is not real, can and is likely to be ungrounded factually (Brown et al., 2020; Thoppilan et al., 2022). We only require it to capture relevance pattern. This is done by generating documents, i.e. providing examples. Critically, here we ofﬂoad relevance modeling from representation learning model to an"
+   "text": "to be “write a paragraph that answers the question”. The generated document is not real, can and is likely to be ungrounded factually (Brown et al., 2020; Thoppilan et al., 2022). We only require it to capture relevance pattern. This is done by generating documents, i.e. providing examples. Critically, here we ofﬂoad relevance modeling from representation learning model to an NLG model that generalizes signiﬁcantly more easily, naturally, and effectively (Brown et al., 2020; Ouyang et al., 2022). Generating examples also replaces explicit modeling of relevance scores. We can now encode the generated document using"
   },
   {
    "section": "Method",
-   "heading": "NLG model that generalizes signiﬁcantly more eas-",
+   "heading": "3.2 HyDE",
    "page": 4,
-   "text": "ily, naturally, and effectively (Brown et al., 2020; Ouyang et al., 2022). Generating examples also replaces explicit modeling of relevance scores. We can now encode the generated document using"
+   "text": "Formally, g deﬁnes a probability distribution based on the chain rule. In this paper, we simply consider the expectation value, assuming the distribution of vqij is uni-modal, i.e. the query is not ambiguous. The study of ambiguous queries and diversity is left to future work. We estimate Equation 5 by sampling N documents from g, [ ˆd1, ˆd2, ..., ˆ dN]."
   },
   {
    "section": "Method",
-   "heading": "NLG model that generalizes signiﬁcantly more eas-",
-   "page": 4,
-   "text": "Formally, g deﬁnes a probability distribution based on the chain rule. In this paper, we simply consider the expectation value, assuming the distribution of vqij is uni-modal, i.e. the query is not ambiguous."
-  },
-  {
-   "section": "Results",
-   "heading": "The study of ambiguous queries and diversity is",
-   "page": 4,
-   "text": "left to future work. We estimate Equation 5 by sampling N documents from g, [ ˆd1, ˆd2, ..., ˆ dN]."
-  },
-  {
-   "section": "Results",
-   "heading": "The study of ambiguous queries and diversity is",
+   "heading": "3.2 HyDE",
    "page": 4,
    "text": "We also consider the query as a possible hypothesis,"
   },
   {
-   "section": "Results",
-   "heading": "The study of ambiguous queries and diversity is",
+   "section": "Method",
+   "heading": "3.2 HyDE",
    "page": 4,
    "text": "Inner product is computed between ˆvqij and the set of all document vectors {f(d)|d ∈ Di}. The most similar documents are retrieved. Here the encoder function f serves as a lossy compressor that outputs dense vectors, where the extra details are ﬁltered and left out from the vector. It further grounds the hypothetical vector to the actual corpus and the real documents. The full HyDE system is illustrated in Figure 1."
   },
   {
    "section": "Method",
-   "heading": "InstructGPT, a GPT-3 model from the instruct",
+   "heading": "Implementation",
    "page": 4,
-   "text": "series (text-davinci-003; Ouyang et al. (2022)) and Contriever models (Izacard et al., 2021). We"
+   "text": "We implement HyDE using InstructGPT, a GPT-3 model from the instruct series (text-davinci-003; Ouyang et al. (2022)) and Contriever models (Izacard et al., 2021). We"
   },
   {
    "section": "Method",
-   "heading": "InstructGPT, a GPT-3 model from the instruct",
+   "heading": "Implementation",
    "page": 4,
    "text": "sample from InstructGPT using the OpenAI playground default temperature of 0.7 for open-ended generations. We use the English-only Contriever model for English retrieval tasks and multilingual mContriever for non-English tasks. We conducted retrieval experiments with the Pyserini toolkit (Lin et al., 2021a)."
   },
   {
    "section": "Method",
-   "heading": "InstructGPT, a GPT-3 model from the instruct",
+   "heading": "Implementation",
    "page": 4,
    "text": "Datasets We consider web search query sets TREC DL19 (Craswell et al., 2020a) and DL20 (Craswell et al., 2020b); they are based on the MS-MARCO dataset (Bajaj et al., 2016). We also use a diverse collection of 6 low-resource datasets from the BEIR dataset (Thakur et al., 2021). For non-English retrieval, we consider Swahili, Korean, Japanese, and Bengali from the Mr.Tydi dataset (Zhang et al., 2021)."
   },
   {
    "section": "Method",
-   "heading": "InstructGPT, a GPT-3 model from the instruct",
+   "heading": "Implementation",
    "page": 4,
    "text": "We use different instructions for each dataset. They share a similar structure but have different quantiﬁers to control the exact form of the generated hypothetical documents. These instructions can be found in subsection A.1."
   },
   {
    "section": "Method",
-   "heading": "Contriever and mContriever, serve as our major",
+   "heading": "Systems",
    "page": 4,
-   "text": "baseline. They are trained using unsupervised contrastive learning. HyDE retrievers share the exact same embedding spaces with them. The only difference is how the query vector is built."
-  },
-  {
-   "section": "Results",
-   "heading": "These comparisons allow us to easily examine",
-   "page": 4,
-   "text": "the effect of HyDE. The classical heuristic-based lexical retriever BM25 is also included."
+   "text": "Contriever models, Contriever and mContriever, serve as our major baseline. They are trained using unsupervised contrastive learning. HyDE retrievers share the exact same embedding spaces with them. The only difference is how the query vector is built. These comparisons allow us to easily examine the effect of HyDE. The classical heuristic-based lexical retriever BM25 is also included."
   },
   {
    "section": "Method",
-   "heading": "Several systems that involve ﬁne-tuning on mas-",
+   "heading": "Systems",
    "page": 4,
-   "text": "sive relevance data are also included as references."
-  },
-  {
-   "section": "Method",
-   "heading": "We consider models ﬁne-tuned on MS-",
-   "page": 4,
-   "text": "MARCO and transferred, DPR and ANCE, from the BEIR paper. For multilingual, we include the mDPR model from Mr.Tydi paper and MS- MARCO ﬁne-tuned mBERT and XLM-R from the Contriever paper. We also include the state-ofthe-art transfer learning models: Contriever and mContriever ﬁne-tuned on MS-MARCO, denoted ContrieverFT and mContrieverFT. These models have run through the state-of-the-art retrieval model training pipeline that involves second-stage retrieval-speciﬁc pre-training (Lee et al., 2019) and a few rounds of ﬁne-tuning (Qu et al., 2021); they should be considered empirical upper bounds."
+   "text": "Several systems that involve ﬁne-tuning on massive relevance data are also included as references. We consider models ﬁne-tuned on MS- MARCO and transferred, DPR and ANCE, from the BEIR paper. For multilingual, we include the mDPR model from Mr.Tydi paper and MS- MARCO ﬁne-tuned mBERT and XLM-R from the Contriever paper. We also include the state-ofthe-art transfer learning models: Contriever and mContriever ﬁne-tuned on MS-MARCO, denoted ContrieverFT and mContrieverFT. These models have run through the state-of-the-art retrieval model training pipeline that involves second-stage retrieval-speciﬁc pre-training (Lee et al., 2019) and a few rounds of ﬁne-tuning (Qu et al., 2021); they should be considered empirical upper bounds."
   },
   {
    "section": "Method",
@@ -375,47 +342,29 @@
    "section": "Method",
    "heading": "4.3 Low Resource Retrieval",
    "page": 5,
-   "text": "We also observe HyDE demonstrates strong performance compared to ﬁne-tuned models."
+   "text": "We also observe HyDE demonstrates strong performance compared to ﬁne-tuned models. HyDE generally shows better performance than ANCE and DPR, even though the two are ﬁne-tuned on MS-MARCO and ANCE also involves some sophisticated hard negative techniques. ContrieverFT shows performance advantages on FiQA and DBPedia. These involve retrieval of ﬁnancial posts or entities respectively. We believe the performance difference can be attributed to the"
   },
   {
-   "section": "Results",
-   "heading": "HyDE generally shows better performance than",
-   "page": 5,
-   "text": "ANCE and DPR, even though the two are ﬁne-tuned on MS-MARCO and ANCE also involves some sophisticated hard negative techniques."
-  },
-  {
-   "section": "Results",
-   "heading": "ContrieverFT shows performance advantages on",
-   "page": 5,
-   "text": "FiQA and DBPedia. These involve retrieval of ﬁnancial posts or entities respectively. We believe the performance difference can be attributed to the"
-  },
-  {
-   "section": "Results",
-   "heading": "ContrieverFT shows performance advantages on",
+   "section": "Method",
+   "heading": "4.3 Low Resource Retrieval",
    "page": 6,
    "text": "Table 3: MRR@100 on Mr.Tydi. Best performing w/o relevance and overall system(s) are marked bold."
   },
   {
-   "section": "Results",
-   "heading": "ContrieverFT shows performance advantages on",
+   "section": "Method",
+   "heading": "4.3 Low Resource Retrieval",
    "page": 6,
    "text": "under-speciﬁcation of the instruction; more elaborative instructions may help."
   },
   {
    "section": "Method",
-   "heading": "Multilingual setup poses several additional chal-",
+   "heading": "4.4 Multilingual Retrieval",
    "page": 6,
-   "text": "lenges to HyDE. The small-sized contrastive encoder gets saturated as the number of languages scales (Conneau et al., 2020; Izacard et al., 2021)."
+   "text": "Multilingual setup poses several additional challenges to HyDE. The small-sized contrastive encoder gets saturated as the number of languages scales (Conneau et al., 2020; Izacard et al., 2021). Meanwhile, our generative LLM faces an opposite issue: with languages of not as high resource as English or French, the high capacity LLM can get under-trained (Hoffmann et al., 2022)."
   },
   {
    "section": "Method",
-   "heading": "Meanwhile, our generative LLM faces an opposite",
-   "page": 6,
-   "text": "issue: with languages of not as high resource as English or French, the high capacity LLM can get under-trained (Hoffmann et al., 2022)."
-  },
-  {
-   "section": "Method",
-   "heading": "Meanwhile, our generative LLM faces an opposite",
+   "heading": "4.4 Multilingual Retrieval",
    "page": 6,
    "text": "Nevertheless, in Table 3, we still ﬁnd HyDE able to improve the mContriever model. It can outperform non-Contriever models ﬁne-tuned on and transferred from MS-MARCO. On the other hand, we do observe some margins between HyDE and ﬁne-tuned mContrieverFT. Since HyDE and mContrieverFT use similar contrastive encoders, we hypothesize this is because the non-English languages we considered are under-trained in both pre-training and instruction learning stages."
   },
@@ -447,16 +396,10 @@
    "section": "Results",
    "heading": "41.8 ContrieverFT",
    "page": 6,
-   "text": "models bring improvement to the unsupervised"
+   "text": "models bring improvement to the unsupervised Contriever, with larger models bringing larger improvements. At the time when this paper is written, the Cohere model is still experimental without much detail disclosed. We can only tentatively hypothesize that training techniques may have also played some role in the performance difference."
   },
   {
-   "section": "Method",
-   "heading": "Contriever, with larger models bringing larger",
-   "page": 6,
-   "text": "improvements. At the time when this paper is written, the Cohere model is still experimental without much detail disclosed. We can only tentatively hypothesize that training techniques may have also played some role in the performance difference."
-  },
-  {
-   "section": "Method",
+   "section": "Results",
    "heading": "5.2 HyDE with Fine-tuned Encoder",
    "page": 6,
    "text": "To begin with, HyDE with ﬁne-tuned encoder is not the intended usage: HyDE is more powerful and irreplaceable when few relevance labels are present. Here we are interested to ﬁnd out if and how HyDE embedding can affect ﬁne-tuned encoders. In Table 4, we see that less powerful instruction LMs can negatively impact the overall performance of the ﬁne-tuned retriever. (To remind our readers, ContrieverFT is in-domain supervisedly ﬁne-tuned for TREC DL19/20). The performance degradations remain small. On the other hand, we also observe the InstructGPT model able to further bring up the performance, especially on DL19. This suggests that there may still exist certain factors not captured by the ﬁne-tuned encoder but only by the generative model."

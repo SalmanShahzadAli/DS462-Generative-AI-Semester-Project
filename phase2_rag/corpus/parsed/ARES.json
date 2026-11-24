@@ -4,6 +4,9 @@
  "title": "ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems",
  "year": 2023,
  "pages": 17,
+ "events": [
+  "References heading on p9"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",

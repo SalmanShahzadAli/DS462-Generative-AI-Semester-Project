@@ -4,6 +4,9 @@
  "title": "AdaLoRA: Adaptive Budget Allocation for Parameter-Efficient Fine-Tuning",
  "year": 2023,
  "pages": 17,
+ "events": [
+  "References heading on p11"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",

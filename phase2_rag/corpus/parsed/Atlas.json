@@ -4,6 +4,9 @@
  "title": "Atlas: Few-shot Learning with Retrieval Augmented Language Models",
  "year": 2022,
  "pages": 33,
+ "events": [
+  "References heading on p19"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",

@@ -4,6 +4,9 @@
  "title": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
  "year": 2019,
  "pages": 13,
+ "events": [
+  "References heading on p10"
+ ],
  "paragraphs": [
   {
    "section": "Abstract",
