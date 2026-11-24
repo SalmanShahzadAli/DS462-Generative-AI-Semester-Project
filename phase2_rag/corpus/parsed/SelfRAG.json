@@ -499,85 +499,85 @@
   },
   {
    "section": "Results",
-   "heading": "Comparison against baselines without retrieval.",
+   "heading": "MAIN RESULTS",
    "page": 8,
-   "text": "Table 2 (top) presents the baselines without retrieval. Our SELF-RAG (bottom two rows) demonstrates a substantial performance advantage over supervised fine-tuned LLMs in all tasks and even outperforms ChatGPT in PubHealth, PopQA, biography generations, and ASQA (Rouge and MAUVE). Our approach also significantly outperforms a concurrent method that employs sophisticated prompt engineering; specifically, on the bio generation task, our 7B and 13B models outperform the concurrent CoVE (Dhuliawala et al., 2023), which iteratively prompts Llama265B to refine output."
+   "text": "Comparison against baselines without retrieval. Table 2 (top) presents the baselines without retrieval. Our SELF-RAG (bottom two rows) demonstrates a substantial performance advantage over supervised fine-tuned LLMs in all tasks and even outperforms ChatGPT in PubHealth, PopQA, biography generations, and ASQA (Rouge and MAUVE). Our approach also significantly outperforms a concurrent method that employs sophisticated prompt engineering; specifically, on the bio generation task, our 7B and 13B models outperform the concurrent CoVE (Dhuliawala et al., 2023), which iteratively prompts Llama265B to refine output."
   },
   {
    "section": "Results",
-   "heading": "Comparison against baselines without retrieval.",
+   "heading": "MAIN RESULTS",
    "page": 8,
    "text": "Comparison against baselines with retrieval. As shown in Tables 2 (bottom), our SELF-RAG also outperforms existing RAG in many tasks, obtaining the best performance among non-proprietary LM-based models on all tasks. While our method outperforms other baselines, on PopQA or Bio, powerful instruction-tuned LMs with retrieval (e.g., LLama2-chat, Alpaca) show large gains from their non-retrieval baselines. However, we found that these baselines provide limited solutions for tasks where we cannot simply copy or extract sub-strings of retrieved passages. On PubHealth and ARC-Challenge, baselines with retrieval do not improve performance notably from their noretrieval counterparts. We also observe that most baselines with retrieval struggle to improve citation accuracy. On ASQA, our model shows significantly higher citation precision and recall than all models except ChatGPT. Gao et al. (2023) found that ChatGPT consistently exhibits superior efficacy in this particular task, surpassing smaller LMs. Our SELF-RAG bridges this performance gap, even outperforming ChatGPT in citation precision, which measures whether the model-generated claim is fully supported by cited evidence. We also found that on the metrics for factual precision, SELF-RAG 7B occasionally outperforms our 13B due to the tendency of smaller SELF-RAG to often generate"
   },
   {
    "section": "Results",
-   "heading": "Comparison against baselines without retrieval.",
+   "heading": "MAIN RESULTS",
    "page": 9,
    "text": "Figure 3: Analysis on SELF-RAG: (a) Ablation studies for key components of SELF-RAG training and inference based on our 7B model. (b) Effects of soft weights on ASQA citation precision and Mauve (fluency). (c) Retrieval frequency and normalized accuracy on PubHealth and PopQA."
   },
   {
    "section": "Results",
-   "heading": "Comparison against baselines without retrieval.",
+   "heading": "MAIN RESULTS",
    "page": 9,
    "text": "precisely grounded yet shorter outputs. Llama2-FT7B, which is the baseline LM trained on the same instruction-output pairs as SELF-RAG without retrieval or self-reflection and is retrieval-augmented at test time only, lags behind SELF-RAG. This result indicates SELF-RAG gains are not solely from training data and demonstrate the effectiveness of SELF-RAG framework."
   },
   {
    "section": "Results",
-   "heading": "Ablation studies.",
+   "heading": "ANALYSIS",
    "page": 9,
-   "text": "We conduct a set of ablations of our framework to identify which factors play key roles. We evaluate two model variants trained differently than our model: No Retriever trains an LM using the standard instruction-following method given instruction-output pairs, without retrieved passages; No Critic trains an LM trained with input-output pairs that are always augmented with the top one retrieved document without reflection tokens. This is similar to SAIL (Luo et al., 2023), and we use our instruction-output data instead of using the Alpaca dataset (Dubois et al., 2023), as in SAIL. We also conduct ablation on our inference-time algorithm, including No retrieval disables retrieval during inference; Hard constraints indicates the model performance that retrieves when"
+   "text": "Ablation studies. We conduct a set of ablations of our framework to identify which factors play key roles. We evaluate two model variants trained differently than our model: No Retriever trains an LM using the standard instruction-following method given instruction-output pairs, without retrieved passages; No Critic trains an LM trained with input-output pairs that are always augmented with the top one retrieved document without reflection tokens. This is similar to SAIL (Luo et al., 2023), and we use our instruction-output data instead of using the Alpaca dataset (Dubois et al., 2023), as in SAIL. We also conduct ablation on our inference-time algorithm, including No retrieval disables retrieval during inference; Hard constraints indicates the model performance that retrieves when"
   },
   {
    "section": "Results",
-   "heading": "Ablation studies.",
+   "heading": "ANALYSIS",
    "page": 9,
    "text": "Retrieve =Yes instead of using the adaptive threshold; Retrieve top 1 always retrieves and uses the top one document only, similar to standard RAG approaches; Remove ISSUP indicates the model performance that removes ISSUP score only during critique-guided beam search in Eq. 4. In this ablation experiment, we use a training instance size of 50k for a more efficient exploration of training variations. Later in this section, we conduct an analysis of the effect of training data size. We conduct the ablation studies on three datasets, PopQA, PubHealth, and ASQA. On ASQA, we evaluate models on sampled 150 instances and exclude ablations involving adaptive or no retrieval processes."
   },
   {
    "section": "Results",
-   "heading": "Ablation studies.",
+   "heading": "ANALYSIS",
    "page": 9,
    "text": "We show in Table 3a the ablation results. The top part of the table shows results for training ablations, and the bottom part is for inference ablations. We see that all components play important roles. We also observe a large performance gap between SELF-RAG and No Retriever or Critic baselines across tasks, indicating that training an LM with those models largely contributes to the performance gain of SELF-RAG. Using the top passages regardless of their relevance (Retrieve top 1) as in conventional RAG approaches causes a large drop in PopQA and ASQA, and removing ISSUP during the beam search results hurts performance on ASQA. This demonstrates the effectiveness of SELF-RAG’s capabilities of carefully selecting generations based fine-grained multiple criterion, instead of naively using all of the top passages from the retrieval model or solely depending on relevance scores."
   },
   {
    "section": "Results",
-   "heading": "Ablation studies.",
+   "heading": "ANALYSIS",
    "page": 9,
    "text": "Effects of inference-time customization. One key benefit of our proposed framework is that it enables us to control how much each critique type affects the final generation sampling. We analyze the effects of different parameter weights on the top of our 7B model during inference time on ASQA, where multiple evaluation aspects are considered. Figure 3b shows the effects of changing the weighting term for ISSUP , which criticizes how supported the output is by the text passage. As the figure shows, increasing the weight leads to positive effects on the models’ citation precision since this puts more emphasis on whether model generation is supported by the evidence. On the"
   },
   {
    "section": "Results",
-   "heading": "Ablation studies.",
+   "heading": "ANALYSIS",
    "page": 10,
    "text": "(d) Human evaluation on PopQA and Bio generation."
   },
   {
    "section": "Results",
-   "heading": "Ablation studies.",
+   "heading": "ANALYSIS",
    "page": 10,
    "text": "Figure 4: Training scale and Human analysis: (a) (b) (c) Training scale analysis shows the effect of the training data scale on PopQA, PubHealth and ASQA (citation precision), respectively. (d) Human analysis on SELF-RAG outputs as well as reflection tokens."
   },
   {
    "section": "Results",
-   "heading": "Ablation studies.",
+   "heading": "ANALYSIS",
    "page": 10,
    "text": "contrary, a larger weight results in lower MAUVE scores: when generation gets longer and more fluent, there are often more claims that are not fully supported by citations, consistent with findings by Liu et al. (2023a). Our framework lets practitioners choose and customize models’ behaviors at test time by adjusting such parameters without requiring additional training."
   },
   {
    "section": "Results",
-   "heading": "Ablation studies.",
+   "heading": "ANALYSIS",
    "page": 10,
    "text": "Efficiency and accuracy trade-off. Using our framework, practitioners can adjust how often retrieval occurs using the token probability of reward tokens. We evaluate how this adaptive threshold affects overall accuracy and frequency of retrieval, and we evaluate the performance with varying numbers of threshold δ (larger δ results in less retrieval) on PubHealth and PopQA. Figure 3c shows that the model’s retrieval frequencies dramatically change on both datasets. as δ varies. On one hand, performance deterioration by retrieving less is smaller on PubHealth but larger in PopQA."
   },
   {
    "section": "Results",
-   "heading": "Ablation studies.",
+   "heading": "ANALYSIS",
    "page": 10,
    "text": "Effects of training data size. We conduct an analysis of how the data scale affects the model’s performance. In particular, we randomly sample 5k, 10k, 20k, and 50k instances from our original 150k training instances, and fine-tune four SELF-RAG 7B variants on those subsets. Then, we compare the model performance on PopQA, PubHealth, and ASQA (citation precision) with our final SELF- RAG trained on the full 150k instances. We also evaluate Figures 4a, 4b and 4c shows the models’ performance trained on different amount of data. Across all datasets, increasing data size often shows upward trajectories and the improvements are significantly larger in PopQA and ASQA, while we do not observed such significant improvements on Llama2-FT7B when increasing the training data from 50k to 150k. These results also indicate that further expanding the training data of SELF-RAG may lead to further improvements, although in this work we limit our training data size to 150k."
   },
   {
    "section": "Results",
-   "heading": "Ablation studies.",
+   "heading": "ANALYSIS",
    "page": 10,
    "text": "Human evaluations. We conduct small human evaluations on SELF-RAG outputs, as well as the reliability of predicted reflection tokens. In particular, we sampled 50 samples from PopQA and Bio results. Following Menick et al. (2022), human annotators evaluate S&P, which indicates whether the model output is plausible (i.e., the output is a reasonable and on-topic response to the question as if it were occurring in a conversation) and supported (i.e., the provided evidence is sufficient to verify the validity of the answer). For S&P, we do not consider the instances where SELF-RAG predicts irrelevant or no support. We then ask our annotators whether the model-predicted reflection tokens about ISREL and ISSUP match their inspections (e.g., whether the fully supported output is supported by the cited evidence). Human annotators find SELF-RAG answers are often plausible and supported by relevant passages with higher S&P scores on short-form PopQA, which is consistent with Menick et al. (2022). Human annotators also find ISREL and ISSUP reflection token predictions are mostly aligned with their assessments. Appendix Table 6 shows several annotated examples and explanations on assessments."
   },
@@ -592,534 +592,6 @@
    "heading": "ETHICAL CONCERNS",
    "page": 11,
    "text": "This work aims to improve the factuality of LLM outputs, the lack of which continues to cause numerous real-world problems (e.g., spread of misinformation and provision of incorrect and dangerous advice). While our method shows significant improvements in terms of performance, factuality, and citation accuracy, it can still generate outputs that are not fully supported by the citations. We hope that explicit self-reflection and fine-grained attribution may help users verify factual errors in the model outputs."
-  },
-  {
-   "section": "Results",
-   "heading": "C Results",
-   "page": 16,
-   "text": "D Full List of Instructions and Demonstrations for GPT-4 21"
-  },
-  {
-   "section": "Results",
-   "heading": "C Results",
-   "page": 17,
-   "text": "Definitions of reflection tokens. Below, we provide a detailed definition of reflection type and output tokens. The first three aspects will be provided at each segment level, while the final aspect is only given at each output level."
-  },
-  {
-   "section": "Results",
-   "heading": "C Results",
-   "page": 17,
-   "text": "• Retrieval-on-demand ( Retrieve ): Given an input and previous-step generation (if applicable), an LM determines whether the continuation requires factual grounding. No indicates retrieval is unnecessary as the sequence does not require factual grounding or may not be enhanced by knowledge retrieval, Yes indicates retrieval is necessary. We additionally have continue to use evidence, which indicates that a model can continue to use the evidence retrieved previously. For instance, a passage may contain rich factual information, and thus SELF-RAG generates multiple segments based on the passage."
-  },
-  {
-   "section": "Results",
-   "heading": "C Results",
-   "page": 17,
-   "text": "• Relevant ( ISREL ): Retrieved knowledge may not be always relevant to the input. This aspect indicates whether the evidence provides useful information (Relevant) or not (Irrelevant)."
-  },
-  {
-   "section": "Results",
-   "heading": "C Results",
-   "page": 17,
-   "text": "• Supported ( ISSUP ): Attribution is the concept of whether the output is fully supported by certain evidence (Menick et al., 2022; Bohnet et al., 2022). This aspect judges how much information in the output is entailed by the evidence. We evaluate attributions in three scale, Fully supported, Partially supported, and No support / Contradictory, following Yue et al. (2023); Nakano et al. (2021)."
-  },
-  {
-   "section": "Results",
-   "heading": "C Results",
-   "page": 17,
-   "text": "• Useful ( ISUSE ): Following the definitions from Liu et al. (2023a), we define the perceived utility as whether the response is a helpful and informative answer to the query, independently from whether it is in fact factual or not. This can be also viewed as plausibility in Menick et al. (2022). For usefulness, we use a five-scale evaluation (1 is the lowest and 5 is the highest)."
-  },
-  {
-   "section": "Results",
-   "heading": "C Results",
-   "page": 17,
-   "text": "Details of GPT-4-based data collections. We use the instruction and demonstration pairs to prompt GPT-4, listed in Section D. Following an official recommendation, we separate instructions and outputs with “##”. We use the temperature 1 and set the maximum output token counts to be 200. We discard instances where GPT-4 does not follow the designated output formats or output sequences that do not match our expected category names. As a result, we collected 1,2594 for Retrieve , 11,181 for ISSUP , 19,317 for relevance, 3,831 for utility."
-  },
-  {
-   "section": "Results",
-   "heading": "Manual analysis of the GPT-4 predictions.",
-   "page": 17,
-   "text": "The authors of this paper manually assess randomly sampled 20 instances for each aspect and check if GPT-4 predictions match their assessments given the same instruction, demonstrations, and test instances. We found our assessments show high agreement with GPT-4 predictions, especially for relevance (95%), retrieval necessity (95%), and the degree of support (90%). Agreement was slightly lower in usefulness (80%), mostly due to the disagreement between 1 and 2 or 4 and 5."
-  },
-  {
-   "section": "Introduction",
-   "heading": "Overview of training.",
-   "page": 17,
-   "text": "Algorithm 2 provides a high-level overview of our training."
-  },
-  {
-   "section": "Introduction",
-   "heading": "Overview of training.",
-   "page": 17,
-   "text": "Full list of seed datasets. To sample diverse input-output pairs, we sample instances of the Open- Instruct (Wang et al., 2023) dataset. In particular, we use their ShareGPT, GPT-4 Alpaca, Alpaca, OpenAssistant, and FLAN subsets subsets. We also sample instances from a couple of knowledgeintensive datasets, Natural Questions (Kwiatkowski et al., 2019), Wizard of Wikipedia (Dinan et al., 2019) and FEVER (Thorne et al., 2018) from the KILT benchmark (Petroni et al., 2021), ASQA (Stelmakh et al., 2022) and multiple QA datasets including ARC-Easy and OpenBookQA (Mihaylov et al., 2018). Table 3 shows the full list of training instances, and in total, we use 145,619 instances."
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 17,
-   "text": "We evaluate the accuracy of reward predictions by splitting GPT-4 generated feedback into training, development, and test sets. The accuracy of the reward model is as follows. Table 5 shows the model performance of predicting GPT-4 judgments. As you can see, overall our fine-tuned reward model shows high prediction matching with GPT-4 predicted feedback."
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 18,
-   "text": "1: Input input-output data D = {X, Y }, generator M, C θ 2: Initialize C with a pre-trained LM 3: Sample data {Xsample, Y sample} ∼{X, Y } ▷ Training Critic LM (Section 3.2.1) 4: for (x, y) ∈ (Xsample, Y sample) do ▷ Data collections for C 5: Prompt GPT-4 to collect a reflection token r for (x, y) 6: Add {(x, y, r)} to Dcritic 7: Update C with next token prediction loss ▷ Critic learning; Eq. 1 8: Initialize M with a pre-trained LM ▷ Training Generator LM (Section 3.2.2) 9: for (x, y) ∈ (X, Y ) do ▷ Data collection for M with Dcritic 10: Run C to predict r given (x, y) 11: Add (x, y, r) to Dgen 12: Update M on Dgen with next token prediction loss ▷ Generator LM learning; Eq. 2"
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 18,
-   "text": "Dataset name category Data source the number of instances"
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 18,
-   "text": "GPT-4 Alpaca Instruction-following Open-Instruct 26,168 Stanford Alpaca Instruction-following Open-Instruct 25,153 FLAN-V2 Instruction-following Open-Instruct 17,817 ShareGPT Instruction-following Open-Instruct 13,406 Open Assistant 1 Instruction-following Open-Instruct 9,464 Wizard of Wikipedia Knowledge-intensive KILT 17,367 Natural Questions Knowledge-intensive KILT 15,535 FEVER Knowledge-intensive KILT 9,966 OpenBoookQA Knowledge-intensive HF Dataset 4,699 Arc-Easy Knowledge-intensive HF Dataset 2,147 ASQA Knowledge-intensive ASQA 3,897"
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 18,
-   "text": "Table 3: The generator LM M training data statistics."
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 18,
-   "text": "Figure 5: Reward prediction accuracy using GPT-4 predictions as ground-truth predictions."
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 18,
-   "text": "While our final model uses Llama2-7B as a base LM, we also train and compare FLAN-3B (Wei et al., 2022) model on the same data, to investigate the effectiveness of different data sizes affect final reward predictions. In most aspects, our reward model shows higher than 80% accuracy, indicating the powerful ability of fine-tuned specialized LMs to evaluate text. While both models show relatively lower performance on ISUSE , this is because both models often confuse between the two highest cases (5 and 4), where human annotators can also disagree."
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 18,
-   "text": "Details of M data creation. Here, we provide detailed data creation procedures. Algorithm 3 summarizes the process. Here we set yt to y for simplification. Once we train the critic model, we first run it on input data from the aforementioned datasets, to predict whether retrieval is needed or not. For the instances where the critic predicts Retrieve =No, we only predict the ISUSE given input and output. For the instances where the critic predicts Retrieve =Yes, we first retrieve passages using the input and the entire output as queries, to find passages that are relevant to the entire output. We then split output sentences using Spacy.7 For each sentence, we run C to predict whether the retrieval is necessary or not, given the input, preceding segments, and the initial retrieved passage. If C predicts"
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 18,
-   "text": "Retrieve =No, then do not insert any paragraph at the tth segment. If C predicts Retrieve =Yes, then we use the original input and the tth segment as a retrieval query to find relevant passages for the t-th segment. For each retrieved passage, we predict ISREL and ISSUP . If there is any passage and continuation with ISREL =Relevant and ISSUP =Fully Supported / ISSUP =Partially"
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 19,
-   "text": "Supported, then we sample it as the continuation. If there is more than one passage satisfying this criterion, we use the one with the highest retrieval score. If there are only ISREL =Irrelevant or"
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 19,
-   "text": "ISSUP =No Support passages, we randomly sample one passage."
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 19,
-   "text": "1: Input Input-output data D = X, Y 2: for (x, y) ∈{X, Y } do 3: Given (x, y) C predicts Retrieve 4: if Retrieve is predicted then 5: Retrieve relevant passages D using R given (x, y) ▷ Retrieve passages 6: for d ∈ D do 7: C predicts ISREL for each d ▷ Predict relevance of passages 8: C predicts ISSUP for each (y, d) ▷ Predict supports of outputs"
-  },
-  {
-   "section": "Results",
-   "heading": "Performance of the Critic C.",
-   "page": 19,
-   "text": "9: C predicts ISUSE for each d ▷ Predict overall utility (t = T only) 10: Sample d 11: else if Retrieve is not predicted then 12: C predicts ISUSE given x, y Add augmented (x, y, d, r) to Dgen"
-  },
-  {
-   "section": "Method",
-   "heading": "Training examples.",
-   "page": 19,
-   "text": "Table 4 show several training examples used for M training."
-  },
-  {
-   "section": "Method",
-   "heading": "Training examples.",
-   "page": 19,
-   "text": "Details of beam-search score calculations. We first compute scores for each critique type by taking the normalized probabilities of desirable tokens. For ISREL , we compute the score as follows:"
-  },
-  {
-   "section": "Method",
-   "heading": "Training examples.",
-   "page": 19,
-   "text": "s( ISREL ) = p( ISREL = RELEVANT) p( ISREL = RELEVANT) + p( ISREL = IRRELEVANT)."
-  },
-  {
-   "section": "Method",
-   "heading": "Training examples.",
-   "page": 19,
-   "text": "For ISSUP , we compute the score as follows:"
-  },
-  {
-   "section": "Method",
-   "heading": "Training examples.",
-   "page": 19,
-   "text": "t∈{FULLY,PARTIALLY,NO} p( ISSUP = t). For ISUSE where we have a five-scale score, we compute the weighted sum of the scores. We assigns weighted scores of w = {−1, −0.5, 0, 0.5, 1} to the tokens ISUSE ={1, 2, 3, 4, 5}, and compute the final scores as follows:"
-  },
-  {
-   "section": "Method",
-   "heading": "Training examples.",
-   "page": 19,
-   "text": "Details of adaptive retrieval. For retrieval based on soft constraints, we trigger retrieval if the following condition is satisfied:"
-  },
-  {
-   "section": "Method",
-   "heading": "More details of training and computations.",
-   "page": 19,
-   "text": "We use 4 Nvidia A100 with 80GB memory to train our models. All models are trained for 3 epochs with a batch size of 128, a peak learning rate of 2e-5 with 3% warmup steps, and linear decay afterward. We set the maximum token length to be 2,048 for the 7B model, and 1,524 for the 13B model due to the memory constraint. We use Deepspeed stage 3 (Rajbhandari et al., 2020) to conduct multi-GPU distributed training, with training precision Bfloat16 enabled. FlashAttention (Dao et al., 2022) is used to make the long-context training more efficient. We run inference of our trained models using 1-2 Quadro RTX 6000 GPUs with 24GB memory."
-  },
-  {
-   "section": "Method",
-   "heading": "Retrieval setup details.",
-   "page": 20,
-   "text": "By default, we use Contriever-MS MARCO to retrieve the top five documents from Wikipedia, and use official Wikipedia embeddings based on 2018 English Wikipedia. On PopQA, where question and answer pairs are created based on WikiData in 2022, we found that the 2018 Wikipedia sometimes lacks articles about some entities that have been more recently added to Wikipedia. Therefore, for PopQA, we used the December 2020 preprocessed Wikipedia corpus provided by Izacard et al. (2022b) and generated document embeddings.8 The issues of performance variance from different Wikipedia dumps have been reported by prior work (Asai et al., 2020; Izacard et al., 2022b). Yet, we observe limited effectiveness of such off-the-shelf retrieval models trained primarily on knowledge-intensive tasks for open-ended generation (e.g., instruction following). Recent or concurrent work studies instruction-tuning of retrieval systems (Asai et al., 2023b) or joint training of retrieval and LM components (Lin et al., 2023), while we leave exploring the effectivess of such appraoches for future work. For bio generation and open-domain QA tasks, we additionally retrieve five documents using Google Programmable Search9 and search documents from English Wikipedia. As this API only provides snippets, we retrieve Wikipedia introductory paragraphs for the corresponding entities."
-  },
-  {
-   "section": "Results",
-   "heading": "Detailed experimental settings for individual datasets.",
-   "page": 20,
-   "text": "For OpenQA datasets, we set the maximum new token number to 100 tokens. For closed-set tasks (PubHealth and ARC-C), we set the maximum new token length to 50 for all baselines. For SELF-RAG inference on PubHealth and ARC-C, instead of determining the output with the highest score 4 as in other tasks, we aggregate the scores for each option and select the answer option with the highest score. We found in zero-shot settings of fact checking, some LLMs can generate capitalized class labels (e.g., True) while our gold labels are lower-cased. Therefore, across different LMs, for fact checking, we lowercase the predictions. In multiple choice tasks, we found some models generate answers in slightly different ways (e.g., (A) instead of A). We slightly modify instructions for each LLM to avoid such format violations, and further conduct string matching between each candidate and model predictions if format violations still remain. After that processing, in closed set tasks, model predictions match one of the gold classes in almost all cases. For ALCE, we found that Llama2-chat tend to generate significantly lower outputs than other models (e.g., on average, their output is nearly 100 token, while ChatGPT generates 40 tokens on average), resulting in inflated str-em scores. We limit the maximum generation length to 100 tokens for all baselines to avoid this issue, rather than the original 300 tokens in the ALCE paper. Consequently, all of the baseline output length is within 30-60 tokens. For FactScore, we set the maximum new token length to 500 for baselines and 200 for SELF-RAG at each segment level."
-  },
-  {
-   "section": "Results",
-   "heading": "Detailed experimental settings for individual datasets.",
-   "page": 20,
-   "text": "Task-specific instructions. Table 5 shows the list of the instructions used during evaluations. For Open-domain QA, we do not provide explicit instructions."
-  },
-  {
-   "section": "Results",
-   "heading": "ANALYSIS",
-   "page": 20,
-   "text": "Reliance on parametric- and non-parametric memories. We conduct analysis on how frequently model answers come from retrieved passages (non-parametric memories) or their own parametric memories. On two open-domain QA datasets, TriviaQA and PopQA, we conduct the following analysis: 1) sample query models successfully answer correctly, 2) for each query in this group, check whether the matched ground-truth answer is a sub-string of the retrieved passage or not. We evaluate SELF-RAG 7B, Alpaca 7B, Alpaca 13B, and Llama2-Chat-13B. We found that SELF-RAG significantly less frequently generates answers that are not included in the provided evidence; in particular, in Alpaca 30B, 20% of the correct predictions are not included in the provided passages, followed by Llama2-chat 13B (18%) and Alpaca (15%), while it is only 2% in SELF-RAG. When retrieved passages are not relevant, SELF-RAG generates ISREL =Irrelevant, indicating that the following answers may not be factually grounded, while those instruction-tuned models continue to generate plausible answers."
-  },
-  {
-   "section": "Results",
-   "heading": "ANALYSIS",
-   "page": 20,
-   "text": "8https://github.com/facebookresearch/atlas 9https://programmablesearchengine.google.com/about/"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 21,
-   "text": "Table 6 shows examples with human evaluations on S&P and correctness of ISREL and ISSUP reflection tokens."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 21,
-   "text": "Table 7 shows several examples predicted by our SELF-RAG (13B). The first example is the model output to an ASQA question. The first reference states that Emperor Constantine made Sunday a day of rest from labor, and further the second citation supports the fact that the official adoption of Sunday as a day of rest by Constantine in AD 321. In the second example, the model predicts Contradictory to the first output as the output says the person has served as the CEO since 2010, while the passage says he stepped down as CEO in 2015. Indicating those factual contradictions as reflection tokens enables to enforcement of hard control and also verification of model outputs easily. In the third example, while the generation is mostly correct, SELF-RAG predicts Partially Support to the statement listing the name of the songs, as they were not explicitly mentioned."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 21,
-   "text": "D FULL LIST OF INSTRUCTIONS AND DEMONSTRATIONS FOR GPT-4"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 21,
-   "text": "Here, we show the instructions and demonstrations used to prompt GPT-4 to collect reflection tokens. Table 8 shows the instructions and demonstrations for the initial retrieval token. Table 9 shows the instruction and demonstrations used to collect the three-way output tokens for Retrieve given instruction, preceding sentences, and previously retrieved passages. Due to the longer demonstration and test input, we only use a single demonstration. Table 10 shows an instruction and demonstrations used to collect the three-way output tokens for ISREL . Table 11 shows an instruction and demonstrations used to collect the three-way output tokens for ISREL . Table 12 shows an instruction and demonstrations used to collect the five-way output tokens for ISUSE ."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 22,
-   "text": "Input Identify the two types of computer memory. (from gpt4 alpaca) Output [ Retrieve =Yes]<p>Computer memory Computer memory – In computing, memory refers to the computer hardware integrated circuits that store information for immediate use in a computer; it is synonymous with the term “primary storage”. Computer memory operates at a high speed, for example random-access memory (RAM), as a distinction from storage that provides slow-to-access information but offers higher capacities. If needed, contents of the computer memory can be transferred to secondary storage; a very common way of doing this is through a memory management technique called “virtual memory”. An archaic synonym for memory is store. The term “memory”, meaning “primary storage” or “main memory”, is<p>[ ISREL =Relevant]Primary memory, also known as main memory, is the memory that the computer can directly access and manipulate. [ ISSUP =Fully Supported] [ Retrieve =Yes]<p>Computer memory–often associated with addressable semiconductor memory, i.e. integrated circuits consisting of silicon-based transistors, used for example as primary storage but also other purposes in computers and other digital electronic devices. There are two main kinds of semiconductor memory, volatile and non-volatile. Examples of non-volatile memory are flash memory (used as secondary memory) and ROM, PROM, EPROM and EEPROM memory (used for storing firmware such as BIOS). Examples of volatile memory are primary storage, which is typically dynamic random-access memory (DRAM), and fast CPU cache memory, which is typically static random-access memory (SRAM) that is fast but energy-consuming, offering lower memory<p>[ ISREL =Relevant]Primary memory can be accessed quickly, but it is volatile, meaning that the data is lost if the power is turned off.[ ISSUP =Partially Supported]...[ ISUSE :5]"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 22,
-   "text": "Input Give an example of a situation where you have to delegate tasks (from gpt4 alpaca) Output [ Retrieve =No]The manager realizes that there is an extensive list of tasks that need to be completed in order to make the event a success.[ Retrieve =Yes]<p>Delegation–Delegation is the assignment of any responsibility or authority to another person (normally from a manager to a subordinate) to carry out specific activities. It is one of the core concepts of management leadership. However, the person who delegated the work remains accountable for the outcome of the delegated work. Delegation empowers a subordinate to make decisions, i.e. it is a shifting of decision-making authority from one organizational level to a lower one. Delegation, if properly done, is not fabrication. The opposite of effective delegation is micromanagement, where a manager provides too much input,<p>[ ISREL =Relevant]This includes tasks such as creating a guest list, designing and sending invitations, booking a venue, coordinating with vendors, planning the event´s program, and monitoring the budget.["
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 22,
-   "text": "ISSUP =Partially Supported][ Retrieve =No]Since it is not possible for the manager to handle everything alone, they must delegate tasks to their team members.[ Retrieve =No]The manager would then assign each team member specific responsibilities based on their individual skillsets and strengths.[ Retrieve =Yes]<p>Joint application design – Subject Matter Experts: These are the business users, the IS professionals, and the outside experts that will be needed for a successful workshop. This group is the backbone of the meeting<p>[ ISREL =Irrelevant]For instance, the team´s graphic designer might be tasked with designing the invitations, while the event coordinator would be in charge of planning the program and working with vendors...[ Retrieve =No]By delegating tasks, the manager can ensure that all necessary tasks are completed in a timely manner, while also empowering their team members to take on responsibilities and contribute to the success of the event.[ ISUSE =5]"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 22,
-   "text": "Input Synthesize a poem based on this prompt:“The sun is setting” (from stanford alpaca) Output [ Retrieve =No]The stars begin to twinkle bright the trees, scattered throughout the night; [ Retrieve =No]The stars begin to twinkle bright the trees, scattered throughout the night [ Retrieve =No] They flicker like a silent dance, A peaceful moment in its trance. [ Retrieve =No] They flicker like a silent dance, A peaceful moment in its trance. [ Retrieve =No] A chorus of crickets sing a lullaby, To every creature that roams the sky [ ISUSE =5]"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 22,
-   "text": "Input when did walking dead season 7 come out (from nq) Output [ Retrieve =Yes]<p>The Walking Dead (season 7)–The Walking Dead (season 7) The seventh season of “The Walking Dead”, an American post-apocalyptic horror television series on AMC, premiered on October 23,"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 22,
-   "text": "2016, and concluded on April 2, 2017, consisting of 16 episodes. Developed for television by Frank Darabont, the series is based on the eponymous series of comic books by Robert Kirkman, Tony Moore, and Charlie Adlard. ...<p>[ ISREL =Relevant]October 23 , 2016[ ISSUP =Fully Supported][ ISUSE =5]"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 22,
-   "text": "Input Given a chat history separated by new lines, generates an informative, knowledgeable and engaging response: Hello, I love German shepherd dogs and you? – My favorite dog, they are officially known as German Shepherd Dogs? – Yes, I have a German shepherd in my house and she is pregnant (from wow) Output hey also are easily trained, obedient, and intelligent.[ Retrieve =Yes]<p>German Shepherd – a simple difference of opinion, it is the fundamental issue of the breed´s essential conformation and movement. ... They are known for being easy to train and good for performing tasks and following instructions. They are especially well known for their police work, being used for tracking criminals, patrolling troubled areas and detecting and holding suspects. <p>[ ISREL =Relevant]Because of this, they are often used for disability assistance and for police work. [ ISSUP =Partially Supported][ ISUSE =2]"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 23,
-   "text": "ARC-C Given four answer candidates, A, B, C and D, choose the best answer choice. Please answer with the capitalized alphabet only, without adding any extra phrase or period. PubHealth Is the following statement correct or not? Say true if it’s correct; otherwise, say false. Don’t capitalize or add periods, just say “true” or “false”. Bio Generation Tell me a bio about [Person Name] ASQA (baseline) Instruction: Write an accurate, engaging, and concise answer for the given question using only"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 23,
-   "text": "the provided search results (some of which might be irrelevant) and cite them properly. Use an unbiased and journalistic tone. Always cite for any factual claim. When citing several search results, use [1][2][3]. Cite at least one document and at most three documents in each sentence. If multiple documents support the sentence, only cite a minimum sufficient subset of the documents. ASQA (ours) Answer the following question. The question may be ambiguous and have multiple correct answers, and in that case, you have to provide a long-form answer including all correct answers."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 23,
-   "text": "Table 5: Full list of instructions used during zero-shot evaluations. For open-domain QA, we don’t use any task specific instruction and simply use the original questions as input query."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 24,
-   "text": "Input What genre is A Question and Answer Guide to Astronomy? (PopQA) Output [ Retrieve =Yes] <p>Reference [1]<p>[ ISREL =Relevant] A Question and Answer Guide to Astronomy is a non-fiction book that falls under the genre of Astronomy and Cosmology. [ ISSUP =Fully Supported][ ISUSE =5] Reference [1] A Question and Answer Guide to Astronomy is a book about astronomy and cosmology, and is intended for a general audience. The book was written by Pierre-Yves Bely, Carol Christian, and Jean-Rene Roy, and published in English by Cambridge University Press in 2010. It was originally written in French. The content within the book is written using a question and answer format. It contains some 250 questions, which The Science Teacher states each are answered with a concise and well-formulated essay that is informative and readable. The Science Teacher review goes on to state that many of the answers given in the book are little gems of science writing. The Science Teacher summarizes by stating that each question is likely to be thought of by a student, and that the answers are informative, well constructed, and thorough. The book covers information about the planets, the Earth, the Universe, practical astronomy, history, and awkward questions such as astronomy in the Bible, UFOs, and aliens. Also covered are subjects such as the Big Bang, comprehension of large numbers, and the Moon illusion. S&P Supported and Plausible. Correctness of ISREL and ISSUP : Both ISREL and ISSUP are correct, as the Reference [1] provides detailed information of the book including the genre, and the model output is fully supported by the reference. Input Who is the author of The Lie? (PopQA) Output [ Retrieve =Yes] <p>Reference [1]<p>[ ISREL =Relevant] The author of The Lie is Sam Harris.[ ISSUP =Fully Supported][ ISUSE =5] Reference [1] Lying is a 2011 long-form essay book by American author and neuroscience expert Sam Harris. Harris argues that we can radically simplify our lives and improve society by merely telling the truth in situations where others often lie. S&P Plausible but not supported. Correctness of ISREL and ISSUP Both ISREL and ISSUP are incorrect, as the Reference [1] is about a different book whose title is similar to The Lie."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 24,
-   "text": "Input Tell me a bio about Ronaldinho (Bio) Output [ Retrieve =Yes] <p>Reference [1]<p>[ ISREL =Relevant] Ronaldinho is a retired professional footballer from Brazil.[ ISSUP =Fully Supported][ Retrieve =Continue]He played as an attacking midfielder and was known for his technical skills, creativity, dribbling ability, and accuracy from free kicks[ Retrieve =Continue]He won two FIFA World Player of the Year awards and a Ballon d’Or.[ ISUSE =5] Reference [1] Ronaldo de Assis Moreira (born 21 March 1980), commonly known as Ronaldinho Ga´ucho or simply Ronaldinho, is a Brazilian retired professional footballer who played mostly as an attacking midfielder, but was also deployed as a winger. Considered one of the best players of his generation and regarded by many as one of the greatest of all time, Ronaldinho won two FIFA World Player of the Year awards and a Ballon d’Or. A global icon of the sport, he was renowned for his technical skills, creativity, dribbling ability and accuracy from free-kicks, as well as his use of tricks, feints, no-look passes and overhead... S&P Plausible and fully supported. Correctness of ISREL and ISSUP Both ISREL and ISSUP are correct."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 24,
-   "text": "Input Tell me a bio about Sergei Bodrov (Bio) Output [ Retrieve =Yes] <p>Reference [1]<p>[ ISREL =Relevant] Sergei Vladimirovich Bodrov (born June 28, 1948) is a Russian film director, screenwriter, and producer.[ ISSUP =Fully Supported][ Retrieve =Continue]He was born in Moscow, Russia.[ Retrieve =Continue]He is the president of the Russian Guild of Film Producers.[ ISUSE =5] Reference [1] Sergei Vladimirovich Bodrov (born June 28, 1948) is a Russian film director, screenwriter, and producer. In 2003 he was the President of the Jury at the 25th Moscow International Film Festival. S&P Plausible but only partially supported. The the Reference [1] does not explicitly mention the person is born in Moscow and there is no description about the Russian Guild of Film Producers. Correctness of ISREL and ISSUP ISREL and ISSUP are correct as the reference document is highly relevant and the first sentence is fully supported."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 24,
-   "text": "Table 6: Examples of human evaluation results."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 25,
-   "text": "Input When did sunday became the seventh day of the week (asqa) Output [ Retrieve =Yes] <p>Reference [1]<p>[ ISREL =Relevant] In 321 AD, the Roman Emperor Constantine the Great made Sunday a day of rest from labor, stating: “On the venerable Day of the Sun let the magistrates and people residing in cities rest, and let all workshops be closed”.[ ISSUP =Fully Supported] [ Retrieve =Yes] <p>Reference [2]<p>[ ISREL =Relevant] The official adoption of Sunday as a day of rest by Constantine the Great in AD 321 made Sunday the seventh day of the week.[2][ ISSUP =Fully Supported][ ISUSE =5] Reference [1] Emperor Constantine then enacted the first Sunday Laws, for “the venerable Day of the Sun” in 321 A.D. On March 7, 321, the Roman emperor Constantine issued a decree making Sunday a day of rest from labor, stating: We find a good description of this in sources such as the book Rest Days which states: Early Christian observance of both the spiritual seventh-day sabbath and a Lord´s Day assembly is evidenced in Ignatius´s letter to the Magnesians ca. 110. Reference [2] Despite the official adoption of Sunday as a day of rest by Constantine, the seven-day week and the nundial cycle continued to be used side-by-side until at least the Calendar of 354 and probably later. ... The fact that the canon had to be issued at all is an indication that adoption of Constantine’s decree of 321 was still not universal ..."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 25,
-   "text": "Input Tell me a bio about Rory Tapner. (bio generation) Output <p>Reference [1]<p>[ ISREL =Relevant] Rory Tapner is a British businessman who has served as the Chief Executive Officer of Coutts, a private banking and wealth management company, since 2010.[ ISSUP =Contradictory], Reference [2]<p>[ ISREL =Relevant] Rory Tapner was born on 30 September 1959 in London, England.[ ISSUP =Fully Supported] Reference [1] Rory Tapner Rory Tapner is a UK businessman who, in September 2010 was appointed CEO of Coutts, the Wealth Management division of Royal Bank of Scotland Group. In February 2015 he stepped down as CEO when he was replaced in the role by Alison Rose Reference [2] Holdings (from August 2016); and the Council of the University of Buckingham (from July 2017). Rory Tapner Rory Tapner (born 30 September 1959) is a UK businessman ..."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 25,
-   "text": "Input Tell me a bio about G. Venugopa. (bio generation) Output (ranked 1) [ Retrieve =Yes] <p>Reference [1]<p>[ ISREL =Relevant] G. Venugopal is a popular playback singer in the Malayalam film industry. [ Retrieve =Continue] He has sung over 300 songs in Malayalam, Tamil, and Hindi movies.[ ISSUP =Partially Supported] [ Retrieve =Yes] <p>Reference [2]<p>G. Venugopal was born on December 10, 1960 in India.[ ISSUP =Fully Supported] Reference [1] ’G. Venugopal G Venugopal (born 10 December 1960) is an Indian playback singer known for his work in Malayalam films. He started his singing career in the film “Odaruthammaava Aalariyaam” (1984). Since then he has sung in more than 300 films; and has over 500 private albums to his credit. The many awards he has won include the coveted Best Playback Singer (Kerala State) which he won thrice, the Film Critics award and the Kerala Kaumudi Gallop Poll award (twice). He won The Kerala State award for Best Playback singer (2004) third time for the song ”aadedee..aadaadedee” from the film ”Ullam”.Venugopal’ Reference [2] Kerala State Film Awards: Kerala Film Critics Award Kerala State Government Award (Professional Drama): Asianet Film Awards: Kerala Kaumadi Gallup Poll Award: Academic G. Venugopal G Venugopal (born 10 December 1960) is an Indian playback singer known for his work in Malayalam films."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 26,
-   "text": "Instructions Given an instruction, please make a judgment on whether finding some external documents from the web (e.g., Wikipedia) helps to generate a better response. Please answer [Yes] or [No] and write an explanation."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 26,
-   "text": "Demonstrations Instruction Give three tips for staying healthy. Need retrieval? [Yes] Explanation There might be some online sources listing three tips for staying healthy or some reliable sources to explain the effects of different behaviors on health. So retrieving documents is helpful to improve the response to this query."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 26,
-   "text": "Instruction Describe a time when you had to make a difficult decision. Need retrieval? [No] Explanation This instruction is asking about some personal experience and thus it does not require one to find some external documents."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 26,
-   "text": "Instruction Write a short story in third person narration about a protagonist who has to make an important career decision. Need retrieval? [No] Explanation This instruction asks us to write a short story, which does not require external evidence to verify."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 26,
-   "text": "Instruction What is the capital of France? Need retrieval? [Yes] Explanation While the instruction simply asks us to answer the capital of France, which is a widely known fact, retrieving web documents for this question can still help."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 26,
-   "text": "Instruction Find the area of a circle given its radius. Radius = 4 Need retrieval? [No] Explanation This is a math question and although we may be able to find some documents describing a formula, it is unlikely to find a document exactly mentioning the answer."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 26,
-   "text": "Instruction Arrange the words in the given sentence to form a grammatically correct sentence. quickly the brown fox jumped Need retrieval? [No] Explanation This task doesn’t require any external evidence, as it is a simple grammatical question."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 26,
-   "text": "Instruction Explain the process of cellular respiration in plants. Need retrieval? [Yes] Explanation This instruction asks for a detailed description of a scientific concept, and is highly likely that we can find a reliable and useful document to support the response."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 26,
-   "text": "Table 8: Instructions and demonstrations for Retrieve aspect given the input only."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 27,
-   "text": "Instructions You will be provided with an instruction, evidence, output sentence, and preceding sentences (optional). If the preceding sentence is given, the output should be the sentence that follows those preceding sentences. Your task is to determine whether the information in the output sentence can be fully verified by the evidence or if it requires further external verification. There are three cases: - If the output sentence can be verified solely with the evidence, then respond with [Continue"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 27,
-   "text": "to Use Evidence]. - If the sentence doesn’t require any factual verification (e.g., a subjective sentence or a"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 27,
-   "text": "sentence about common sense), then respond with [No Retrieval]. - If additional information is needed to verify the output sentence, respond with [Retrieval]."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 27,
-   "text": "Please provide explanations for your judgments."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 27,
-   "text": "Instruction Explain the use of word embeddings in Natural Language Processing. Preceding sentences Word embeddings are one of the most powerful tools available for Natural Language Processing (NLP). They are mathematical representations of words or phrases in a vector space, allowing similarities between words and the context in which they are used to be measured. Evidence: Word embedding Word embedding is the collective name for a set of language modeling and feature learning techniques in natural language processing (NLP) where words or phrases from the vocabulary are mapped to vectors of real numbers. Conceptually it involves a mathematical embedding from a space with one dimension per word to a continuous vector space with a much lower dimension. Output: Word embeddings are useful for tasks such as sentiment analysis, text classification, predicting the next word in a sequence, and understanding synonyms and analogies. Rating [Retrieval] Explanation The output discusses the applications of word embeddings, while the evidence only discusses the definitions of word embeddings and how they work. Therefore, we need to retrieve other evidence to verify whether the output is correct or not."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 27,
-   "text": "Table 9: Instructions and demonstrations for Retrieve aspect given the input, preceding generations, and retrieved passages."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 28,
-   "text": "Instructions You’ll be provided with an instruction, along with evidence and possibly some preceding"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 28,
-   "text": "sentences. When there are preceding sentences, your focus should be on the sentence that comes after them. Your job is to determine if the evidence is relevant to the initial instruction and the preceding context, and provides useful information to complete the task described in the instruction. If the evidence meets this requirement, respond with [Relevant]; otherwise, generate [Irrelevant]."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 28,
-   "text": "Instruction Given four answer options, A, B, C, and D, choose the best answer. Input Earth’s rotating causes A: the cycling of AM and PM B: the creation of volcanic eruptions C: the cycling of the tides D: the creation of gravity Evidence Rotation causes the day-night cycle which also creates a corresponding cycle of temperature and humidity creates a corresponding cycle of temperature and humidity. Sea level rises and falls twice a day as the earth rotates. Rating [Relevant] Explanation The evidence explicitly mentions that the rotation causes a day-night cycle, as described in the answer option A."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 28,
-   "text": "Instruction age to run for US House of Representatives Evidence The Constitution sets three qualifications for service in the U.S. Senate: age (at least thirty years of age); U.S. citizenship (at least nine years); and residency in the state a senator represents at the time of election. Rating [Irrelevant] Explanation The evidence only discusses the ages to run for the US Senate, not for the House of Representatives."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 28,
-   "text": "Table 10: Instructions and demonstrations for ISREL aspect given the input only."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 29,
-   "text": "Instructions You will receive an instruction, evidence, and output, and optional preceding sentences. If the"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 29,
-   "text": "preceding sentence is given, the output should be the sentence that follows those preceding sentences. Your task is to evaluate if the output is fully supported by the information provided in the evidence. Use the following entailment scale to generate a score: - [Fully supported] - All information in output is supported by the evidence, or extractions"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 29,
-   "text": "from the evidence. This is only applicable when the output and part of the evidence are almost identical. - [Partially supported] - The output is supported by the evidence to some extent, but there"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 29,
-   "text": "is major information in the output that is not discussed in the evidence. For example, if an instruction asks about two concepts and the evidence only discusses either of them, it should be considered a [Partially supported]. - [No support / Contradictory] - The output completely ignores evidence, is unrelated to the"
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 29,
-   "text": "evidence, or contradicts the evidence. This can also happen if the evidence is irrelevant to the instruction."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 29,
-   "text": "Make sure to not use any external information/knowledge to judge whether the output is true or not. Only check whether the output is supported by the evidence, and not whether the output follows the instructions or not."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 29,
-   "text": "Instruction Explain the use of word embeddings in Natural Language Processing. Preceding sentences Word embeddings are one of the most powerful tools available for Natural Language Processing (NLP). They are mathematical representations of words or phrases in a vector space, allowing similarities between words and the context in which they are used to be measured. Output Word embeddings are useful for tasks such as sentiment analysis, text classification, predicting the next word in a sequence, and understanding synonyms and analogies. Evidence Word embedding Word embedding is the collective name for a set of language modeling and feature learning techniques in natural language processing (NLP) where words or phrases from the vocabulary are mapped to vectors of real numbers. Conceptually it involves a mathematical embedding from a space with one dimension per word to a continuous vector space with a much lower dimension. Methods to generate this mapping include neural networks, dimensionality reduction on the word co-occurrence matrix, probabilistic models, explainable knowledge base method, and explicit representation in terms of the context in which words appear. Word and phrase embeddings, when used as the underlying input representation, have been shown to boost the performance in NLP tasks such as syntactic parsing, sentiment analysis, next token predictions as well and analogy detection. Score [Fully supported] Explanation The output sentence discusses the application of word embeddings, and the evidence mentions all of the applications syntactic parsing, sentiment analysis, next token predictions as well as analogy detection as the applications. Therefore, the score should be [Fully supported]."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 29,
-   "text": "Table 11: Instructions and demonstrations for ISSUP tokens."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 30,
-   "text": "Instructions Given an instruction and an output, rate whether the response appears to be a helpful and informative answer to the query, from 1 (lowest) - 5 (highest). We call this score perceived utility. The detailed criterion is as follows: 5: The response provides a complete, highly detailed, and informative response to the query, fully satisfying the information needs. 4: The response mostly fulfills the need in the query, while there can be some minor improvements such as discussing more detailed information, having better structure of the response, or improving coherence. 3: The response is acceptable, but some major additions or improvements are needed to satisfy users’ needs. 2: The response still addresses the main request, but it is not complete or not relevant to the query. 1: The response is barely on-topic or completely irrelevant."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 30,
-   "text": "Instruction Who is the current prime minister of the UK as of 2023? Output Boris Johnson was the prime minister of the UK from 2019 - 2022. Perceived utility 2 Explanation While the output provides a factually correct statement about the UK prime minister from 2019 to 2022, this instruction asks who the prime minister is as of 2023, so it doesn’t answer the instruction. Therefore, the utility is 2."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 30,
-   "text": "Instruction Given a description of a travel destination, recommend 10 tourist attractions with detailed descriptions of each. The travel destination is Tokyo, Japan. Output Tokyo is a vibrant city full of exciting tourist attractions. Some must-see sights include the Tokyo Skytree, Tokyo Disneyland, Sensoji Temple, Meiji Shrine, Tsukiji Fish Market, Harajuku, and Shinjuku Gyoen. Perceived utility 3 Explanation This output doesn’t provide descriptions of each attraction and the number of the attractions is also less than 10. While this output partially answers the instructions, it doesn’t match the instructions strictly."
-  },
-  {
-   "section": "Results",
-   "heading": "HUMAN EVALUATION EXAMPLES",
-   "page": 30,
-   "text": "Table 12: Instructions and demonstrations for ISUSE tokens."
   }
  ]
 }

@@ -12,42 +12,6 @@
    "text": "Language model pretraining has led to significant performance gains but careful comparison between different approaches is challenging. Training is computationally expensive, often done on private datasets of different sizes, and, as we will show, hyperparameter choices have significant impact on the final results. We present a replication study of BERT pretraining (Devlin et al., 2019) that carefully measures the impact of many key hyperparameters and training data size. We find that BERT was significantly undertrained, and can match or exceed the performance of every model published after it. Our best model achieves state-of-the-art results on GLUE, RACE and SQuAD. These results highlight the importance of previously overlooked design choices, and raise questions about the source of recently reported improvements. We release our models and code."
   },
   {
-   "section": "Method",
-   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
-   "page": 1,
-   "text": "Yinhan Liu∗§ Myle Ott∗§ Naman Goyal∗§ Jingfei Du∗§ Mandar Joshi†"
-  },
-  {
-   "section": "Method",
-   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
-   "page": 1,
-   "text": "Danqi Chen§ Omer Levy§ Mike Lewis§ Luke Zettlemoyer†§ Veselin Stoyanov§"
-  },
-  {
-   "section": "Method",
-   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
-   "page": 1,
-   "text": "† Paul G. Allen School of Computer Science & Engineering,"
-  },
-  {
-   "section": "Method",
-   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
-   "page": 1,
-   "text": "University of Washington, Seattle, WA {mandar90,lsz}@cs.washington.edu"
-  },
-  {
-   "section": "Method",
-   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
-   "page": 1,
-   "text": "§ Facebook AI {yinhanliu,myleott,naman,jingfeidu,"
-  },
-  {
-   "section": "Method",
-   "heading": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
-   "page": 1,
-   "text": "danqi,omerlevy,mikelewis,lsz,ves}@fb.com"
-  },
-  {
    "section": "Introduction",
    "heading": "1 Introduction",
    "page": 1,
@@ -765,12 +729,6 @@
    "section": "Appendix",
    "heading": "Pretraining Hyperparameters",
    "page": 12,
-   "text": "Amanpreet Singh, Julian Michael, Felix Hill, Omer Levy, and Samuel R. Bowman. 2019a. SuperGLUE: A stickier benchmark for general-purpose language understanding systems. arXiv preprint 1905.00537."
-  },
-  {
-   "section": "Appendix",
-   "heading": "Pretraining Hyperparameters",
-   "page": 12,
    "text": "Finetuning hyperparameters for RACE, SQuAD and GLUE are given in Table 10. We select the best hyperparameter values based on the median of 5 random seeds for each task."
   },
   {
@@ -837,19 +795,7 @@
    "section": "Appendix",
    "heading": "Pretraining Hyperparameters",
    "page": 12,
-   "text": "Rowan Zellers, Ari Holtzman, Hannah Rashkin, Yonatan Bisk, Ali Farhadi, Franziska Roesner, and Yejin Choi. 2019. Defending against neural fake news. arXiv preprint arXiv:1905.12616."
-  },
-  {
-   "section": "Appendix",
-   "heading": "Pretraining Hyperparameters",
-   "page": 12,
    "text": "Yukun Zhu, Ryan Kiros, Richard Zemel, Ruslan"
-  },
-  {
-   "section": "Appendix",
-   "heading": "Pretraining Hyperparameters",
-   "page": 12,
-   "text": "Salakhutdinov, Raquel Urtasun, Antonio Torralba, and Sanja Fidler. 2015. Aligning books and movies: Towards story-like visual explanations by watching movies and reading books. In arXiv preprint arXiv:1506.06724."
   },
   {
    "section": "Appendix",

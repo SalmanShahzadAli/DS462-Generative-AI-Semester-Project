@@ -12,12 +12,6 @@
    "text": "We introduce a new language representation model called BERT, which stands for Bidirectional Encoder Representations from Transformers. Unlike recent language representation models, BERT is designed to pre-train deep bidirectional representations from unlabeled text by jointly conditioning on both left and right context in all layers. As a result, the pre-trained BERT model can be fine-tuned with just one additional output layer to create state-of-the-art models for a wide range of tasks, such as question answering and language inference, without substantial task-specific architecture modifications. BERT is conceptually simple and empirically powerful. It obtains new state-of-the-art results on eleven natural language processing tasks, including pushing the GLUE score to 80.5% (7.7% point absolute improvement), MultiNLI accuracy to 86.7% (4.6% absolute improvement), SQuAD v1.1 question answering Test F1 to 93.2 (1.5 point absolute improvement) and SQuAD v2.0 Test F1 to 83.1 (5.1 point absolute improvement)."
   },
   {
-   "section": "Method",
-   "heading": "BERT: Pre-training of Deep Bidirectional Transformers for",
-   "page": 1,
-   "text": "Jacob Devlin Ming-Wei Chang Kenton Lee Kristina Toutanova Google AI Language {jacobdevlin,mingweichang,kentonl,kristout}@google.com"
-  },
-  {
    "section": "Introduction",
    "heading": "1 Introduction",
    "page": 1,
@@ -835,79 +829,85 @@
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
+   "page": 14,
+   "text": "B.1 Detailed Descriptions for the GLUE Benchmark Experiments."
+  },
+  {
+   "section": "Appendix",
+   "heading": "Detailed Experimental Setup",
    "page": 14,
    "text": "Our GLUE results in Table1 are obtained from https://gluebenchmark.com/ leaderboard and https://blog. openai.com/language-unsupervised. The GLUE benchmark includes the following datasets, the descriptions of which were originally summarized in Wang et al. (2018a):"
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 14,
    "text": "MNLI Multi-Genre Natural Language Inference is a large-scale, crowdsourced entailment classiﬁcation task (Williams et al., 2018). Given a pair of sentences, the goal is to predict whether the second sentence is an entailment, contradiction, or neutral with respect to the ﬁrst one."
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 14,
    "text": "QQP Quora Question Pairs is a binary classiﬁcation task where the goal is to determine if two questions asked on Quora are semantically equivalent (Chen et al., 2018)."
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 14,
    "text": "QNLI Question Natural Language Inference is a version of the Stanford Question Answering Dataset (Rajpurkar et al., 2016) which has been converted to a binary classiﬁcation task (Wang et al., 2018a). The positive examples are (question, sentence) pairs which do contain the correct answer, and the negative examples are (question, sentence) from the same paragraph which do not contain the answer."
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 15,
    "text": "Figure 4: Illustrations of Fine-tuning BERT on Different Tasks."
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 15,
    "text": "SST-2 The Stanford Sentiment Treebank is a binary single-sentence classiﬁcation task consisting of sentences extracted from movie reviews with human annotations of their sentiment (Socher et al., 2013)."
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 15,
    "text": "CoLA The Corpus of Linguistic Acceptability is a binary single-sentence classiﬁcation task, where the goal is to predict whether an English sentence is linguistically “acceptable” or not (Warstadt et al., 2018)."
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 15,
    "text": "STS-B The Semantic Textual Similarity Benchmark is a collection of sentence pairs drawn from news headlines and other sources (Cer et al., 2017). They were annotated with a score from 1 to 5 denoting how similar the two sentences are in terms of semantic meaning."
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 15,
    "text": "MRPC Microsoft Research Paraphrase Corpus consists of sentence pairs automatically extracted from online news sources, with human annotations"
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 15,
    "text": "for whether the sentences in the pair are semantically equivalent (Dolan and Brockett, 2005)."
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 15,
    "text": "RTE Recognizing Textual Entailment is a binary entailment task similar to MNLI, but with much less training data (Bentivogli et al., 2009).14"
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 15,
    "text": "WNLI Winograd NLI is a small natural language inference dataset (Levesque et al., 2011). The GLUE webpage notes that there are issues with the construction of this dataset, 15 and every trained system that’s been submitted to GLUE has performed worse than the 65.1 baseline accuracy of predicting the majority class. We therefore exclude this set to be fair to OpenAI GPT. For our GLUE submission, we always predicted the ma-"
   },
   {
    "section": "Appendix",
-   "heading": "Benchmark Experiments.",
+   "heading": "Detailed Experimental Setup",
    "page": 15,
    "text": "14Note that we only report single-task ﬁne-tuning results in this paper. A multitask ﬁne-tuning approach could potentially push the performance even further. For example, we did observe substantial improvements on RTE from multitask training with MNLI."
   },

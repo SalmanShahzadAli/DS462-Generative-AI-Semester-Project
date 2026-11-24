@@ -228,6 +228,12 @@ def map_heading(text):
     return best[2] if best else None
 
 
+def title_ok(title):
+    """A real heading title is mostly letters (rejects table rows such as "4.7M 91.9+-.2" or "3E-04")."""
+    letters = sum(c.isalpha() for c in title)
+    return letters >= 4 and letters / max(1, len(title)) >= 0.6
+
+
 def parse_heading(line, body_size, allow_letters):
     """Return (level, text) if the line looks like a section heading, else None.
     A heading is a short, bold / larger / ALL-CAPS line that is either numbered ("3", "3.1", "IV")
@@ -244,13 +250,16 @@ def parse_heading(line, body_size, allow_letters):
     m = NUM_PREFIX.match(text)
     if m:
         title = m.group(2).strip()
-        if len(title) >= 3 and (title[0].isupper() or title[0] == "("):
+        if title_ok(title) and (title[0].isupper() or title[0] == "("):
             return heading_level(m.group(1)), text
     if allow_letters:
         m = LETTERED.match(text)
-        if m:
+        if m and title_ok(m.group(2)):
             return m.group(1).count(".") + 1, text
-    if len(words) <= 8 and (text[0].isupper()) and map_heading(text) is not None:
+    bare = text.rstrip(".: ")
+    if bare != text and map_heading(bare) != "Abstract":          # "Practical Benefits and Limitations." = run-in
+        return None
+    if len(words) <= 8 and text[0].isupper() and map_heading(text) is not None:
         return 1, text
     return None
 
@@ -265,6 +274,16 @@ def join_lines(lines):
         else:
             out = f"{out} {t}" if out else t
     return re.sub(r"\s+", " ", out).strip()
+
+
+YEAR = re.compile(r"\b(19|20)\d{2}[a-z]?\b")
+REF_WORDS = re.compile(r"\b(doi|arxiv|proceedings|proc\.|journal of|pp\.|vol\.|url|preprint|conference on|"
+                       r"transactions on)\b", re.I)
+
+
+def looks_like_reference(text):
+    """Bibliography entry: short, several commas, a year and a venue/identifier word."""
+    return len(text) < 800 and text.count(",") >= 3 and bool(YEAR.search(text)) and bool(REF_WORDS.search(text))
 
 
 def looks_like_text(s):
@@ -284,16 +303,21 @@ def parse_pdf(pdf_path):
 
     paragraphs = []
     mode, canon, heading = "front", None, ""          # front -> abstract -> body -> refs
-    seen_refs = False
+    seen_refs, ref_run = False, 0
     for pno, (blocks, W) in enumerate(zip(pages_blocks, widths), start=1):
         for block in reading_order(blocks, W):
             buf = []
 
             def flush():
-                nonlocal buf
+                nonlocal buf, ref_run, mode, seen_refs
                 if buf and mode == "body" and canon:
                     text = join_lines(buf)
-                    if looks_like_text(text):
+                    if looks_like_reference(text):
+                        ref_run += 1
+                        if ref_run >= 3:                                  # a bibliography without a heading
+                            mode, seen_refs = "refs", True
+                    elif looks_like_text(text):
+                        ref_run = 0
                         paragraphs.append({"section": canon, "heading": heading, "page": pno, "text": text})
                 buf = []
 
@@ -315,9 +339,9 @@ def parse_pdf(pdf_path):
                         mode = "skip"                                     # thanks/funding text is not content
                     elif name == "Abstract":
                         mode = "abstract"
-                    elif name in SECTIONS:
+                    elif name in SECTIONS and (mode == "body" or name == "Introduction" or NUM_PREFIX.match(text)):
                         mode, canon = "body", name
-                    elif mode == "abstract":                              # first unrecognised heading after the abstract
+                    elif mode == "abstract" and NUM_PREFIX.match(text):   # first numbered heading after the abstract
                         mode, canon = "body", "Introduction"
                     # otherwise: unrecognised top-level heading keeps the current section
                 heading = text
@@ -359,10 +383,29 @@ def print_outline(record):
             last = key
 
 
+def dump_lines(paper_id, pages):
+    """Print size / bold / position of every line (and whether it is read as a heading)."""
+    doc = fitz.open(PDF_DIR / f"{paper_id}.pdf")
+    pb = [extract_page(p) for p in doc]
+    body = body_font_size(pb)
+    pb = [merge_number_lines(b, body) for b in pb]
+    print(f"{paper_id}: body font size {body}")
+    for pno in pages:
+        for b in reading_order(pb[pno - 1], doc[pno - 1].rect.width):
+            for ln in b["lines"]:
+                h = parse_heading(ln, body, True)
+                print(f"p{pno} size {ln['size']:5.1f} {'B' if ln['bold'] else ' '} x{ln['bbox'][0]:4.0f} y{ln['bbox'][1]:4.0f} "
+                      f"{'<<HEADING' if h else '         '} | {ln['text'][:90]}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="parse a single paper_id and print its outline")
+    ap.add_argument("--dump", help="paper_id: print line features (size, bold, position) for debugging")
+    ap.add_argument("--pages", nargs="+", type=int, default=[1, 2], help="pages for --dump")
     args = ap.parse_args()
+    if args.dump:
+        return dump_lines(args.dump, args.pages)
     PARSED_DIR.mkdir(parents=True, exist_ok=True)
     meta = pd.read_csv(CORPUS / "papers.csv", dtype=str).set_index("paper_id")   # str keeps ids like 2101.00190
     ids = [args.only] if args.only else list(meta.index)

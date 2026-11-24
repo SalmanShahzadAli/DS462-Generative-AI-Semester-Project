@@ -33,12 +33,6 @@
    "section": "Introduction",
    "heading": "1. Introduction",
    "page": 1,
-   "text": "Proceedings of the 36 th International Conference on Machine Learning, Long Beach, California, PMLR 97, 2019. Copyright 2019 by the author(s). 1Code at https://github.com/google-research/ adapter-bert"
-  },
-  {
-   "section": "Introduction",
-   "heading": "1. Introduction",
-   "page": 1,
    "text": "Figure 1. Trade-off between accuracy and number of trained task-"
   },
   {
@@ -484,90 +478,6 @@
    "heading": "4. Related Work",
    "page": 8,
    "text": "Concurrent work explores similar ideas for BERT (Stickland & Murray, 2019). The authors introduce Projected Attention Layers (PALs), small layers with a similar role to our adapters. The main differences are i) Stickland & Murray (2019) use a different architecture, and ii) they perform multitask training, jointly ﬁne-tuning BERT on all GLUE tasks. Sina Semnani (2019) perform an emprical comparison of our bottleneck Adpaters and PALs on SQuAD v2.0 (Rajpurkar et al., 2018)."
-  },
-  {
-   "section": "Appendix",
-   "heading": "Supplementary Material for",
-   "page": 11,
-   "text": "Parameter-Efﬁcient Transfer Learning for NLP"
-  },
-  {
-   "section": "Appendix",
-   "heading": "Supplementary Material for",
-   "page": 11,
-   "text": "Dataset Train examples Validation examples Test examples Classes Avg text length Reference"
-  },
-  {
-   "section": "Appendix",
-   "heading": "Supplementary Material for",
-   "page": 11,
-   "text": "Table 3. Statistics and references for the additional text classiﬁcation tasks."
-  },
-  {
-   "section": "Appendix",
-   "heading": "Supplementary Material for",
-   "page": 11,
-   "text": "Dataset Epochs (Fine-tune) Epochs (Adapters)"
-  },
-  {
-   "section": "Appendix",
-   "heading": "Supplementary Material for",
-   "page": 11,
-   "text": "20 newsgroups 50 50 Crowdﬂower airline 50 20 Crowdﬂower corporate messaging 100 50 Crowdﬂower disasters 50 50 Crowdﬂower economic news relevance 20 20 Crowdﬂower emotion 20 20 Crowdﬂower global warming 100 50 Crowdﬂower political audience 50 20 Crowdﬂower political bias 50 50 Crowdﬂower political message 50 50 Crowdﬂower primary emotions 100 100 Crowdﬂower progressive opinion 100 100 Crowdﬂower progressive stance 100 100 Crowdﬂower US economic performance 100 20 Customer complaint database 20 20 News aggregator dataset 20 20 SMS spam collection 50 20"
-  },
-  {
-   "section": "Appendix",
-   "heading": "Supplementary Material for",
-   "page": 11,
-   "text": "Table 4. Number of training epochs selected for the additional classiﬁcation tasks."
-  },
-  {
-   "section": "Appendix",
-   "heading": "Supplementary Material for",
-   "page": 12,
-   "text": "Table 5. The search space of baseline models for the additional text classiﬁcation tasks."
-  },
-  {
-   "section": "Method",
-   "heading": "Training",
-   "page": 12,
-   "text": "TensorFlow Hub Handles size dim. size algorithm Preﬁx: https://tfhub.dev/google/ (tokens)"
-  },
-  {
-   "section": "Method",
-   "heading": "Training",
-   "page": 12,
-   "text": "English-small 7B 50 982k Lang. model nnlm-en-dim50-with-normalization/1 English-big 200B 128 999k Lang. model nnlm-en-dim128-with-normalization/1 English-wiki-small 4B 250 1M Skipgram Wiki-words-250-with-normalization/1 English-wiki-big 4B 500 1M Skipgram Wiki-words-500-with-normalization/1 Universal-sentence-encoder - 512 - (Cer et al., 2018) universal-sentence-encoder/2"
-  },
-  {
-   "section": "Method",
-   "heading": "Training",
-   "page": 12,
-   "text": "Table 6. Options for text input embedding modules. These are pre-trained text embedding tables. We provide the handle for the modules"
-  },
-  {
-   "section": "Method",
-   "heading": "Training",
-   "page": 12,
-   "text": "that are publicly distributed via the TensorFlow Hub service (https://www.tensorflow.org/hub)."
-  },
-  {
-   "section": "Method",
-   "heading": "Training",
-   "page": 12,
-   "text": "We test the robustness of adapters and ﬁne-tuning to the learning rate. We ran experiments with learning rates in the range [2 · 10−5, 10−3], and selected the best hyperparameters for each method at each learning rate. Figure 7 shows the results."
-  },
-  {
-   "section": "Method",
-   "heading": "Training",
-   "page": 13,
-   "text": "Table 7. Search space parameters (see Table 5) for the AutoML baseline models that were selected."
-  },
-  {
-   "section": "Method",
-   "heading": "Training",
-   "page": 13,
-   "text": "Figure 7. Best performing models at different learning rates. Error vars indicate the s.e.m. across three random seeds."
   }
  ]
 }

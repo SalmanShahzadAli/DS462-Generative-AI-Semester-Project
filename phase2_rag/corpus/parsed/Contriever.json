@@ -456,50 +456,50 @@
    "text": "Data augmentations. Third, we compare diﬀerent ways to generate pairs of positive examples from a single document or chunk of text. In particular, we compare random cropping, which leads to pairs with overlap, and the inverse cloze task, which was previously considered to pre-train retrievers. Interestingly, as shown in Table 7, the random cropping strategy outperforms the inverse cloze task in our setting. We believe that random cropping, leading to the identical distributions of keys and queries, leads to more stable training with MoCo compared to ICT. This might explains part of the diﬀerence of performance between the two methods. We also investigate whether additional data perturbations, such as random word deletion or replacement, are beneﬁcial for retrieval."
   },
   {
-   "section": "Method",
-   "heading": "Training data.",
+   "section": "Results",
+   "heading": "25 CLIMATE-FEVER",
    "page": 12,
-   "text": "Finally, we study the impact of the pre-training data on the performance of our retriever, by training on Wikipedia, CCNet or a mix of both sources of data. We report results in Table 8, and observe that there is no clear winner between the two data sources. Unsurprisingly, training on the more diverse CCNet data leads to strong improvements on datasets from diﬀerent domains than Wikipedia, such as FiQA or Quora. On the other hand, on a dataset like FEVER, training on Wikipedia leads to better results. To get the best of both worlds, we consider two strategies to mix the two data sources. In the “50/50%” strategy, examples are sampled uniformly across domain, meaning that half the batches are from Wikipedia and the other half from CCNet. In the “uniform” strategy, examples are sampled uniformly over the union of the dataset. Since CCNet is signiﬁcantly larger than Wikipedia, this means that most of the batches are from CCNet."
+   "text": "Training data. Finally, we study the impact of the pre-training data on the performance of our retriever, by training on Wikipedia, CCNet or a mix of both sources of data. We report results in Table 8, and observe that there is no clear winner between the two data sources. Unsurprisingly, training on the more diverse CCNet data leads to strong improvements on datasets from diﬀerent domains than Wikipedia, such as FiQA or Quora. On the other hand, on a dataset like FEVER, training on Wikipedia leads to better results. To get the best of both worlds, we consider two strategies to mix the two data sources. In the “50/50%” strategy, examples are sampled uniformly across domain, meaning that half the batches are from Wikipedia and the other half from CCNet. In the “uniform” strategy, examples are sampled uniformly over the union of the dataset. Since CCNet is signiﬁcantly larger than Wikipedia, this means that most of the batches are from CCNet."
   },
   {
-   "section": "Method",
-   "heading": "Training data.",
+   "section": "Results",
+   "heading": "25 CLIMATE-FEVER",
    "page": 12,
    "text": "Impact of ﬁne-tuning on MS MARCO. To isolate the impact of pre-training from the impact of ﬁne-tuning on MS MARCO, we apply the same ﬁne-tuning to the BERT base uncased model. We report results in Table 9, and observe that when applied to BERT, our ﬁne-tuning leads to results that are lower than the state-of-the-art. Hence, we believe that most of the improvement compared to the state-of-the-art retrievers can be attributed to our contrastive pre-training strategy."
   },
   {
-   "section": "Method",
-   "heading": "Training data.",
+   "section": "Results",
+   "heading": "25 CLIMATE-FEVER",
    "page": 13,
    "text": "Table 7: Impact of data augmentions. We report nDCG@10 without ﬁne-tuning on MS MARCO."
   },
   {
-   "section": "Method",
-   "heading": "Training data.",
+   "section": "Results",
+   "heading": "25 CLIMATE-FEVER",
    "page": 13,
    "text": "NFCorpus NQ ArguAna Quora DBPedia SciDocs FEVER Overall"
   },
   {
-   "section": "Method",
-   "heading": "Training data.",
+   "section": "Results",
+   "heading": "25 CLIMATE-FEVER",
    "page": 13,
    "text": "Table 8: Training data. We report nDCG@10 without ﬁne-tuning on MS MARCO."
   },
   {
-   "section": "Method",
-   "heading": "Training data.",
+   "section": "Results",
+   "heading": "25 CLIMATE-FEVER",
    "page": 13,
    "text": "NFCorpus NQ FiQA ArguAna Quora DBPedia SciDocs FEVER Overall"
   },
   {
-   "section": "Method",
-   "heading": "Training data.",
+   "section": "Results",
+   "heading": "25 CLIMATE-FEVER",
    "page": 13,
    "text": "Table 9: Fine-tuning. We report nDCG@10 after ﬁne-tuning BERT and our model on MS MARCO."
   },
   {
-   "section": "Method",
-   "heading": "Training data.",
+   "section": "Results",
+   "heading": "25 CLIMATE-FEVER",
    "page": 13,
    "text": "NFCorpus NQ FiQA ArguAna Quora DBPedia SciDocs FEVER Overall"
   },

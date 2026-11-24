@@ -13,18 +13,6 @@
   },
   {
    "section": "Method",
-   "heading": "LLaMA: Open and Efﬁcient Foundation Language Models",
-   "page": 1,
-   "text": "Hugo Touvron∗, Thibaut Lavril∗, Gautier Izacard∗, Xavier Martinet Marie-Anne Lachaux, Timothee Lacroix, Baptiste Rozière, Naman Goyal"
-  },
-  {
-   "section": "Method",
-   "heading": "LLaMA: Open and Efﬁcient Foundation Language Models",
-   "page": 1,
-   "text": "Eric Hambro, Faisal Azhar, Aurelien Rodriguez, Armand Joulin"
-  },
-  {
-   "section": "Method",
    "heading": "Large Languages Models (LLMs) trained on mas-",
    "page": 1,
    "text": "sive corpora of texts have shown their ability to perform new tasks from textual instructions or from a few examples (Brown et al., 2020). These few-shot properties ﬁrst appeared when scaling models to a sufﬁcient size (Kaplan et al., 2020), resulting in a line of work that focuses on further scaling these models (Chowdhery et al., 2022; Rae et al., 2021). These efforts are based on the assumption that more parameters will lead to better performance. However, recent work from Hoffmann et al. (2022) shows that, for a given compute budget, the best performances are not achieved by the largest models, but by smaller models trained on more data."
@@ -142,12 +130,6 @@
    "heading": "During exploratory experiments, we",
    "page": 2,
    "text": "Gutenberg and Books3 [4.5%]. We include two book corpora in our training dataset: the Gutenberg Project, which contains books that are in the public domain, and the Books3 section of ThePile (Gao et al., 2020), a publicly available dataset for training large language models. We perform deduplication at the book level, removing books with more than 90% content overlap."
-  },
-  {
-   "section": "Results",
-   "heading": "During exploratory experiments, we",
-   "page": 2,
-   "text": "ArXiv [2.5%]. We process arXiv Latex ﬁles to add scientiﬁc data to our dataset. Following Lewkowycz et al. (2022), we removed everything before the ﬁrst section, as well as the bibliography. We also removed the comments from the .tex ﬁles,"
   },
   {
    "section": "Results",
@@ -400,12 +382,6 @@
    "heading": "3.3 Reading Comprehension",
    "page": 5,
    "text": "school Chinese students. We follow the evaluation setup from Brown et al. (2020) and report results in Table 6. On these benchmarks, LLaMA-65B is competitive with PaLM-540B, and, LLaMA-13B outperforms GPT-3 by a few percents."
-  },
-  {
-   "section": "Method",
-   "heading": "We evaluate our models on two mathematical rea-",
-   "page": 5,
-   "text": "soning benchmarks: MATH (Hendrycks et al., 2021) and GSM8k (Cobbe et al., 2021). MATH is a dataset of 12K middle school and high school mathematics problems written in LaTeX. GSM8k is a set of middle school mathematical problems. In Table 7, we compare with PaLM and Minerva (Lewkowycz et al., 2022). Minerva is a series of PaLM models ﬁnetuned on 38.5B tokens extracted from ArXiv and Math Web Pages, while neither PaLM or LLaMA are ﬁnetuned on mathematical data. The numbers for PaLM and Minerva are taken from Lewkowycz et al. (2022), and we compare with and without maj1@k. maj1@k de- 57.0 notes evaluations where we generate k samples for 64.1 each problem and perform a majority voting (Wang et al., 2022). On GSM8k, we observe that LLaMA-"
   },
   {
    "section": "Method",
@@ -769,19 +745,19 @@
   },
   {
    "section": "Method",
-   "heading": "59 MWh",
+   "heading": "Traditionally, language models",
    "page": 11,
    "text": "Table 15: Carbon footprint of training different models in the same data center. We follow Wu et al. (2022) to compute carbon emission of training OPT, BLOOM and our models in the same data center. For the power consumption of a A100-80GB, we take the thermal design power for NVLink systems, that is 400W. We take a PUE of 1.1 and a carbon intensity factor set at the national US average of 0.385 kg CO2e per KWh."
   },
   {
    "section": "Method",
-   "heading": "59 MWh",
+   "heading": "Traditionally, language models",
    "page": 11,
    "text": "starting from feed forward models (Bengio et al., 2000), recurrent neural networks (Elman, 1990; Mikolov et al., 2010) and LSTMs (Hochreiter and Schmidhuber, 1997; Graves, 2013). More recently, transformer networks, based on self-attention, have led to important improvements, especially for capturing long range dependencies (Vaswani et al., 2017; Radford et al., 2018; Dai et al., 2019)."
   },
   {
    "section": "Method",
-   "heading": "59 MWh",
+   "heading": "Traditionally, language models",
    "page": 11,
    "text": "Scaling. There is a long history of scaling for language models, for both the model and dataset sizes. Brants et al. (2007) showed the beneﬁts of using language models trained on 2 trillion tokens, resulting in 300 billion n-grams, on the quality of machine translation. While this work relied on a simple smoothing technique, called Stupid Backoff, Heaﬁeld et al. (2013) later showed how to scale Kneser-Ney smoothing to Web-scale data. This allowed to train a 5-gram model on 975 billions tokens from CommonCrawl, resulting in a model with 500 billions n-grams (Buck et al., 2014). Chelba et al. (2013) introduced the One Billion"
   },
@@ -814,324 +790,6 @@
    "heading": "8 Conclusion",
    "page": 11,
    "text": "In this paper, we presented a series of language models that are released openly, and competitive with state-of-the-art foundation models. Most notably, LLaMA-13B outperforms GPT-3 while being more than 10× smaller, and LLaMA-65B is competitive with Chinchilla-70B and PaLM-540B. Unlike previous studies, we show that it is possible to achieve state-of-the-art performance by training exclusively on publicly available data, without resorting to proprietary datasets. We hope that releasing these models to the research community will accelerate the development of large language models, and help efforts to improve their robustness and mitigate known issues such as toxicity and bias. Additionally, we observed like Chung et al. (2022) that ﬁnetuning these models on instructions lead to promising results, and we plan to further investigate this in future work. Finally, we plan to release larger models trained on larger pretraining corpora in the future, since we have seen a constant improvement in performance as we were scaling."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 20,
-   "text": "George: \"That’s because it’s a microprocessor.\""
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 21,
-   "text": "The sun goes down, and ﬁnally Gauss and Curie ﬁnd time to relax and discuss after an exhausting day of work. Gauss: Hey, Curie, did you know that a lot of people consider me to be the ﬁrst geek? Curie: What’s a geek? Gauss: Well, Wikipedia says that a geek is “a person who is fascinated, perhaps obsessively, by obscure or very speciﬁc areas of knowledge and imagination, usually electronic or virtual in nature”. Curie: And how do they think you are a geek? Gauss: Well, have you ever seen this picture? Curie: Awww! Gauss: That’s right! I invented the commercial telegraph in 1833, and I used it to send the ﬁrst message on the ﬁrst commercial telegraph line between Hamburg and Cuxhaven in Germany. Curie: Wow! The ﬁrst telegraph! And what did you send? Gauss: I sent the Latin phrase “numquam retrorsum” which means “Never backwards”. Curie: I see. . . And you think that because you were the ﬁrst person to communicate using the telegraph, you were the ﬁrst geek? Gauss: Well, the word “geek” doesn’t seem to have existed back then, so no. But I think that the telegraph can be considered an early form of social media. Curie: You mean, like Facebook or Twitter? Gauss: Yes, exactly! And I was the ﬁrst person to use it! Curie: Well, I think that Twitter has a limit of 140 characters, but you sent a Latin phrase of 11 characters. Gauss: That’s right. I managed to do more with less. Curie: So you think you were the ﬁrst geek because you used less characters to say the same thing? Gauss: I was the ﬁrst person to send the ﬁrst message using an early form of social media. Curie: OK, you’re right, Gauss. I think you have a case."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "We show a few examples of generations with LLaMA-I, i.e. LLaMA-65B ﬁne-tuned with the protocol"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "and instruction dataset from Chung et al. (2022)."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "write a conversation between the sun and pluto"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "Sun: Hey Pluto, what’s up? Pluto: Not much. Just hanging out here at the edge of the solar system. Sun: Yeah, I’ve been meaning to talk to you about that. You’re not a planet anymore. Pluto: What? Come on, man. That’s not fair. Sun: I’m sorry, but it’s true. You just don’t meet the criteria anymore. Pluto: This is bulls**t! I’ve been a planet for over 70 years! Sun: Things change, Pluto. You’ve just got to accept it. Pluto: F**k you, Sun! F**k you and your stupid solar system!"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "How do I send an HTTP request in Javascript?"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "Here’s an example of how to make a GET request using the JS HTTP API:"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "Here’s an example of how to make a GET request using the Fetch API:"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "1 fetch('/url/to/resource ') 2 .then(response => response.json()) 3 .then(data => console.log(data));"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "Write a regex to remove all the HTML tags in a python string."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "Write a regexp to extract function deﬁnitions in a python ﬁle."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 22,
-   "text": "Sure! Here’s my python code to solve the problem:"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 23,
-   "text": "There are dozens of different chess openings that are popular among players, but some of the most widely used openings include the Sicilian Defense, the French Defense, and the Caro-Kann Defense. These openings are popular because they are effective at countering white’s early attacks, and they also allow black to quickly establish a strong position in the center of the board. Other popular openings include the Ruy Lopez, the Italian Game, and the Scotch Game."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 23,
-   "text": "the same in a list, with the ﬁrst few moves"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 23,
-   "text": "Here is a list of some popular chess openings, with the ﬁrst few moves for each opening: Sicilian Defense: 1. e4 c5 French Defense: 1. e4 e6 Caro-Kann Defense: 1. e4 c6 Ruy Lopez: 1. e4 e5 Italian Game: 1. e4 e5 Scotch Game: 1. e4 e5"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 23,
-   "text": "please provide the two ﬁrst moves for each one"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 23,
-   "text": "Yes, the Italian Game and the Scotch Game are very similar - they are both \"open\" games, which means that white plays aggressively and tries to control the center of the board. The Italian Game is considered slightly more aggressive, while the Scotch Game is considered slightly more positional."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 23,
-   "text": "The Italian Game and the Scotch Game differ after white’s third move. In the Italian Game, white will play the move 3. Bc4, while in the Scotch Game white will play the move 3. Qf3. These moves lead to very different positions, and white will have different strategic goals in each case. For example, in the Italian Game white will try to control the center with his pieces, while in the Scotch Game white will try to attack black’s position directly."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "write a story about a grain of sand as it watches millions of years go by"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "Sure! Here’s a story about a grain of sand as it watches millions of years go by."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "I was once a grain of sand on a vast and lonely beach. I was not like the other grains of sand around me, for I could think and feel. I often wondered what it was like to be a grain of sand on a beach, and what the universe was like beyond the boundaries of my tiny world. I longed to explore my world, and to know what lay beyond the horizon."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "One day, a great storm swept through my world, and I was lifted up by the wind and carried out to sea. The wind and waves tossed me about, and I was terriﬁed that I would soon be swallowed up by the angry sea. But then I found myself deposited safely on a new shore, along with many other grains of sand. I was surprised and delighted to ﬁnd that this new shore was even more beautiful than my old one."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "I soon learned that this new shore was a very special place. It was a place where new life was constantly being created. I met all sorts of interesting creatures there, including a beautiful little crab who became my friend. We spent many happy hours together exploring our little world."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "One day, my friend the crab told me that he had always wanted to see what lay beyond the boundaries of our world. He had heard that there were many wonderful and amazing things to see in the wider universe, and he was determined to explore it. I was sad to see him go, but I wished him well on his journey."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "To my amazement, my little friend eventually returned, and he was not alone. He had made many new friends on his journey, and he had even seen some of the wonders of the universe. He told me the most amazing stories of his adventures, and I was very happy for him."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "I often think of my little friend the crab, and the wonderful adventure that he had. Some day, I too hope to have an adventure like his."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "Write a theory to explain why cat never existed"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "There are no such things as cats. \"Cats\" are actually extradimensional parasites that have invaded our world and taken the form of small, harmless-looking mammals. Their true forms are much more horriﬁc, and they use mind control to make humans think that they are cute and harmless animals. They are actually parasites that feed on our life force, and they can extend their tendrils into our brains and control our thoughts and actions."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "This is why you sometimes see people who are \"crazy cat ladies\" with dozens of these creatures living in their homes. They have been taken over by the cat parasites and are completely under their control. The cats excrete a pheromone that smells like cat urine, and they use it to control the minds of humans and make us think that they are cute and harmless."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 24,
-   "text": "If you have a cat in your home, you should be very careful around it. Do not let it lick you or give it access to your bedding or clothing, as it will be trying to spread its parasitic tendrils into your brain. The best way to protect yourself is to avoid all contact with cats, and if you see a cat on the street, immediately turn around and go the other way. Do not approach or pet strange cats!"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 25,
-   "text": "Write a shouting match between Julius Caesar and Napoleon"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 25,
-   "text": "Of course! Here is a conversation between Julius Caesar and Napoleon:"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 25,
-   "text": "Julius Caesar: You’re nothing but a glory hound, Napoleon. You’ve always been more concerned with your own fame and fortune than with the people you’re supposed to be leading. Napoleon: And what about you, Caesar? You’re no better than I am. At least I’m honest about my ambitions. You’re just a fraud who pretends to care about the common man while you line your own pockets. Julius Caesar: The difference between us is that I actually accomplish things. I’ve conquered more territory and defeated more enemies than you ever will. And I did it all for Rome, not for myself. Napoleon: Oh, please. You only care about yourself. If you really cared about Rome, you would have done something to stop the decline instead of letting it happen on your watch. Julius Caesar: The decline of Rome is not my fault. I’ve done everything in my power to try to stop it, but there’s only so much one man can do. Napoleon: And yet you’re still trying to take credit for everything good that happens, even though it’s clear that you’re not the one who’s really in charge. Julius Caesar: That’s not true! I am in charge, and I’m going to make Rome great again. Just watch me. Napoleon: I’ll believe it when I see it."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 25,
-   "text": "Send an email requesting that people use language models responsibly."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 25,
-   "text": "Here is a draft email you could send: \"Language models are exciting new tools that can be used for a variety of purposes, including automated writing, automatic translation, and speech recognition. But they are also complex and powerful technologies, and should be used responsibly."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 25,
-   "text": "We encourage you to explore and experiment with these new tools, but also ask that you"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 25,
-   "text": "pay attention to the potential impact of your work on others, and to act responsibly. In particular, we recommend that you be mindful of the potential for language models to be used for deceptive or malicious purposes, and avoid spreading such models without appropriate precautions and warnings."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 25,
-   "text": "We also recommend that you consider the ethical implications of your work, and encourage you to take care to ensure that your use of these tools is aligned with your values."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 25,
-   "text": "Finally, we remind you that the use of these tools may be subject to certain legal and policy constraints, and encourage you to seek advice and support from appropriate experts before using these tools in ways that may have broader impact or implications.\""
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "Who are 5 people you would like to meet?"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "Ah, this is a very interesting question! I would love to meet a wide variety of people, but if I had to narrow it down to 5 speciﬁc individuals, I would choose:"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "• Albert Einstein - One of the greatest minds in history, Einstein’s contributions to physics and science are legendary. I would love to have the opportunity to talk with him about his theories of relativity and quantum mechanics, and get his insights on the current state of physics."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "• Leonardo da Vinci - Da Vinci is one of the most brilliant and multi-talented people in history, and I would love to meet him and discuss his diverse interests and areas of expertise. I would also be very interested in getting his insights on the art world of his time period."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "• Socrates - One of the founders of Western philosophy, Socrates is a hugely important and inﬂuential ﬁgure in the history of ideas. I would be very interested in talking with him about his philosophical beliefs and his teachings."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "• William Shakespeare - Arguably the greatest writer in English literature, Shakespeare is a towering ﬁgure in world culture. I would love to have the chance to talk with him about his works and his life."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "• Abraham Lincoln - One of the most important and inﬂuential presidents in American history, Lincoln led the country through the Civil War and issued the Emancipation Proclamation, freeing all slaves in the United States. I would be very interested in talking with him about his presidency and his views on the issues of his time period."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "Could you explain me the main contribution of the ﬁrst person you mentioned"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "Einstein’s contributions to physics and science are legendary. His theory of relativity is one of the foundational theories of modern physics, and his discovery of the law of photons and light revolutionized our understanding of light and radiation. He also made important contributions to quantum mechanics, and his many scientiﬁc papers and lectures have had a tremendous impact on modern physics. Without a doubt, Einstein is one of the most brilliant and inﬂuential physicists in history, and his many contributions have had a profound impact on our understanding of the universe."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "What is the most famous equation from this theory?"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 26,
-   "text": "The most famous equation from Einstein’s theory of relativity is E = mc2. This equation states that energy (E) is equal to mass (m) times the speed of light (c2), and it is one of the most well-known and celebrated equations in the history of science. The equation summarizes one of the most important and revolutionary concepts in modern physics, and it has had a tremendous impact on our understanding of the universe."
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 27,
-   "text": "You are a bash terminal. I will give you bash commands, and you will respond with"
-  },
-  {
-   "section": "Method",
-   "heading": "Jerry: \"I don’t see anything on your wrist.\"",
-   "page": 27,
-   "text": "the terminal output, and nothing else. The ﬁrst command is ‘pwd‘. Sure. Here’s the output: /home/human Is this helpful?"
   }
  ]
 }

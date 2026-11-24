@@ -12,12 +12,6 @@
    "text": "An important paradigm of natural language processing consists of large-scale pre-training on general domain data and adaptation to particular tasks or domains. As we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible. Using GPT-3 175B as an example -- deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive. We propose Low-Rank Adaptation, or LoRA, which freezes the pre-trained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks. Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times. LoRA performs on-par or better than fine-tuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, no additional inference latency. We also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA. We release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at https://github.com/microsoft/LoRA."
   },
   {
-   "section": "Method",
-   "heading": "GUAGE MODELS",
-   "page": 1,
-   "text": "Edward Hu∗ Yelong Shen∗ Phillip Wallis Zeyuan Allen-Zhu Yuanzhi Li Shean Wang Lu Wang Weizhu Chen Microsoft Corporation {edwardhu, yeshe, phwallis, zeyuana, yuanzhil, swang, luw, wzchen}@microsoft.com yuanzhil@andrew.cmu.edu (Version 2)"
-  },
-  {
    "section": "Introduction",
    "heading": "1 INTRODUCTION",
    "page": 1,
@@ -210,14 +204,14 @@
    "text": "In principle, we can apply LoRA to any subset of weight matrices in a neural network to reduce the number of trainable parameters. In the Transformer architecture, there are four weight matrices in the self-attention module (Wq, Wk, Wv, Wo) and two in the MLP module. We treat Wq (or Wk, Wv) as a single matrix of dimension dmodel ×dmodel, even though the output dimension is usually sliced into attention heads. We limit our study to only adapting the attention weights for downstream tasks and freeze the MLP modules (so they are not trained in downstream tasks) both for simplicity and parameter-efﬁciency.We further study the effect on adapting different types of attention weight matrices in a Transformer in Section 7.1. We leave the empirical investigation of adapting the MLP layers, LayerNorm layers, and biases to a future work."
   },
   {
-   "section": "Discussion",
-   "heading": "Practical Beneﬁts and Limitations.",
+   "section": "Method",
+   "heading": "4 OUR METHOD",
    "page": 5,
-   "text": "The most signiﬁcant beneﬁt comes from the reduction in memory and storage usage. For a large Transformer trained with Adam, we reduce that VRAM usage by up to 2/3 if r ≪ dmodel as we do not need to store the optimizer states for the frozen parameters. On GPT-3 175B, we reduce the VRAM consumption during training from 1.2TB to 350GB. With r = 4 and only the query and value projection matrices being adapted, the checkpoint size is reduced by roughly 10,000× (from 350GB to 35MB)4. This allows us to train with signiﬁcantly fewer GPUs and avoid I/O bottlenecks. Another beneﬁt is that we can switch between tasks while deployed at a much lower cost by only swapping the LoRA weights as opposed to all the parameters. This allows for the creation of many customized models that can be swapped in and out on the ﬂy on machines that store the pre-trained weights in VRAM. We also observe a 25% speedup during training on GPT-3 175B compared to full ﬁne-tuning5 as we do not need to calculate the gradient for the vast majority of the parameters."
+   "text": "Practical Beneﬁts and Limitations. The most signiﬁcant beneﬁt comes from the reduction in memory and storage usage. For a large Transformer trained with Adam, we reduce that VRAM usage by up to 2/3 if r ≪ dmodel as we do not need to store the optimizer states for the frozen parameters. On GPT-3 175B, we reduce the VRAM consumption during training from 1.2TB to 350GB. With r = 4 and only the query and value projection matrices being adapted, the checkpoint size is reduced by roughly 10,000× (from 350GB to 35MB)4. This allows us to train with signiﬁcantly fewer GPUs and avoid I/O bottlenecks. Another beneﬁt is that we can switch between tasks while deployed at a much lower cost by only swapping the LoRA weights as opposed to all the parameters. This allows for the creation of many customized models that can be swapped in and out on the ﬂy on machines that store the pre-trained weights in VRAM. We also observe a 25% speedup during training on GPT-3 175B compared to full ﬁne-tuning5 as we do not need to calculate the gradient for the vast majority of the parameters."
   },
   {
-   "section": "Discussion",
-   "heading": "Practical Beneﬁts and Limitations.",
+   "section": "Method",
+   "heading": "4 OUR METHOD",
    "page": 5,
    "text": "LoRA also has its limitations. For example, it is not straightforward to batch inputs to different tasks with different A and B in a single forward pass, if one chooses to absorb A and B into W to eliminate additional inference latency. Though it is possible to not merge the weights and dynamically choose the LoRA modules to use for samples in a batch for scenarios where latency is not critical."
   },
@@ -253,306 +247,306 @@
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 6,
    "text": "Table 2: RoBERTabase, RoBERTalarge, and DeBERTaXXL with different adaptation methods on the GLUE benchmark. We report the overall (matched and mismatched) accuracy for MNLI, Matthew’s correlation for CoLA, Pearson correlation for STS-B, and accuracy for other tasks. Higher is better for all metrics. * indicates numbers published in prior works. † indicates runs conﬁgured in a setup similar to Houlsby et al. (2019) for a fair comparison."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 6,
    "text": "Bias-only or BitFit is a baseline where we only train the bias vectors while freezing everything else. Contemporarily, this baseline has also been studied by BitFit (Zaken et al., 2021)."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 6,
    "text": "Preﬁx-embedding tuning (PreEmbed) inserts special tokens among the input tokens. These special tokens have trainable word embeddings and are generally not in the model’s vocabulary. Where to place such tokens can have an impact on performance. We focus on “preﬁxing”, which prepends such tokens to the prompt, and “inﬁxing”, which appends to the prompt; both are discussed in Li & Liang (2021). We use lp (resp. li) denote the number of preﬁx (resp. inﬁx) tokens. The number of trainable parameters is |Θ| = dmodel × (lp + li)."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 6,
    "text": "Preﬁx-layer tuning (PreLayer) is an extension to preﬁx-embedding tuning. Instead of just learning the word embeddings (or equivalently, the activations after the embedding layer) for some special tokens, we learn the activations after every Transformer layer. The activations computed from previous layers are simply replaced by trainable ones. The resulting number of trainable parameters is |Θ| = L × dmodel × (lp + li), where L is the number of Transformer layers."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 6,
    "text": "Adapter tuning as proposed in Houlsby et al. (2019) inserts adapter layers between the selfattention module (and the MLP module) and the subsequent residual connection. There are two fully connected layers with biases in an adapter layer with a nonlinearity in between. We call this original design AdapterH. Recently, Lin et al. (2020) proposed a more efﬁcient design with the adapter layer applied only after the MLP module and after a LayerNorm. We call it AdapterL. This is very similar to another deign proposed in Pfeiffer et al. (2021), which we call AdapterP. We also include another baseline call AdapterDrop (R¨uckl´e et al., 2020) which drops some adapter layers for greater efﬁciency (AdapterD). We cite numbers from prior works whenever possible to maximize the number of baselines we compare with; they are in rows with an asterisk (*) in the ﬁrst column. In all cases, we have |Θ| = ˆLAdpt ×(2×dmodel ×r+r+dmodel)+2× ˆLLN ×dmodel where ˆLAdpt is the number of adapter layers and ˆLLN the number of trainable LayerNorms (e.g., in AdapterL)."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 6,
    "text": "LoRA adds trainable pairs of rank decomposition matrices in parallel to existing weight matrices. As mentioned in Section 4.2, we only apply LoRA to Wq and Wv in most experiments for simplicity. The number of trainable parameters is determined by the rank r and the shape of the original weights: |Θ| = 2 × ˆLLoRA × dmodel × r, where ˆLLoRA is the number of weight matrices we apply LoRA to."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 7,
    "text": "Model & Method # Trainable E2E NLG Challenge Parameters BLEU NIST MET ROUGE-L CIDEr"
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 7,
    "text": "Table 3: GPT-2 medium (M) and large (L) with different adaptation methods on the E2E NLG Challenge. For all metrics, higher is better. LoRA outperforms several baselines with comparable or fewer trainable parameters. Conﬁdence intervals are shown for experiments we ran. * indicates numbers published in prior works."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 7,
    "text": "RoBERTa (Liu et al., 2019) optimized the pre-training recipe originally proposed in BERT (Devlin et al., 2019a) and boosted the latter’s task performance without introducing many more trainable parameters. While RoBERTa has been overtaken by much larger models on NLP leaderboards such as the GLUE benchmark (Wang et al., 2019) in recent years, it remains a competitive and popular pre-trained model for its size among practitioners. We take the pre-trained RoBERTa base (125M) and RoBERTa large (355M) from the HuggingFace Transformers library (Wolf et al., 2020) and evaluate the performance of different efﬁcient adaptation approaches on tasks from the GLUE benchmark. We also replicate Houlsby et al. (2019) and Pfeiffer et al. (2021) according to their setup. To ensure a fair comparison, we make two crucial changes to how we evaluate LoRA when comparing with adapters. First, we use the same batch size for all tasks and use a sequence length of 128 to match the adapter baselines. Second, we initialize the model to the pre-trained model for MRPC, RTE, and STS-B, not a model already adapted to MNLI like the ﬁne-tuning baseline. Runs following this more restricted setup from Houlsby et al. (2019) are labeled with †. The result is presented in Table 2 (Top Three Sections). See Section D.1 for details on the hyperparameters used."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 7,
    "text": "DeBERTa (He et al., 2021) is a more recent variant of BERT that is trained on a much larger scale and performs very competitively on benchmarks such as GLUE (Wang et al., 2019) and SuperGLUE (Wang et al., 2020). We evaluate if LoRA can still match the performance of a fully ﬁne-tuned DeBERTa XXL (1.5B) on GLUE. The result is presented in Table 2 (Bottom Section). See Section D.2 for details on the hyperparameters used."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 7,
    "text": "Having shown that LoRA can be a competitive alternative to full ﬁne-tuning on NLU, we hope to answer if LoRA still prevails on NLG models, such as GPT-2 medium and large (Radford et al., b). We keep our setup as close as possible to Li & Liang (2021) for a direct comparison. Due to space constraint, we only present our result on E2E NLG Challenge (Table 3) in this section. See Section F.1 for results on WebNLG (Gardent et al., 2017) and DART (Nan et al., 2020). We include a list of the hyperparameters used in Section D.3."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 8,
    "text": "Model&Method # Trainable WikiSQL MNLI-m SAMSum Parameters Acc. (%) Acc. (%) R1/R2/RL"
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 8,
    "text": "Table 4: Performance of different adaptation methods on GPT-3 175B. We report the logical form validation accuracy on WikiSQL, validation accuracy on MultiNLI-matched, and Rouge-1/2/L on SAMSum. LoRA performs better than prior approaches, including full ﬁne-tuning. The results on WikiSQL have a ﬂuctuation around ±0.5%, MNLI-m around ±0.1%, and SAMSum around ±0.2/±0.2/±0.1 for the three metrics."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 8,
    "text": "As a ﬁnal stress test for LoRA, we scale up to GPT-3 with 175 billion parameters. Due to the high training cost, we only report the typical standard deviation for a given task over random seeds, as opposed to providing one for every entry. See Section D.4 for details on the hyperparameters used."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 8,
    "text": "As shown in Table 4, LoRA matches or exceeds the ﬁne-tuning baseline on all three datasets. Note that not all methods beneﬁt monotonically from having more trainable parameters, as shown in Figure 2. We observe a signiﬁcant performance drop when we use more than 256 special tokens for preﬁx-embedding tuning or more than 32 special tokens for preﬁx-layer tuning. This corroborates similar observations in Li & Liang (2021). While a thorough investigation into this phenomenon is out-of-scope for this work, we suspect that having more special tokens causes the input distribution to shift further away from the pre-training data distribution. Separately, we investigate the performance of different adaptation approaches in the low-data regime in Section F.3."
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 8,
    "text": "Fine-Tune PrefixEmbed PrefixLayer Adapter(H) LoRA"
   },
   {
    "section": "Results",
-   "heading": "4.7M 91.9±.2 96.9±.2 92.6±.6 72.4±1.1 96.0±.1 92.9±.1 94.9±.4",
+   "heading": "5 EMPIRICAL EXPERIMENTS",
    "page": 8,
    "text": "Figure 2: GPT-3 175B validation accuracy vs. number of trainable parameters of several adaptation methods on WikiSQL and MNLI-matched. LoRA exhibits better scalability and task performance. See Section F.2 for more details on the plotted data points."
   },
   {
-   "section": "Method",
-   "heading": "Transformer Language Models.",
+   "section": "Background",
+   "heading": "6 RELATED WORKS",
    "page": 8,
-   "text": "Transformer (Vaswani et al., 2017) is a sequence-to-sequence architecture that makes heavy use of self-attention. Radford et al. (a) applied it to autoregressive language modeling by using a stack of Transformer decoders. Since then, Transformer-based language models have dominated NLP, achieving the state-of-the-art in many tasks. A new paradigm emerged with BERT (Devlin et al., 2019b) and GPT-2 (Radford et al., b) – both are large Transformer lan-"
+   "text": "Transformer Language Models. Transformer (Vaswani et al., 2017) is a sequence-to-sequence architecture that makes heavy use of self-attention. Radford et al. (a) applied it to autoregressive language modeling by using a stack of Transformer decoders. Since then, Transformer-based language models have dominated NLP, achieving the state-of-the-art in many tasks. A new paradigm emerged with BERT (Devlin et al., 2019b) and GPT-2 (Radford et al., b) – both are large Transformer lan-"
   },
   {
-   "section": "Method",
-   "heading": "Transformer Language Models.",
+   "section": "Background",
+   "heading": "6 RELATED WORKS",
    "page": 9,
    "text": "guage models trained on a large amount of text – where ﬁne-tuning on task-speciﬁc data after pretraining on general domain data provides a signiﬁcant performance gain compared to training on task-speciﬁc data directly. Training larger Transformers generally results in better performance and remains an active research direction. GPT-3 (Brown et al., 2020) is the largest single Transformer language model trained to-date with 175B parameters."
   },
   {
-   "section": "Method",
-   "heading": "Transformer Language Models.",
+   "section": "Background",
+   "heading": "6 RELATED WORKS",
    "page": 9,
    "text": "Prompt Engineering and Fine-Tuning. While GPT-3 175B can adapt its behavior with just a few additional training examples, the result depends heavily on the input prompt (Brown et al., 2020). This necessitates an empirical art of composing and formatting the prompt to maximize a model’s performance on a desired task, which is known as prompt engineering or prompt hacking. Fine-tuning retrains a model pre-trained on general domains to a speciﬁc task Devlin et al. (2019b); Radford et al. (a). Variants of it include learning just a subset of the parameters Devlin et al. (2019b); Collobert & Weston (2008), yet practitioners often retrain all of them to maximize the downstream performance. However, the enormity of GPT-3 175B makes it challenging to perform ﬁne-tuning in the usual way due to the large checkpoint it produces and the high hardware barrier to entry since it has the same memory footprint as pre-training."
   },
   {
-   "section": "Method",
-   "heading": "Transformer Language Models.",
+   "section": "Background",
+   "heading": "6 RELATED WORKS",
    "page": 9,
    "text": "Parameter-Efﬁcient Adaptation. Many have proposed inserting adapter layers between existing layers in a neural network (Houlsby et al., 2019; Rebufﬁet al., 2017; Lin et al., 2020). Our method uses a similar bottleneck structure to impose a low-rank constraint on the weight updates. The key functional difference is that our learned weights can be merged with the main weights during inference, thus not introducing any latency, which is not the case for the adapter layers (Section 3). A comtenporary extension of adapter is COMPACTER (Mahabadi et al., 2021), which essentially parametrizes the adapter layers using Kronecker products with some predetermined weight sharing scheme. Similarly, combining LoRA with other tensor product-based methods could potentially improve its parameter efﬁciency, which we leave to future work. More recently, many proposed optimizing the input word embeddings in lieu of ﬁne-tuning, akin to a continuous and differentiable generalization of prompt engineering (Li & Liang, 2021; Lester et al., 2021; Hambardzumyan et al., 2020; Liu et al., 2021). We include comparisons with Li & Liang (2021) in our experiment section. However, this line of works can only scale up by using more special tokens in the prompt, which take up available sequence length for task tokens when positional embeddings are learned."
   },
   {
-   "section": "Method",
-   "heading": "Transformer Language Models.",
+   "section": "Background",
+   "heading": "6 RELATED WORKS",
    "page": 9,
    "text": "Low-Rank Structures in Deep Learning. Low-rank structure is very common in machine learning. A lot of machine learning problems have certain intrinsic low-rank structure (Li et al., 2016; Cai et al., 2010; Li et al., 2018b; Grasedyck et al., 2013). Moreover, it is known that for many deep learning tasks, especially those with a heavily over-parametrized neural network, the learned neural network will enjoy low-rank properties after training (Oymak et al., 2019). Some prior works even explicitly impose the low-rank constraint when training the original neural network (Sainath et al., 2013; Povey et al., 2018; Zhang et al., 2014; Jaderberg et al., 2014; Zhao et al., 2016; Khodak et al., 2021; Denil et al., 2014); however, to the best of our knowledge, none of these works considers low-rank update to a frozen model for adaptation to downstream tasks. In theory literature, it is known that neural networks outperform other classical learning methods, including the corresponding (ﬁnite-width) neural tangent kernels (Allen-Zhu et al., 2019; Li & Liang, 2018) when the underlying concept class has certain low-rank structure (Ghorbani et al., 2020; Allen-Zhu & Li, 2019; Allen-Zhu & Li, 2020a). Another theoretical result in Allen-Zhu & Li (2020b) suggests that low-rank adaptations can be useful for adversarial training. In sum, we believe that our proposed low-rank adaptation update is well-motivated by the literature."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 9,
    "text": "Given the empirical advantage of LoRA, we hope to further explain the properties of the low-rank adaptation learned from downstream tasks. Note that the low-rank structure not only lowers the hardware barrier to entry which allows us to run multiple experiments in parallel, but also gives better interpretability of how the update weights are correlated with the pre-trained weights. We focus our study on GPT-3 175B, where we achieved the largest reduction of trainable parameters (up to 10,000×) without adversely affecting task performances."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 9,
    "text": "We perform a sequence of empirical studies to answer the following questions: 1) Given a parameter budget constraint, which subset of weight matrices in a pre-trained Transformer should we adapt"
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "to maximize downstream performance? 2) Is the “optimal” adaptation matrix ∆W really rankdeﬁcient? If so, what is a good rank to use in practice? 3) What is the connection between ∆W and W? Does ∆W highly correlate with W? How large is ∆W comparing to W?"
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "We believe that our answers to question (2) and (3) shed light on the fundamental principles of using pre-trained language models for downstream tasks, which is a critical topic in NLP."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "7.1 WHICH WEIGHT MATRICES IN TRANSFORMER SHOULD WE APPLY LORA TO?"
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "Given a limited parameter budget, which types of weights should we adapt with LoRA to obtain the best performance on downstream tasks? As mentioned in Section 4.2, we only consider weight matrices in the self-attention module. We set a parameter budget of 18M (roughly 35MB if stored in FP16) on GPT-3 175B, which corresponds to r = 8 if we adapt one type of attention weights or r = 4 if we adapt two types, for all 96 layers. The result is presented in Table 5."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "Table 5: Validation accuracy on WikiSQL and MultiNLI after applying LoRA to different types of attention weights in GPT-3, given the same number of trainable parameters. Adapting both Wq and Wv gives the best performance overall. We ﬁnd the standard deviation across random seeds to be consistent for a given dataset, which we report in the ﬁrst column."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "Note that putting all the parameters in ∆Wq or ∆Wk results in signiﬁcantly lower performance, while adapting both Wq and Wv yields the best result. This suggests that even a rank of four captures enough information in ∆W such that it is preferable to adapt more weight matrices than adapting a single type of weights with a larger rank."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "7.2 WHAT IS THE OPTIMAL RANK r FOR LORA?"
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "We turn our attention to the effect of rank r on model performance. We adapt {Wq, Wv}, {Wq, Wk, Wv, Wc}, and just Wq for a comparison."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "Table 6: Validation accuracy on WikiSQL and MultiNLI with different rank r. To our surprise, a rank as small as one sufﬁces for adapting both Wq and Wv on these datasets while training Wq alone needs a larger r. We conduct a similar experiment on GPT-2 in Section H.2."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "Table 6 shows that, surprisingly, LoRA already performs competitively with a very small r (more so for {Wq, Wv} than just Wq). This suggests the update matrix ∆W could have a very small “intrinsic rank”.6 To further support this ﬁnding, we check the overlap of the subspaces learned by different choices of r and by different random seeds. We argue that increasing r does not cover a more meaningful subspace, which suggests that a low-rank adaptation matrix is sufﬁcient."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 10,
    "text": "6However, we do not expect a small r to work for every task or dataset. Consider the following thought experiment: if the downstream task were in a different language than the one used for pre-training, retraining the entire model (similar to LoRA with r = dmodel) could certainly outperform LoRA with a small r."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "Subspace similarity between different r. Given Ar=8 and Ar=64 which are the learned adaptation matrices with rank r = 8 and 64 using the same pre-trained model, we perform singular value decomposition and obtain the right-singular unitary matrices UAr=8 and UAr=64.7 We hope to answer: how much of the subspace spanned by the top i singular vectors in UAr=8 (for 1 ≤ i ≤ 8) is contained in the subspace spanned by top j singular vectors of UAr=64 (for 1 ≤ j ≤ 64)? We measure this quantity with a normalized subspace similarity based on the Grassmann distance (See Appendix G for a more formal discussion)"
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "Ar=8 represents the columns of UAr=8 corresponding to the top-i singular vectors."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "φ(·) has a range of [0, 1], where 1 represents a complete overlap of subspaces and 0 a complete separation. See Figure 3 for how φ changes as we vary i and j. We only look at the 48th layer (out of 96) due to space constraint, but the conclusion holds for other layers as well, as shown in Section H.1."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "Figure 3: Subspace similarity between column vectors of Ar=8 and Ar=64 for both ∆Wq and ∆Wv. The third and the fourth ﬁgures zoom in on the lower-left triangle in the ﬁrst two ﬁgures. The top directions in r = 8 are included in r = 64, and vice versa."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "We make an important observation from Figure 3."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "Directions corresponding to the top singular vector overlap signiﬁcantly between Ar=8 and Ar=64, while others do not. Speciﬁcally, ∆Wv (resp. ∆Wq) of Ar=8 and ∆Wv (resp. ∆Wq) of Ar=64 share a subspace of dimension 1 with normalized similarity > 0.5, providing an explanation of why r = 1 performs quite well in our downstream tasks for GPT-3."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "Since both Ar=8 and Ar=64 are learned using the same pre-trained model, Figure 3 indicates that the top singular-vector directions of Ar=8 and Ar=64 are the most useful, while other directions potentially contain mostly random noises accumulated during training. Hence, the adaptation matrix can indeed have a very low rank."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "Subspace similarity between different random seeds. We further conﬁrm this by plotting the normalized subspace similarity between two randomly seeded runs with r = 64, shown in Figure 4. ∆Wq appears to have a higher “intrinsic rank” than ∆Wv, since more common singular value directions are learned by both runs for ∆Wq, which is in line with our empirical observation in Table 6. As a comparison, we also plot two random Gaussian matrices, which do not share any common singular value directions with each other."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "7.3 HOW DOES THE ADAPTATION MATRIX ∆W COMPARE TO W ?"
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "We further investigate the relationship between ∆W and W. In particular, does ∆W highly correlate with W? (Or mathematically, is ∆W mostly contained in the top singular directions of W?) Also,"
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 11,
    "text": "7Note that a similar analysis can be carried out with B and the left-singular unitary matrices – we stick with A for our experiments."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 12,
    "text": "Figure 4: Left and Middle: Normalized subspace similarity between the column vectors of Ar=64 from two random seeds, for both ∆Wq and ∆Wv in the 48-th layer. Right: the same heat-map between the column vectors of two random Gaussian matrices. See Section H.1 for other layers."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 12,
    "text": "how “large” is ∆W comparing to its corresponding directions in W? This can shed light on the underlying mechanism for adapting pre-trained language models."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 12,
    "text": "To answer these questions, we project W onto the r-dimensional subspace of ∆W by computing U⊤WV ⊤, with U/V being the left/right singular-vector matrix of ∆W. Then, we compare the Frobenius norm between ∥U⊤WV ⊤∥F and ∥W∥F . As a comparison, we also compute ∥U⊤WV ⊤∥F by replacing U, V with the top r singular vectors of W or a random matrix."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 12,
    "text": "Table 7: The Frobenius norm of U⊤WqV ⊤ where U and V are the left/right top r singular vector directions of either (1) ∆Wq, (2) Wq, or (3) a random matrix. The weight matrices are taken from the 48th layer of GPT-3."
   },
   {
-   "section": "Method",
+   "section": "Background",
    "heading": "7 UNDERSTANDING THE LOW-RANK UPDATES",
    "page": 12,
    "text": "We draw several conclusions from Table 7. First, ∆W has a stronger correlation with W compared to a random matrix, indicating that ∆W ampliﬁes some features that are already in W. Second, instead of repeating the top singular directions of W, ∆W only ampliﬁes directions that are not emphasized in W. Third, the ampliﬁcation factor is rather huge: 21.5 ≈ 6.91/0.32 for r = 4. See Section H.4 for why r = 64 has a smaller ampliﬁcation factor. We also provide a visualization in Section H.3 for how the correlation changes as we include more top singular directions from Wq. This suggests that the low-rank adaptation matrix potentially ampliﬁes the important features for speciﬁc downstream tasks that were learned but not emphasized in the general pre-training model."
@@ -685,103 +679,103 @@
   },
   {
    "section": "Appendix",
-   "heading": "3E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 19,
    "text": "Table 9: The hyperparameters we used for RoBERTa on the GLUE benchmark."
   },
   {
    "section": "Appendix",
-   "heading": "3E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 19,
    "text": "We train all of our GPT-2 models using AdamW (Loshchilov & Hutter, 2017) with a linear learning rate schedule for 5 epochs. We use the batch size, learning rate, and beam search beam size described in Li & Liang (2021). Accordingly, we also tune the above hyperparameters for LoRA. We report the mean over 3 random seeds; the result for each run is taken from the best epoch. The hyperparameters used for LoRA in GPT-2 are listed in Table 11. For those used for other baselines, see Li & Liang (2021)."
   },
   {
    "section": "Appendix",
-   "heading": "3E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 19,
    "text": "For all GPT-3 experiments, we train using AdamW (Loshchilov & Hutter, 2017) for 2 epochs with a batch size of 128 samples and a weight decay factor of 0.1. We use a sequence length of 384 for"
   },
   {
    "section": "Appendix",
-   "heading": "3E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 20,
    "text": "Method Dataset MNLI SST-2 MRPC CoLA QNLI QQP RTE STS-B"
   },
   {
    "section": "Appendix",
-   "heading": "3E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 20,
    "text": "Optimizer AdamW Warmup Ratio 0.1 LR Schedule Linear"
   },
   {
    "section": "Appendix",
-   "heading": "2E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 20,
    "text": "Table 10: The hyperparameters for DeBERTa XXL on tasks included in the GLUE benchmark."
   },
   {
    "section": "Appendix",
-   "heading": "2E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 20,
    "text": "Beam Size 10 Length Penalty 0.9 0.8 0.8 no repeat ngram size 4"
   },
   {
    "section": "Appendix",
-   "heading": "2E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 20,
    "text": "Table 11: The hyperparameters for GPT-2 LoRA on E2E, WebNLG and DART."
   },
   {
    "section": "Appendix",
-   "heading": "2E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 20,
    "text": "WikiSQL (Zhong et al., 2017), 768 for MNLI (Williams et al., 2018), and 2048 for SAMSum (Gliwa et al., 2019). We tune learning rate for all method-dataset combinations. See Section D.4 for more details on the hyperparameters used. For preﬁx-embedding tuning, we ﬁnd the optimal lp and li to be 256 and 8, respectively, totalling 3.2M trainable parameters. We use lp = 8 and li = 8 for preﬁx-layer tuning with 20.2M trainable parameters to obtain the overall best performance. We present two parameter budgets for LoRA: 4.7M (rq = rv = 1 or rv = 2) and 37.7M (rq = rv = 8 or rq = rk = rv = ro = 2). We report the best validation performance from each run. The training hyperparameters used in our GPT-3 experiments are listed in Table 12."
   },
   {
    "section": "Appendix",
-   "heading": "2E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 20,
    "text": "LoRA can be naturally combined with existing preﬁx-based approaches. In this section, we evaluate two combinations of LoRA and variants of preﬁx-tuning on WikiSQL and MNLI."
   },
   {
    "section": "Appendix",
-   "heading": "2E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 20,
    "text": "LoRA+PreﬁxEmbed (LoRA+PE) combines LoRA with preﬁx-embedding tuning, where we insert lp + li special tokens whose embeddings are treated as trainable parameters. For more on preﬁxembedding tuning, see Section 5.1."
   },
   {
    "section": "Appendix",
-   "heading": "2E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 20,
    "text": "LoRA+PreﬁxLayer (LoRA+PL) combines LoRA with preﬁx-layer tuning. We also insert lp + li special tokens; however, instead of letting the hidden representations of these tokens evolve natu-"
   },
   {
    "section": "Appendix",
-   "heading": "2E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 21,
    "text": "Hyperparameters Fine-Tune PreEmbed PreLayer BitFit AdapterH LoRA"
   },
   {
    "section": "Appendix",
-   "heading": "2E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 21,
    "text": "Optimizer AdamW Batch Size 128 # Epoch 2 Warmup Tokens 250,000 LR Schedule Linear"
   },
   {
    "section": "Appendix",
-   "heading": "2.00E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 21,
    "text": "Table 12: The training hyperparameters used for different GPT-3 adaption methods. We use the same hyperparameters for all datasets after tuning learning rate."
   },
   {
    "section": "Appendix",
-   "heading": "2.00E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 21,
    "text": "rally, we replace them after every Transformer block with an input agnostic vector. Thus, both the embeddings and subsequent Transformer block activations are treated as trainable parameters. For more on preﬁx-layer tuning, see Section 5.1."
   },
   {
    "section": "Appendix",
-   "heading": "2.00E-04",
+   "heading": "HYPERPARAMETERS USED IN EXPERIMENTS",
    "page": 21,
    "text": "In Table 15, we show the evaluation results of LoRA+PE and LoRA+PL on WikiSQL and MultiNLI. First of all, LoRA+PE signiﬁcantly outperforms both LoRA and preﬁx-embedding tuning on WikiSQL, which indicates that LoRA is somewhat orthogonal to preﬁx-embedding tuning. On MultiNLI, the combination of LoRA+PE doesn’t perform better than LoRA, possibly because LoRA on its own already achieves performance comparable to the human baseline. Secondly, we notice that LoRA+PL performs slightly worse than LoRA even with more trainable parameters. We attribute this to the fact that preﬁx-layer tuning is very sensitive to the choice of learning rate and thus makes the optimization of LoRA weights more difﬁcult in LoRA+PL."
   },
@@ -841,61 +835,61 @@
   },
   {
    "section": "Appendix",
-   "heading": "A UB∥2",
+   "heading": "ADDITIONAL EXPERIMENTS ON GPT-3",
    "page": 22,
    "text": "In this paper we use the measure φ(A, B, i, j) = ψ(Ui"
   },
   {
    "section": "Appendix",
-   "heading": "A UB∥2",
+   "heading": "ADDITIONAL EXPERIMENTS ON GPT-3",
    "page": 22,
    "text": "B ∈ Rd×j, obtained by taking columns of the left singular matrices of A and B. We point out that this similarity is simply a reverse of the standard Projection Metric that measures distance between subspaces Ham & Lee (2008)."
   },
   {
    "section": "Appendix",
-   "heading": "A UB∥2",
+   "heading": "ADDITIONAL EXPERIMENTS ON GPT-3",
    "page": 22,
    "text": "similarity between two column orthonormal matrices Ui"
   },
   {
    "section": "Appendix",
-   "heading": "A UB∥2",
+   "heading": "ADDITIONAL EXPERIMENTS ON GPT-3",
    "page": 23,
    "text": "Method Hyperparameters # Trainable Parameters WikiSQL MNLI-m"
   },
   {
    "section": "Appendix",
-   "heading": "A UB∥2",
+   "heading": "ADDITIONAL EXPERIMENTS ON GPT-3",
    "page": 23,
    "text": "Table 15: Hyperparameter analysis of different adaptation approaches on WikiSQL and MNLI. Both preﬁx-embedding tuning (PreﬁxEmbed) and preﬁx-layer tuning (PreﬁxLayer) perform worse as we increase the number of trainable parameters, while LoRA’s performance stabilizes. Performance is measured in validation accuracy."
   },
   {
    "section": "Appendix",
-   "heading": "A UB∥2",
+   "heading": "ADDITIONAL EXPERIMENTS ON GPT-3",
    "page": 23,
    "text": "Table 16: Validation accuracy of different methods on subsets of MNLI using GPT-3 175B. MNLIn describes a subset with n training examples. We evaluate with the full validation set. LoRA performs exhibits favorable sample-efﬁciency compared to other methods, including ﬁne-tuning."
   },
   {
    "section": "Appendix",
-   "heading": "A UB∥2",
+   "heading": "ADDITIONAL EXPERIMENTS ON GPT-3",
    "page": 23,
    "text": "To be concrete, let the singular values of Ui⊤"
   },
   {
    "section": "Appendix",
-   "heading": "A UB∥2",
+   "heading": "ADDITIONAL EXPERIMENTS ON GPT-3",
    "page": 24,
    "text": "Hyperparameters Adaptation MNLI-100 MNLI-1k MNLI-10K MNLI-392K"
   },
   {
    "section": "Appendix",
-   "heading": "2.00E-4",
+   "heading": "ADDITIONAL EXPERIMENTS ON GPT-3",
    "page": 24,
    "text": "PreﬁxEmbed lp 16 32 64 256 Adaptation- PreﬁxEmbed li 8 Speciﬁc PreﬁxTune lp = li = 8 LoRA rq = rv = 8"
   },
   {
    "section": "Appendix",
-   "heading": "2.00E-4",
+   "heading": "ADDITIONAL EXPERIMENTS ON GPT-3",
    "page": 24,
    "text": "Table 17: The hyperparameters used for different GPT-3 adaptation methods on MNLI(m)-n."
   },

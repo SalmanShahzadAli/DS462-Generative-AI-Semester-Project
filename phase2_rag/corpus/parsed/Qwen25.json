@@ -91,19 +91,19 @@
   },
   {
    "section": "Method",
-   "heading": "32K / 8K",
+   "heading": "2 Architecture & Tokenizer",
    "page": 3,
    "text": "et al., 2024) for encoding position information, QKV bias (Su, 2023) in the attention mechanism and RMSNorm (Jiang et al., 2023b) with pre-normalization to ensure stable training."
   },
   {
    "section": "Method",
-   "heading": "32K / 8K",
+   "heading": "2 Architecture & Tokenizer",
    "page": 3,
    "text": "Building upon the dense model architectures, we extend it to MoE model architectures. This is achieved by replacing standard feed-forward network (FFN) layers with specialized MoE layers, where each layer comprises multiple FFN experts and a routing mechanism that dispatches tokens to the top-K experts. Following the approaches demonstrated in Qwen1.5-MoE (Yang et al., 2024a), we implement fine-grained expert segmentation (Dai et al., 2024) and shared experts routing (Rajbhandari et al., 2022; Dai et al., 2024). These architectural innovations have yielded substantial improvements in model performance across downstream tasks."
   },
   {
    "section": "Method",
-   "heading": "32K / 8K",
+   "heading": "2 Architecture & Tokenizer",
    "page": 3,
    "text": "For tokenization, we utilize Qwen’s tokenizer (Bai et al., 2023), which implements byte-level byte-pair encoding (BBPE, Brown et al., 2020; Wang et al., 2020; Sennrich et al., 2016) with a vocabulary of 151,643 regular tokens. We have expanded the set of control tokens from 3 to 22 compared to previous Qwen versions, adding two new tokens for tool functionality and allocating the remainder for other model capabilities. This expansion establishes a unified vocabulary across all Qwen2.5 models, enhancing consistency and reducing potential compatibility issues."
   },
@@ -765,7 +765,7 @@
    "section": "Method",
    "heading": "Model",
    "page": 18,
-   "text": "Figure 3: TTFT (Time To First Token) of Qwen2.5-Turbo and Qwen2.5-7B with Full Attention and Our"
+   "text": "Figure 3: TTFT (Time To First Token) of Qwen2.5-Turbo and Qwen2.5-7B with Full Attention and Our Method."
   },
   {
    "section": "Conclusion",
