@@ -6,7 +6,7 @@ import zlib
 
 import numpy as np
 
-from phase2_rag.retriever import Retriever, infer_sections
+from phase2_rag.retriever import Retriever, build_aliases, infer_papers, infer_sections
 
 DIM = 256
 
@@ -46,8 +46,15 @@ META = [
 ]
 
 
+ROWS = [{"paper_id": "LoRA", "title": "LoRA: Low-Rank Adaptation of Large Language Models", "authors": "Edward Hu; Yelong Shen"},
+        {"paper_id": "QLoRA", "title": "QLoRA: Efficient Finetuning of Quantized LLMs", "authors": "Tim Dettmers; Artidoro Pagnoni"},
+        {"paper_id": "RAG", "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", "authors": "Patrick Lewis; Ethan Perez"},
+        {"paper_id": "SelfRAG", "title": "Self-RAG: Learning to Retrieve, Generate, and Critique", "authors": "Akari Asai; Zeqiu Wu"},
+        {"paper_id": "LostMiddle", "title": "Lost in the Middle: How Language Models Use Long Contexts", "authors": "Nelson Liu; Kevin Lin"}]
+
+
 def make():
-    return Retriever(FlatIP(fake_embed([m["text"] for m in META])), META, fake_embed, use_prefix=False)
+    return Retriever(FlatIP(fake_embed([m["text"] for m in META])), META, fake_embed, use_prefix=False, papers_rows=ROWS)
 
 
 def test_infer_sections():
@@ -86,6 +93,32 @@ def test_paper_filter_and_out_of_scope_scores_low():
     in_scope = r.search("retrieval augmented generation memory", k=1)[0]["score"]
     off_topic = r.search("how to bake sourdough bread", k=1)[0]["score"]
     assert in_scope > 0.4 > off_topic
+
+
+def test_infer_papers_from_names_and_first_authors():
+    al, su = build_aliases(ROWS)
+    assert infer_papers("What are the limitations of Self-RAG?", al, su) == {"SelfRAG"}
+    assert infer_papers("How does QLoRA reduce memory?", al, su) == {"QLoRA"}
+    assert infer_papers("What architecture did Lewis et al. propose?", al, su) == {"RAG"}
+    assert infer_papers("Why is the position of evidence in Lost in the Middle important?", al, su) == {"LostMiddle"}
+    assert infer_papers("What is the capital of France?", al, su) == set()
+    assert "LoRA" in infer_papers("Which rank did Hu et al. use?", al, su)
+
+
+def test_paper_hint_boosts_named_paper():
+    r = make()
+    flat = r.search("retrieval augmented generation", k=5)
+    hinted = r.search("retrieval augmented generation", k=5, paper_hint={"RAG"}, paper_boost=0.5)
+    assert all(h["paper_id"] == "RAG" for h in hinted[:2])
+    assert {h["chunk_id"] for h in flat} == {h["chunk_id"] for h in hinted}      # a prior reorders, it never removes
+
+
+def test_appendix_excluded_by_default():
+    meta = META + [{"chunk_id": "Llama2_Appendix_0", "paper_id": "Llama2", "section": "Appendix", "cite": "[Llama2, Appendix]",
+                    "text": "how do I bake sourdough bread at home with flour water and salt"}]
+    r = Retriever(FlatIP(fake_embed([m["text"] for m in meta])), meta, fake_embed, use_prefix=False)
+    assert r.search("bake sourdough bread", k=1)[0]["section"] != "Appendix"
+    assert r.search("bake sourdough bread", k=1, exclude=())[0]["section"] == "Appendix"
 
 
 def test_real_faiss_matches_numpy_index():

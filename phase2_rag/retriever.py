@@ -13,8 +13,10 @@ CLI (run from the repo root):
     python -m phase2_rag.retriever --demo        # in-scope vs out-of-scope top-1 scores, to calibrate the threshold
 """
 import argparse
+import csv
 import json
 import re
+from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -35,6 +37,38 @@ SECTION_CUES = [
 ]
 
 
+def squash(text):
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def build_aliases(rows):
+    """Names a user may use for a paper. rows: dicts with paper_id, title, authors ("First A; Second B").
+    -> (alias -> {paper_id}, first-author surname -> {paper_id}). Aliases are the paper id and the part of the
+    title before a colon ("LoRA: Low-Rank ..." -> "lora"), compared with hyphens/spaces removed."""
+    aliases, surnames = defaultdict(set), defaultdict(set)
+    for r in rows:
+        pid = r["paper_id"]
+        aliases[squash(pid)].add(pid)
+        if ":" in r["title"] and len(squash(r["title"].split(":")[0])) >= 3:
+            aliases[squash(r["title"].split(":")[0])].add(pid)
+        first = (r.get("authors") or "").split(";")[0].strip()
+        if first:
+            surnames[first.split()[-1].lower()].add(pid)
+    return aliases, surnames
+
+
+def infer_papers(query, aliases, surnames):
+    """Papers explicitly named in the question: "Self-RAG", "LoRA", "Lewis et al.", "Dense Passage Retrieval"..."""
+    tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9\-\.]*", query)
+    found = set()
+    for n in range(1, 6):
+        for i in range(len(tokens) - n + 1):
+            found |= aliases.get(squash("".join(tokens[i:i + n])), set())
+    for m in re.finditer(r"\b([A-Z][A-Za-z\-']+)\s+et\s+al", query):
+        found |= surnames.get(m.group(1).lower(), set())
+    return found
+
+
 def infer_sections(query):
     """Rule-based guess of the sections a question should be answered from (ordered, no duplicates)."""
     q, out = query.lower(), []
@@ -45,11 +79,15 @@ def infer_sections(query):
 
 
 class Retriever:
-    def __init__(self, index, meta, embed_fn, use_prefix=True):
+    def __init__(self, index, meta, embed_fn, use_prefix=True, papers_rows=()):
         """index: anything with .search(x, k) -> (scores, ids)  (FAISS IndexFlatIP);  meta: chunk records in index
         order;  embed_fn: list[str] -> float32 array (n, dim), L2-normalised."""
         self.index, self.meta, self.embed, self.use_prefix = index, meta, embed_fn, use_prefix
         self.by_id = {c["chunk_id"]: c for c in meta}
+        self.aliases, self.surnames = build_aliases(papers_rows)
+
+    def papers_named_in(self, query):
+        return infer_papers(query, self.aliases, self.surnames)
 
     @classmethod
     def load(cls, index_dir=INDEX_DIR, device=None):
@@ -62,26 +100,34 @@ class Retriever:
         meta = [json.loads(l) for l in open(index_dir / "chunks_meta.jsonl", encoding="utf-8")]
         model = SentenceTransformer(cfg["model"], device=device)
         embed = lambda texts: model.encode(texts, normalize_embeddings=True, convert_to_numpy=True).astype("float32")
-        return cls(index, meta, embed, cfg.get("query_prefix", True))
+        csv_path = ROOT / "corpus" / "papers.csv"
+        rows = list(csv.DictReader(open(csv_path, encoding="utf-8"))) if csv_path.exists() else []
+        return cls(index, meta, embed, cfg.get("query_prefix", True), rows)
 
     def embed_query(self, query):
         return self.embed([(QUERY_PREFIX if self.use_prefix else "") + query])
 
-    def search(self, query, k=5, sections=None, strict=False, boost=0.05, papers=None):
-        """Top-k chunks. sections: preferred sections (boost added to their score, or a hard filter if strict);
-        papers: optional set of paper_ids to restrict to. The index is flat, so all chunks are scored exactly."""
+    def search(self, query, k=5, sections=None, strict=False, boost=0.05, papers=None,
+               paper_hint=None, paper_boost=0.05, exclude=("Appendix",)):
+        """Top-k chunks.
+        sections    preferred sections: their score gets +boost (soft prior), or everything else is dropped if strict
+        paper_hint  papers named in the question: their chunks get +paper_boost (soft prior)
+        papers      hard restriction to these paper_ids
+        exclude     sections never returned (default: Appendix, which is mostly sample outputs and tables)
+        The index is flat, so all chunks are scored exactly. score = raw cosine; adj_score = after the boosts."""
         scores, ids = self.index.search(self.embed_query(query), len(self.meta))
         hits = []
         for s, i in zip(scores[0], ids[0]):
             if i < 0:
                 continue
             c = self.meta[i]
-            if papers and c["paper_id"] not in papers:
+            if c["section"] in exclude or (papers and c["paper_id"] not in papers):
                 continue
             in_sec = bool(sections) and c["section"] in sections
             if sections and strict and not in_sec:
                 continue
-            hits.append({**c, "score": float(s), "adj_score": float(s) + (boost if in_sec and not strict else 0.0)})
+            adj = float(s) + (boost if in_sec and not strict else 0.0) + (paper_boost if paper_hint and c["paper_id"] in paper_hint else 0.0)
+            hits.append({**c, "score": float(s), "adj_score": adj})
         hits.sort(key=lambda h: h["adj_score"], reverse=True)
         return hits[:k]
 
@@ -115,7 +161,7 @@ def demo(r):
             print(f"   {h['score']:.3f}  {h['cite']:28s} {h['chunk_id']:26s} {h['text'][:70]!r}")
         return hits[0]["score"]
 
-    print("=== IN-SCOPE questions ===")
+    print("=== IN-SCOPE questions (flat retrieval) ===")
     a = [top1(q) for q in IN_SCOPE]
     print("\n=== OUT-OF-SCOPE questions ===")
     b = [top1(q) for q in OUT_OF_SCOPE]
@@ -140,8 +186,9 @@ def main():
     if args.demo:
         return demo(r)
     sections = args.sections or (infer_sections(args.query) if args.auto else None)
-    print(f"sections prior: {sections}  strict={args.strict}")
-    for h in r.search(args.query, k=args.k, sections=sections, strict=args.strict):
+    named = r.papers_named_in(args.query) if args.auto else None
+    print(f"sections prior: {sections}  strict={args.strict}  papers named: {named}")
+    for h in r.search(args.query, k=args.k, sections=sections, strict=args.strict, paper_hint=named):
         print(f"\n{h['score']:.3f} (adj {h['adj_score']:.3f})  {h['cite']}  {h['chunk_id']}  page {h['page']}\n  {h['text'][:300]}")
 
 

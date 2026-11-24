@@ -33,7 +33,7 @@ PDF_DIR, PARSED_DIR = CORPUS / "pdfs", CORPUS / "parsed"
 OVERRIDES_PATH = ROOT / "section_overrides.json"
 # Optional manual section labels for papers whose headings are non-standard, e.g.
 #   {"Adapters": [["2 Adapter tuning", "Method"], ["3 Experiments", "Results"]]}
-# A detected heading that starts with the given text (case-insensitive) is forced to that section;
+# A detected heading that contains the given text (case-insensitive) is forced to that section;
 # the label "Skip" drops the text under that heading.
 
 
@@ -313,7 +313,7 @@ def parse_pdf(pdf_path, overrides=()):
 
     paragraphs = []
     mode, canon, heading = "front", None, ""          # front -> abstract -> body -> refs
-    seen_refs, ref_run, events = False, 0, []
+    seen_refs, ref_run, events, seen_method = False, 0, [], False
     for pno, (blocks, W) in enumerate(zip(pages_blocks, widths), start=1):
         for block in reading_order(blocks, W):
             buf = []
@@ -339,7 +339,7 @@ def parse_pdf(pdf_path, overrides=()):
                     continue
                 flush()
                 level, text = h
-                forced = next((sec for pat, sec in overrides if text.lower().startswith(pat.lower())), None)
+                forced = next((sec for pat, sec in overrides if pat.lower() in text.lower()), None)
                 if forced:                                                # manual override from section_overrides.json
                     mode, canon = ("skip", canon) if forced == "Skip" else ("body", forced)
                     heading = text
@@ -358,8 +358,12 @@ def parse_pdf(pdf_path, overrides=()):
                         mode = "abstract"
                     elif name in SECTIONS and (mode == "body" or name == "Introduction" or NUM_PREFIX.match(text)):
                         mode, canon = "body", name
+                        seen_method = seen_method or name == "Method"
                     elif mode == "abstract" and NUM_PREFIX.match(text):   # first numbered heading after the abstract
                         mode, canon = "body", "Introduction"
+                    elif (name is None and mode == "body" and canon in ("Introduction", "Background")
+                          and not seen_method and NUM_PREFIX.match(text)):
+                        canon, seen_method = "Method", True                  # e.g. "3 QLoRA Finetuning", "2 Adapter tuning"
                     # otherwise: unrecognised top-level heading keeps the current section
                 heading = text
             flush()
