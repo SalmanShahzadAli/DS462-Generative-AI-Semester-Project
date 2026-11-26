@@ -42,6 +42,13 @@ def test_keyword_evidence_and_find(capsys=None):
     assert B.evidence_from_keyword("NormalFloat", "LoRA", CHUNKS) == ""
 
 
+def test_keyword_chunks_is_a_superset_of_the_sentence_chunks():
+    extra = chunk("QLoRA_Results_0", "QLoRA", "Results", "NormalFloat also gives the best accuracy in our ablation study across models.",
+                  title="QLoRA: Efficient Finetuning of Quantized LLMs")
+    ids = B.keyword_chunks(["NormalFloat"], "QLoRA", CHUNKS + [extra])
+    assert ids == ["QLoRA_Method_0", "QLoRA_Results_0"] and B.keyword_chunks("NormalFloat", "LoRA", CHUNKS) == []
+
+
 def test_parse_draft_and_paper_naming():
     assert B.parse_draft("Question: What rank did LoRA use for GPT-3?\nAnswer: A rank of 8.") == ("What rank did LoRA use for GPT-3?", "A rank of 8.")
     assert B.parse_draft("no format here") is None
@@ -85,6 +92,7 @@ def test_draft_filters_bad_outputs_and_end_to_end_build():
         assert [it["type"] for it in items] == ["named", "named", "unnamed", "oos"]
         assert items[0]["gold_chunk_ids"] == ["LoRA_Method_0"] and items[1]["section"] == "Results"
         assert items[2]["gold_chunk_ids"] == ["QLoRA_Method_0"] and items[3]["gold_chunk_ids"] == [] and not items[3]["answerable"]
+        assert items[0]["relevant_chunk_ids"] == items[0]["gold_chunk_ids"] and items[2]["relevant_chunk_ids"] == ["QLoRA_Method_0"]
         assert [it["qid"] for it in items] == ["q01", "q02", "q03", "q04"]
         assert (d / "benchmark.jsonl").read_text().count("\n") == 4
 

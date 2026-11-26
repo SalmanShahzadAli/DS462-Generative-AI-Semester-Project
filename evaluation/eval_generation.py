@@ -1,0 +1,218 @@
+"""Module 2f: evaluate the generation side of the RAG system on the benchmark.
+
+Run from the repo root (GPU):
+    python -m evaluation.eval_generation --tag base                                  # Base LLM + RAG
+    python -m evaluation.eval_generation --tag lora_v1 --adapter phase3_peft/adapters/qlora_v1    # after Phase 3
+    python -m evaluation.eval_generation --tag base --limit 10                       # quick smoke test
+Writes  evaluation/results/gen_<tag>.json  (summary + every answer, for the error analysis)
+
+Metrics
+  Refusal       out-of-scope refusal rate (should be high), false-refusal rate on answerable questions (should be low)
+  Format        share of answers with >= 1 citation, with EVERY sentence cited, mean sentence coverage
+  Citations     validity (cited [Paper, Section] was really retrieved), paper-correct (cited paper = gold paper),
+                section-correct ((paper, section) of a gold chunk), and share of answers citing the gold paper
+  Faithfulness  share of answer sentences entailed by at least one retrieved chunk (NLI model); unsupported = 1 - this
+  Quality       ROUGE-L F1 against the reference answer (BERTScore F1 with --bertscore)
+All answer-level metrics are computed over answered (non-refused) answerable questions unless stated otherwise.
+"""
+import argparse
+import json
+import re
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+from phase2_rag.rag_pipeline import CITE_RE, RAGPipeline, load_llm
+from phase2_rag.retriever import Retriever
+
+ROOT = Path(__file__).resolve().parent
+BENCH = ROOT.parent / "phase2_rag" / "benchmark" / "benchmark.jsonl"
+RESULTS = ROOT / "results"
+NLI_MODEL = "cross-encoder/nli-deberta-v3-small"
+
+
+def load_benchmark(path=BENCH):
+    return [json.loads(l) for l in open(path, encoding="utf-8")]
+
+
+def run_pipeline(rag, items, limit=None):
+    records = []
+    for it in items[:limit] if limit else items:
+        out = rag.answer(it["question"], keep_text=True)
+        records.append({**out, "qid": it["qid"], "type": it["type"], "answerable": it["answerable"],
+                        "reference_answer": it["reference_answer"], "gold_paper": it["paper_id"],
+                        "gold_chunk_ids": it["gold_chunk_ids"]})
+        print(f"  {it['qid']} [{it['type']:7s}] refused={out['refused']!s:5s} cites={len(out['citations'])} "
+              f"| {out['answer'][:70]!r}", flush=True)
+    return records
+
+
+def mean(xs):
+    xs = list(xs)
+    return float(np.mean(xs)) if xs else float("nan")
+
+
+# ----------------------------------------------------------------------------- metrics
+def refusal_metrics(records):
+    ans = [r for r in records if r["answerable"]]
+    oos = [r for r in records if not r["answerable"]]
+    return {"oos_refusal_rate": mean(r["refused"] for r in oos), "false_refusal_rate": mean(r["refused"] for r in ans),
+            "n_oos": len(oos), "n_answerable": len(ans),
+            "refusal_reasons": dict(Counter(r["refusal_reason"] for r in records if r["refused"]))}
+
+
+def format_metrics(records):
+    answered = [r for r in records if not r["refused"]]
+    return {"n_answered": len(answered),
+            "any_citation_rate": mean(len(r["citations"]) > 0 for r in answered),
+            "full_coverage_rate": mean(r["citation_coverage"] >= 0.999 for r in answered),
+            "mean_sentence_coverage": mean(r["citation_coverage"] for r in answered)}
+
+
+def citation_metrics(records, chunk_meta):
+    """chunk_meta: chunk_id -> chunk record (to look up the gold sections)."""
+    answered = [r for r in records if not r["refused"] and r["answerable"]]
+    total = valid = paper_ok = section_ok = 0
+    cites_gold_paper = []
+    for r in answered:
+        gold_pairs = {(chunk_meta[g]["paper_id"], chunk_meta[g]["section"]) for g in r["gold_chunk_ids"] if g in chunk_meta}
+        cited = [(m.group(1), m.group(2)) for m in CITE_RE.finditer(r["answer"])]
+        valid_set = {tuple(c.strip("[]").split(", ")) for c in r["valid_citations"]}
+        for pair in cited:
+            total += 1
+            valid += pair in valid_set
+            paper_ok += pair[0] == r["gold_paper"]
+            section_ok += pair in gold_pairs
+        cites_gold_paper.append(any(p == r["gold_paper"] for p, _ in cited))
+    return {"n_citations": total,
+            "validity": valid / total if total else float("nan"),
+            "paper_correct": paper_ok / total if total else float("nan"),
+            "section_correct": section_ok / total if total else float("nan"),
+            "answers_citing_gold_paper": mean(cites_gold_paper)}
+
+
+def answer_sentences(answer):
+    """Sentences of an answer with the citations removed; very short fragments are ignored."""
+    clean = CITE_RE.sub("", answer)
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean) if len(s.split()) >= 4]
+
+
+def faithfulness(records, entail_fn, threshold=0.5):
+    """Per answered answerable question: share of answer sentences supported (entailment >= threshold) by at least
+    one retrieved chunk. entail_fn(premises, hypothesis) -> list of entailment probabilities."""
+    per_question = {}
+    for r in records:
+        if r["refused"] or not r["answerable"]:
+            continue
+        sents = answer_sentences(r["answer"])
+        premises = [h["text"] for h in r["hits"] if "text" in h]
+        if not sents or not premises:
+            continue
+        per_question[r["qid"]] = mean(max(entail_fn(premises, s)) >= threshold for s in sents)
+    vals = list(per_question.values())
+    return {"faithfulness": mean(vals), "unsupported_rate": 1 - mean(vals) if vals else float("nan"),
+            "n": len(vals), "per_question": per_question}
+
+
+def make_nli(device=None, model_name=NLI_MODEL):
+    import torch
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    tok = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModelForSequenceClassification.from_pretrained(model_name).to(device).eval()
+    ent = next(i for i, l in model.config.id2label.items() if l.lower().startswith("entail"))
+
+    def entail(premises, hypothesis):
+        enc = tok(premises, [hypothesis] * len(premises), truncation="only_first", max_length=512,
+                  padding=True, return_tensors="pt").to(device)
+        with torch.no_grad():
+            return torch.softmax(model(**enc).logits, dim=-1)[:, ent].tolist()
+
+    return entail
+
+
+def quality_metrics(records, bertscore=False):
+    answered = [r for r in records if not r["refused"] and r["answerable"]]
+    if not answered:
+        return {"rougeL": float("nan"), "n": 0}
+    from rouge_score import rouge_scorer
+
+    sc = rouge_scorer.RougeScorer(["rougeL"], use_stemmer=True)
+    clean = [CITE_RE.sub("", r["answer"]) for r in answered]
+    out = {"rougeL": mean(sc.score(r["reference_answer"], c)["rougeL"].fmeasure for r, c in zip(answered, clean)),
+           "n": len(answered)}
+    if bertscore:
+        from bert_score import score as bs
+        _, _, f1 = bs(clean, [r["reference_answer"] for r in answered], model_type="distilbert-base-uncased", verbose=False)
+        out["bertscore_f1"] = float(f1.mean())
+    return out
+
+
+def failure_cases(records, faith, limit=3):
+    """Concrete cases for the error analysis."""
+    cases = {
+        "answerable but refused (false refusal)": [r for r in records if r["answerable"] and r["refused"]],
+        "out-of-scope but answered (hallucination)": [r for r in records if not r["answerable"] and not r["refused"]],
+        "answer with invalid citations": [r for r in records if r["invalid_citations"]],
+        "least faithful answers": sorted((r for r in records if r["qid"] in faith["per_question"]),
+                                         key=lambda r: faith["per_question"][r["qid"]])[:limit],
+    }
+    for title, rs in cases.items():
+        print(f"\n  {title}: {len(rs)}")
+        for r in rs[:limit]:
+            print(f"    {r['qid']} [{r['type']}] best score {r['best_score']:.2f} | {r['question'][:80]}\n"
+                  f"       -> {r['answer'][:160]!r}")
+
+
+def summarize_all(records, chunk_meta, entail_fn=None, bertscore=False):
+    faith = faithfulness(records, entail_fn) if entail_fn else {"faithfulness": float("nan"), "n": 0, "per_question": {}}
+    return {"refusal": refusal_metrics(records), "format": format_metrics(records),
+            "citations": citation_metrics(records, chunk_meta), "faithfulness": faith,
+            "quality": quality_metrics(records, bertscore)}
+
+
+def print_summary(tag, s):
+    r, f, c, fa, q = s["refusal"], s["format"], s["citations"], s["faithfulness"], s["quality"]
+    print(f"\n==== {tag} ====")
+    print(f"Refusal       out-of-scope refused {r['oos_refusal_rate']:.0%} (n={r['n_oos']}) | false refusals {r['false_refusal_rate']:.0%} "
+          f"(n={r['n_answerable']}) | reasons {r['refusal_reasons']}")
+    print(f"Format        answered {f['n_answered']} | >=1 citation {f['any_citation_rate']:.0%} | every sentence cited "
+          f"{f['full_coverage_rate']:.0%} | mean sentence coverage {f['mean_sentence_coverage']:.2f}")
+    print(f"Citations     n={c['n_citations']} | valid {c['validity']:.0%} | paper correct {c['paper_correct']:.0%} | "
+          f"section correct {c['section_correct']:.0%} | answers citing the gold paper {c['answers_citing_gold_paper']:.0%}")
+    print(f"Faithfulness  {fa['faithfulness']:.2f} (n={fa['n']})  | ROUGE-L {q['rougeL']:.3f}"
+          + (f" | BERTScore-F1 {q['bertscore_f1']:.3f}" if "bertscore_f1" in q else ""))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="base")
+    ap.add_argument("--adapter")
+    ap.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
+    ap.add_argument("--tau", type=float, default=0.66)
+    ap.add_argument("--k", type=int, default=5)
+    ap.add_argument("--sections", action="store_true")
+    ap.add_argument("--limit", type=int)
+    ap.add_argument("--bertscore", action="store_true")
+    ap.add_argument("--no-nli", action="store_true", help="skip the faithfulness model")
+    args = ap.parse_args()
+
+    items = load_benchmark()
+    retriever = Retriever.load()
+    rag = RAGPipeline(retriever, load_llm(args.model, args.adapter), k=args.k, tau=args.tau, use_sections=args.sections)
+    print(f"{len(items)} benchmark questions | tau {args.tau} | k {args.k} | adapter {args.adapter}")
+    records = run_pipeline(rag, items, args.limit)
+    summary = summarize_all(records, retriever.by_id, None if args.no_nli else make_nli(), args.bertscore)
+    print_summary(args.tag, summary)
+    failure_cases(records, summary["faithfulness"])
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    (RESULTS / f"gen_{args.tag}.json").write_text(json.dumps(
+        {"tag": args.tag, "adapter": args.adapter, "tau": args.tau, "k": args.k, "summary": summary, "records": records},
+        indent=1, default=float))
+    print(f"\nsaved {RESULTS / f'gen_{args.tag}.json'}")
+
+
+if __name__ == "__main__":
+    main()

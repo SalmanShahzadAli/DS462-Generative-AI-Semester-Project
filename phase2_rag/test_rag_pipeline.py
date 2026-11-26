@@ -61,6 +61,13 @@ def test_missing_citations_lower_the_coverage():
     assert abs(sentence_citation_coverage("A is true [RAG, Abstract]. B is true. C is true [RAG, Abstract].") - 2 / 3) < 1e-9
 
 
+def test_keep_text_adds_chunk_text_and_defaults_are_evidence_based():
+    rag, _ = pipe("RAG combines parametric and non-parametric memory [RAG, Abstract].")
+    assert "text" not in rag.answer(Q_IN)["hits"][0] and "text" in rag.answer(Q_IN, keep_text=True)["hits"][0]
+    fresh = RAGPipeline(make(), FakeLLM("x"))
+    assert fresh.tau == 0.66 and fresh.use_sections is False and fresh.use_papers is True
+
+
 def test_prompt_contains_rules_headers_and_question():
     hits = make().search(Q_IN, k=2)
     msgs = build_messages("What is RAG?", hits)

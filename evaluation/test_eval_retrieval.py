@@ -1,5 +1,5 @@
 """Tests for the retrieval evaluation.   python -m evaluation.test_eval_retrieval"""
-from evaluation.eval_retrieval import VARIANTS, best_scores, calibrate, evaluate_variant, summarize
+from evaluation.eval_retrieval import VARIANTS, best_scores, calibrate, diagnose, evaluate_variant, summarize
 from phase2_rag.test_retriever import make
 
 ITEMS = [
@@ -21,8 +21,28 @@ def test_metrics_on_the_toy_index():
     assert all(s[f"recall@{k}"] >= s["recall@1"] for k in (3, 5, 10))      # recall never decreases with k
 
 
+def test_lenient_relevance_counts_extra_chunks():
+    items = [{"qid": "q1", "type": "unnamed", "answerable": True, "paper_id": "LoRA", "gold_chunk_ids": ["LoRA_Results_0"],
+              "relevant_chunk_ids": ["LoRA_Results_0", "LoRA_Method_0"], "question": "low rank adaptation injects trainable matrices"}]
+    s = summarize(evaluate_variant(make(), items, VARIANTS["flat"]))
+    assert s["lenient_recall@5"] == 1.0 and s["lenient_recall@5"] >= s["recall@5"]
+    assert evaluate_variant(make(), ITEMS, VARIANTS["flat"])[0]["lenient_rank"] == 1       # no relevant list -> falls back to gold
+
+
+def test_diagnose_lists_misses(capsys=None):
+    import io, contextlib
+    items = [{"qid": "q9", "type": "named", "answerable": True, "paper_id": "QLoRA", "gold_chunk_ids": ["Missing_Chunk_0"],
+              "question": "retrieval augmented generation memory"}]                       # a gold chunk that is never retrieved
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        diagnose(make(), items, VARIANTS["flat"])
+    out = buf.getvalue()
+    assert "q9" in out and "Missing_Chunk_0" in out and "rank None" in out and "top:" in out
+
+
 def test_rank_and_mrr_when_gold_is_second():
-    rows = [{"rank": 2, "paper_hit5": True, "section_hit5": True}, {"rank": None, "paper_hit5": False, "section_hit5": False}]
+    rows = [{"rank": 2, "lenient_rank": 2, "paper_hit5": True, "section_hit5": True},
+            {"rank": None, "lenient_rank": None, "paper_hit5": False, "section_hit5": False}]
     s = summarize(rows)
     assert s["recall@1"] == 0.0 and s["recall@3"] == 0.5 and abs(s["mrr"] - 0.25) < 1e-9
 

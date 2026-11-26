@@ -51,8 +51,10 @@ def sentence_citation_coverage(answer):
 
 
 class RAGPipeline:
-    def __init__(self, retriever, generate_fn, k=5, tau=0.62, use_sections=True, use_papers=True, enforce="flag"):
-        """generate_fn(messages) -> str.  tau: minimum best-hit cosine similarity needed to attempt an answer.
+    def __init__(self, retriever, generate_fn, k=5, tau=0.66, use_sections=False, use_papers=True, enforce="flag"):
+        """generate_fn(messages) -> str.  tau: minimum best-hit cosine similarity needed to attempt an answer
+        (0.66 = balanced optimum on the benchmark). use_sections is OFF by default: the section prior lowered
+        Recall@5 in the retrieval ablation, while the paper-name hint raised it.
         enforce: "flag" keeps the answer as generated; "strip" removes citations that are not in the retrieved set."""
         self.retriever, self.generate_fn, self.k, self.tau = retriever, generate_fn, k, tau
         self.use_sections, self.use_papers, self.enforce = use_sections, use_papers, enforce
@@ -62,12 +64,12 @@ class RAGPipeline:
         named = self.retriever.papers_named_in(question) if self.use_papers else None
         return self.retriever.search(question, k=self.k, sections=sections or None, paper_hint=named or None)
 
-    def answer(self, question):
+    def answer(self, question, keep_text=False):
         hits = self.retrieve(question)
         best = max((h["score"] for h in hits), default=0.0)
         out = {"question": question, "best_score": best, "refused": False, "refusal_reason": None,
-               "hits": [{"chunk_id": h["chunk_id"], "cite": h["cite"], "score": round(h["score"], 4), "page": h.get("page")}
-                        for h in hits],
+               "hits": [{"chunk_id": h["chunk_id"], "cite": h["cite"], "score": round(h["score"], 4), "page": h.get("page"),
+                         **({"text": h["text"]} if keep_text else {})} for h in hits],
                "citations": [], "valid_citations": [], "invalid_citations": [], "citation_coverage": 0.0}
         if not hits or best < self.tau:                                   # guardrail 1: never call the LLM
             out.update(answer=FALLBACK_MESSAGE, refused=True, refusal_reason="low_retrieval_score")
@@ -96,6 +98,9 @@ def load_llm(model_name="Qwen/Qwen2.5-1.5B-Instruct", adapter=None, load_in_4bit
 
     tok = AutoTokenizer.from_pretrained(model_name)
     cuda = torch.cuda.is_available()
+    if not cuda:
+        print("WARNING: no GPU detected - a 1.5B model on CPU is extremely slow. "
+              "Runtime > Change runtime type > T4 GPU, then re-run the setup cell.", flush=True)
     kwargs = {"torch_dtype": torch.float16 if cuda else torch.float32}
     if cuda:
         kwargs["device_map"] = "auto"
@@ -138,12 +143,12 @@ def main():
     ap.add_argument("--adapter", help="path to a LoRA/QLoRA adapter (Phase 3)")
     ap.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
     ap.add_argument("--k", type=int, default=5)
-    ap.add_argument("--tau", type=float, default=0.62)
-    ap.add_argument("--no-sections", action="store_true")
+    ap.add_argument("--tau", type=float, default=0.66)
+    ap.add_argument("--sections", action="store_true", help="use the section prior (off by default)")
     ap.add_argument("--no-papers", action="store_true")
     args = ap.parse_args()
     rag = RAGPipeline(Retriever.load(), load_llm(args.model, args.adapter), k=args.k, tau=args.tau,
-                      use_sections=not args.no_sections, use_papers=not args.no_papers)
+                      use_sections=args.sections, use_papers=not args.no_papers)
     questions = DEMO_QUESTIONS if args.demo else [("", args.question)]
     for kind, q in questions:
         out = rag.answer(q)

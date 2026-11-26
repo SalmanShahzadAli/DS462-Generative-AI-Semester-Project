@@ -118,6 +118,13 @@ def evidence_from_keyword(keywords, paper, chunks):
     return ""
 
 
+def keyword_chunks(keywords, paper, chunks):
+    """All non-Appendix chunks of `paper` that mention one of the keywords (a lenient 'relevant' set)."""
+    kws = [norm(k) for k in ([keywords] if isinstance(keywords, str) else keywords)]
+    return [c["chunk_id"] for c in chunks
+            if c["paper_id"] == paper and c["section"] != "Appendix" and any(k and k in norm(c["text"]) for k in kws)]
+
+
 def find(phrase, paper=None, chunks=None, width=110):
     chunks = chunks or load_chunks()
     n = 0
@@ -188,8 +195,9 @@ def draft(n=60, seed=42, model="Qwen/Qwen2.5-1.5B-Instruct", out=None, generate_
     if generate_fn is None:
         from phase2_rag.rag_pipeline import load_llm
         generate_fn = load_llm(model, max_new_tokens=160)
-    rows = []
-    for c in sample_chunks(chunks, n, seed):
+    rows, picked = [], sample_chunks(chunks, n, seed)
+    for i, c in enumerate(picked, 1):
+        print(f"  drafting {i}/{len(picked)} ({c['chunk_id']})", flush=True)         # progress (a CPU run is very slow)
         parsed = parse_draft(generate_fn(draft_messages(c)))
         if not parsed or re.search(r"\b(passage|the text|this section|the excerpt)\b", parsed[0], re.I):
             continue
@@ -271,7 +279,8 @@ def build(max_named=28, seed=42, bench_dir=BENCH, chunks=None):
         gold = resolve_gold(r["evidence"], chunks, r["paper_id"])
         if gold:
             named.append({"type": "named", "question": r["question"], "reference_answer": r["answer"],
-                          "evidence": r["evidence"], "paper_id": r["paper_id"], "gold_chunk_ids": gold})
+                          "evidence": r["evidence"], "paper_id": r["paper_id"], "gold_chunk_ids": gold,
+                          "relevant_chunk_ids": gold})
         else:
             problems.append(f"{r['draft_id']}: evidence not found")
     others = []
@@ -279,13 +288,15 @@ def build(max_named=28, seed=42, bench_dir=BENCH, chunks=None):
     for m in (json.loads(man.read_text(encoding="utf-8")) if man.exists() else []):
         if m["type"] == "oos":
             others.append({"type": "oos", "question": m["question"], "reference_answer": m["reference_answer"],
-                           "evidence": "", "paper_id": None, "gold_chunk_ids": []})
+                           "evidence": "", "paper_id": None, "gold_chunk_ids": [], "relevant_chunk_ids": []})
             continue
         ev = m.get("evidence") or evidence_from_keyword(m.get("keyword", []), m["paper_id"], chunks)
         gold = resolve_gold(ev, chunks, m["paper_id"]) if ev else []
         if gold:
+            relevant = sorted(set(gold) | set(keyword_chunks(m.get("keyword", []), m["paper_id"], chunks)))
             others.append({"type": m["type"], "question": m["question"], "reference_answer": m["reference_answer"],
-                           "evidence": ev, "paper_id": m["paper_id"], "gold_chunk_ids": gold})
+                           "evidence": ev, "paper_id": m["paper_id"], "gold_chunk_ids": gold,
+                           "relevant_chunk_ids": relevant})
             print(f"  [{m['paper_id']}] evidence picked for the unnamed question - CHECK it supports the answer:\n     {ev[:220]}")
         else:
             problems.append(f"manual item for {m['paper_id']}: no evidence found (add an 'evidence' phrase; use `find`)")
@@ -303,6 +314,8 @@ def build(max_named=28, seed=42, bench_dir=BENCH, chunks=None):
     print("answerable by section:", dict(Counter(it["section"] for it in ans)))
     print("answerable by paper:", dict(Counter(it["paper_id"] for it in ans).most_common(8)), "...")
     print(f"questions with >1 gold chunk (overlap duplicates): {sum(len(it['gold_chunk_ids']) > 1 for it in ans)}")
+    print("unnamed questions: strict gold chunks vs lenient relevant chunks (any chunk of the paper with the key term):",
+          [(it["paper_id"], len(it["gold_chunk_ids"]), len(it["relevant_chunk_ids"])) for it in ans if it["type"] == "unnamed"])
     if not 30 <= len(items) <= 50:
         print(f"WARNING: the handout asks for 30-50 questions; you have {len(items)}")
     for p in problems:
