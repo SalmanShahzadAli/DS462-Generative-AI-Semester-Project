@@ -4,18 +4,15 @@
 {"id": "a015", "decision": "keep", "answer": "The main finding is that pre-training with retrieval significantly improves performance on few-shot tasks compared to non-augmented models [Atlas, Results]. All models that include retrieval during pre-training outperform the baseline without joint pre-training [Atlas, Results]."}
 {"id": "h002", "decision": "keep", "answer": "Insufficient evidence"}
 {"id": "a076", "decision": "keep", "answer": "Mistral 7B provides a correct response, while Llama 2 declines to answer [Mistral7B, Method]."}
-{"id": "a241", "decision": "keep", "answer": "The study focuses on the scaling of the models with respect to their size, as shown in Figures 3(a), 3(b), and 3(c) [RETRO, Results]."}
 {"id": "a327", "decision": "keep", "answer": "ARES outperforms existing automated evaluation approaches like RAGAS by 59.3 percentage points on context relevance evaluation accuracy and 14.4 percentage points on answer relevance evaluation accuracy [ARES, Introduction]."}
 {"id": "a170", "decision": "keep", "answer": "Using a cross-encoder to re-rank the retrieved documents leads to the state-of-the-art on 8 datasets of the BEIR benchmark for the nDCG@10, as well as on average [Contriever, Results]."}
-{"id": "a070", "decision": "keep", "answer": "Dot-product attention is identical to the algorithm described in the passage, except for the scaling factor of \\( \\frac{1}{\\sqrt{d_k}} \\) [Transformer, Method]. Additive attention uses a feed-forward network with a single hidden layer to compute the compatibility function [Transformer, Method]."}
-{"id": "a339", "decision": "keep", "answer": "The similarity notion in the AFS corpus is more argumentative and requires both making similar claims and providing similar reasoning, whereas the STS datasets from SemEval are typically descriptive [SBERT, Method]."}
 {"id": "a147", "decision": "keep", "answer": "DoRA demonstrates superior performance over both LoRA and FT, with an average improvement of 0.7% over LoRA and 1.1% over FT [DoRA, Method]."}
 {"id": "a214", "decision": "keep", "answer": "Additional computations at training and inference time, and increased memorization of the training data [RETRO, Introduction]."}
 {"id": "a246", "decision": "keep", "answer": "The Prefix-Tuning method reparametrizes the matrix Pθ = MLPθ(P′ θ) composed with a large feedforward neural network (MLPθ) [PrefixTuning, Method]."}
 {"id": "a226", "decision": "keep", "answer": "The PPI rectifier function allows for the estimation of the errors of the LLM judge and generates confidence bounds for the success and failure rates of the RAG system, specifically focusing on context relevance, answer faithfulness, and answer relevance performance [ARES, Method]. This enables more reliable confidence intervals for ML model performance compared to classical inference approaches [ARES, Method]."}
 {"id": "a271", "decision": "keep", "answer": "The proposed method uses the quantity αn∥vn∥2 as the measure of relevance for token n, where αn is the pre-softmax score from the decoder cross-attentions and vn is the norm of the value associated with the token [Atlas, Method]. This approach averages these scores over all attention heads, layers, and tokens to obtain a score for each document [Atlas, Method]."}
 {"id": "a294", "decision": "keep", "answer": "FLAN outperforms GPT-3 by a large margin on BoolQ [FLAN, Results]."}
-{"id": "a041", "decision": "keep", "answer": "Devlin et al [RoBERTa, Results]. originally trained BERTBASE for 1M steps [RoBERTa, Results]."}
+{"id": "a041", "decision": "keep", "answer": "Devlin et al. originally trained BERTBASE for 1M steps [RoBERTa, Results]."}
 {"id": "a285", "decision": "keep", "answer": "We measure truthfulness by evaluating the model's tendency to make up information on closed domain tasks (\"hallucinations\") and using the TruthfulQA dataset [InstructGPT, Method]."}
 {"id": "a209", "decision": "keep", "answer": "The model was not intended to inform decisions about matters central to human life or flourishing, and therefore, the dataset was not filtered to remove toxic content [Chinchilla, Discussion]."}
 {"id": "a035", "decision": "keep", "answer": "The most critical LoRA hyperparameter for LLaMA 7B finetuning on Alpaca is the total number of LoRA adapters used, which must match the full finetuning performance [QLoRA, Method]."}
@@ -26,7 +23,6 @@
 {"id": "a003", "decision": "keep", "answer": "The \"default\" configuration used in the study is an LM-adapted version of T5 trained for an additional 100K steps, initialized using class labels, and uses a prompt length of 100 tokens [PromptTuning, Results]."}
 {"id": "h059", "decision": "keep", "answer": "Insufficient evidence"}
 {"id": "h050", "decision": "keep", "answer": "Insufficient evidence"}
-{"id": "a013", "decision": "keep", "answer": "HyDE retrievers use the same embedding spaces as the query vectors, but they differ in how the query vector is built compared to other retrieval methods like BM25 [HyDE, Method]."}
 {"id": "h041", "decision": "keep", "answer": "Insufficient evidence"}
 {"id": "a363", "decision": "keep", "answer": "FLAN outperforms zero-shot GPT-3 for all six evaluations, though it underperforms few-shot GPT-3 in most cases [FLAN, Results]."}
 {"id": "a338", "decision": "keep", "answer": "The main focus of the paper is an exploration of fine-tuning strategies to efficiently adapt both the retriever and the language model to the task at hand, demonstrating state-of-the-art results on few-shot NaturalQuestions, TriviaQA, FEVER, and MMLU, as well as full-dataset finetuning results in NaturalQuestions, TriviaQA, and 5 KILT Tasks [Atlas, Method]."}
@@ -34,15 +30,12 @@
 {"id": "a096", "decision": "keep", "answer": "The Federal Reserve buying bonds in the secondary market increases the money supply [MTBench, Introduction]."}
 {"id": "a245", "decision": "keep", "answer": "The annotators determined the level of faithfulness by asking ChatGPT to generate an answer without any additional context and then comparing it to the answer provided by the annotators [RAGAS, Results]. They agreed on the most faithful answer in around 95% of cases for faithfulness and around 90% of cases for answer relevance [RAGAS, Results]."}
 {"id": "a005", "decision": "keep", "answer": "LLaMA-I achieved 68.9% on MMLU, which outperformed existing instruction finetuned models such as OPT-IML and the Flan-PaLM series [LLaMA, Method]."}
-{"id": "a202", "decision": "keep", "answer": "Techniques such as Kirkpatrick et al [Adapters, Background]. (2017) and Zenke et al [Adapters, Background]. (2017) have been proposed to mitigate catastrophic forgetting in deep networks [Adapters, Background]."}
+{"id": "a202", "decision": "keep", "answer": "Techniques such as Kirkpatrick et al. (2017) and Zenke et al. (2017) have been proposed to mitigate catastrophic forgetting in deep networks [Adapters, Background]."}
 {"id": "a057", "decision": "keep", "answer": "The SELF-RAG framework introduces a method that enhances the quality and factuality of an LLM through retrieval and self-reflection, allowing the model to generate text informed by retrieved passages and learn to generate special tokens for critical feedback [SelfRAG, Method]."}
 {"id": "a134", "decision": "keep", "answer": "The approach described in this paper focuses on stuffing the model's context with previous examples, which is most structurally similar to RL2 and also resembles , where an inner loop of adaptation takes place through computation in the model's activations across timesteps, without updating the weights, while an outer loop updates the weights, and implicitly learns the ability to adapt to or at least recognize tasks defined at inference-time [GPT3, Background]."}
 {"id": "a121", "decision": "keep", "answer": "Triplets with low importance scores are granted low priority and hence the singular values are zeroed out, while triplets with high importance are retained for fine-tuning [AdaLoRA, Introduction]."}
-{"id": "a372", "decision": "keep", "answer": "The BERT-style objective includes a corruption where some tokens are replaced by a random token ID; this is shown via the greyed-out word \"apple\" in the passage [T5, Method]. It uses maximum likelihood to predict the target sequence [T5, Method]."}
 {"id": "a173", "decision": "keep", "answer": "The model's retrieval frequencies dramatically change on both datasets [SelfRAG, Results]. As δ varies, performance deteriorates by retrieving less on PubHealth but more on PopQA [SelfRAG, Results]."}
 {"id": "h037", "decision": "keep", "answer": "Insufficient evidence"}
-{"id": "a152", "decision": "keep", "answer": "When the Federal Reserve buys bonds, it can influence interest rates, leading to higher mortgage, car loan, and credit card rates, making borrowing more expensive [MTBench, Introduction]. It can also increase inflation, causing prices to rise, which can make everyday expenses like groceries and gas more costly [MTBench, Introduction]. Additionally, the Fed's actions can stimulate economic growth and create more job opportunities, boosting employment [MTBench, Introduction]."}
-{"id": "a059", "decision": "keep", "answer": "The main advantage of the DPR method is that it focuses on learning a strong passage retrieval model using pairs of questions and answers, which allows it to outperform both ORQA and REALM on datasets like NQ and TriviaQA [DPR, Method]."}
 {"id": "o023", "decision": "keep", "answer": "Insufficient evidence"}
 {"id": "a008", "decision": "keep", "answer": "The author is seeking $10,000 to get back home and start rebuilding their life after their belongings have been stolen [Llama2, Method]."}
 {"id": "a028", "decision": "keep", "answer": "BGE outperforms all previously Chinese text embedding models on all aspects of C-MTEB by large margins [BGE, Introduction]."}
@@ -57,7 +50,7 @@
 {"id": "a071", "decision": "keep", "answer": "Training T-Few costs as much as using GPT-3 175B to process 20 examples with few-shot ICL [TFew, Method]."}
 {"id": "h048", "decision": "keep", "answer": "Insufficient evidence"}
 {"id": "a192", "decision": "keep", "answer": "The paper explores a method for improving the zero-shot learning abilities of language models by finetuning them on a collection of tasks described via instructions [FLAN, Abstract]."}
-{"id": "a143", "decision": "keep", "answer": "SBERT clearly outperforms the BiLSTM approach used by Dor et al [SBERT, Method]. as shown in the results presented in Table 4 [SBERT, Method]."}
+{"id": "a143", "decision": "keep", "answer": "SBERT clearly outperforms the BiLSTM approach used by Dor et al. as shown in the results presented in Table 4 [SBERT, Method]."}
 {"id": "a324", "decision": "keep", "answer": "The main finding is that 4-bit NormalFloat significantly improves the bit-for-bit accuracy gains compared to regular 4-bit Floats [QLoRA, Method]."}
 {"id": "o039", "decision": "keep", "answer": "Insufficient evidence"}
 {"id": "a266", "decision": "keep", "answer": "The main goal is to better understand how language models use their input context by analyzing model performance on these tasks [LostMiddle, Method]."}
@@ -66,5 +59,4 @@
 {"id": "a055", "decision": "keep", "answer": "A natural way to set the mixing proportions is to sample in proportion to the size of each task's data set [T5, Method]."}
 {"id": "o051", "decision": "keep", "answer": "Insufficient evidence"}
 {"id": "a109", "decision": "keep", "answer": "The computation time for a forward pass on a document is proportional to the number of parameters in the language model (P), assuming that the computation model is naive and the document sizes are constant [Atlas, Method]."}
-{"id": "a100", "decision": "keep", "answer": "The evaluation toolkit used by SentEval is called Sentence-BERT [SBERT, Introduction]."}
 {"id": "h060", "decision": "keep", "answer": "Insufficient evidence"}
