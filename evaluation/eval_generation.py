@@ -4,6 +4,7 @@ Run from the repo root (GPU):
     python -m evaluation.eval_generation --tag base                                  # Base LLM + RAG
     python -m evaluation.eval_generation --tag lora_v1 --adapter phase3_peft/adapters/qlora_v1    # after Phase 3
     python -m evaluation.eval_generation --tag base --limit 10                       # quick smoke test
+    python -m evaluation.eval_generation --tag base --rescore                        # recompute metrics from saved answers
 Writes  evaluation/results/gen_<tag>.json  (summary + every answer, for the error analysis)
 
 Metrics
@@ -11,7 +12,9 @@ Metrics
   Format        share of answers with >= 1 citation, with EVERY sentence cited, mean sentence coverage
   Citations     validity (cited [Paper, Section] was really retrieved), paper-correct (cited paper = gold paper),
                 section-correct ((paper, section) of a gold chunk), and share of answers citing the gold paper
-  Faithfulness  share of answer sentences entailed by at least one retrieved chunk (NLI model); unsupported = 1 - this
+  Faithfulness  share of answer sentences entailed by the retrieved text (NLI model, checked against the best-matching
+                3-sentence windows of every retrieved chunk, because NLI models are weak on 300-word premises);
+                unsupported = 1 - this.   Lexical support = share of the answer's content words found in the context.
   Quality       ROUGE-L F1 against the reference answer (BERTScore F1 with --bertscore)
 All answer-level metrics are computed over answered (non-refused) answerable questions unless stated otherwise.
 """
@@ -23,13 +26,16 @@ from pathlib import Path
 
 import numpy as np
 
+from phase2_rag.benchmark import sentences as split_sentences
+from phase2_rag.benchmark import words
 from phase2_rag.rag_pipeline import CITE_RE, RAGPipeline, load_llm
 from phase2_rag.retriever import Retriever
 
 ROOT = Path(__file__).resolve().parent
 BENCH = ROOT.parent / "phase2_rag" / "benchmark" / "benchmark.jsonl"
 RESULTS = ROOT / "results"
-NLI_MODEL = "cross-encoder/nli-deberta-v3-small"
+NLI_MODEL = "cross-encoder/nli-deberta-v3-base"
+INDEX_META = ROOT.parent / "phase2_rag" / "index" / "chunks_meta.jsonl"
 
 
 def load_benchmark(path=BENCH):
@@ -98,21 +104,48 @@ def answer_sentences(answer):
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean) if len(s.split()) >= 4]
 
 
-def faithfulness(records, entail_fn, threshold=0.5):
-    """Per answered answerable question: share of answer sentences supported (entailment >= threshold) by at least
-    one retrieved chunk. entail_fn(premises, hypothesis) -> list of entailment probabilities."""
+def premise_windows(text, hypothesis, size=3, top=2):
+    """The `top` windows of `size` consecutive sentences of a chunk that share most words with the hypothesis."""
+    sents = split_sentences(text)
+    if len(sents) <= size:
+        return [text]
+    hw = words(hypothesis)
+    wins = [" ".join(sents[i:i + size]) for i in range(len(sents) - size + 1)]
+    return sorted(wins, key=lambda w: len(hw & words(w)) / max(1, len(hw)), reverse=True)[:top]
+
+
+def faithfulness(records, entail_fn, threshold=0.5, windows=True):
+    """Per answered answerable question: share of answer sentences supported (entailment >= threshold) by the retrieved
+    text. entail_fn(premises, hypothesis) -> list of entailment probabilities."""
     per_question = {}
     for r in records:
         if r["refused"] or not r["answerable"]:
             continue
         sents = answer_sentences(r["answer"])
-        premises = [h["text"] for h in r["hits"] if "text" in h]
-        if not sents or not premises:
+        texts = [h["text"] for h in r["hits"] if "text" in h]
+        if not sents or not texts:
             continue
-        per_question[r["qid"]] = mean(max(entail_fn(premises, s)) >= threshold for s in sents)
+        supported = []
+        for s in sents:
+            premises = [w for t in texts for w in (premise_windows(t, s) if windows else [t])]
+            supported.append(max(entail_fn(premises, s)) >= threshold)
+        per_question[r["qid"]] = mean(supported)
     vals = list(per_question.values())
     return {"faithfulness": mean(vals), "unsupported_rate": 1 - mean(vals) if vals else float("nan"),
             "n": len(vals), "per_question": per_question}
+
+
+def lexical_support(records):
+    """Share of the answer's content words that occur in the retrieved chunks (cheap, NLI-free sanity check)."""
+    vals = []
+    for r in records:
+        if r["refused"] or not r["answerable"]:
+            continue
+        aw = words(CITE_RE.sub("", r["answer"]))
+        ctx = set().union(*[words(h["text"]) for h in r["hits"] if "text" in h]) if r["hits"] else set()
+        if aw:
+            vals.append(len(aw & ctx) / len(aw))
+    return mean(vals)
 
 
 def make_nli(device=None, model_name=NLI_MODEL):
@@ -170,7 +203,7 @@ def summarize_all(records, chunk_meta, entail_fn=None, bertscore=False):
     faith = faithfulness(records, entail_fn) if entail_fn else {"faithfulness": float("nan"), "n": 0, "per_question": {}}
     return {"refusal": refusal_metrics(records), "format": format_metrics(records),
             "citations": citation_metrics(records, chunk_meta), "faithfulness": faith,
-            "quality": quality_metrics(records, bertscore)}
+            "lexical_support": lexical_support(records), "quality": quality_metrics(records, bertscore)}
 
 
 def print_summary(tag, s):
@@ -182,8 +215,21 @@ def print_summary(tag, s):
           f"{f['full_coverage_rate']:.0%} | mean sentence coverage {f['mean_sentence_coverage']:.2f}")
     print(f"Citations     n={c['n_citations']} | valid {c['validity']:.0%} | paper correct {c['paper_correct']:.0%} | "
           f"section correct {c['section_correct']:.0%} | answers citing the gold paper {c['answers_citing_gold_paper']:.0%}")
-    print(f"Faithfulness  {fa['faithfulness']:.2f} (n={fa['n']})  | ROUGE-L {q['rougeL']:.3f}"
+    print(f"Faithfulness  {fa['faithfulness']:.2f} (n={fa['n']}) | lexical support {s['lexical_support']:.2f} | ROUGE-L {q['rougeL']:.3f}"
           + (f" | BERTScore-F1 {q['bertscore_f1']:.3f}" if "bertscore_f1" in q else ""))
+
+
+def load_chunk_meta(path=INDEX_META):
+    return {c["chunk_id"]: c for c in (json.loads(l) for l in open(path, encoding="utf-8"))}
+
+
+def rescore(tag, chunk_meta, entail_fn, bertscore=False):
+    """Recompute the summary of a saved run (no LLM needed) and store it back."""
+    path = RESULTS / f"gen_{tag}.json"
+    data = json.loads(path.read_text())
+    data["summary"] = summarize_all(data["records"], chunk_meta, entail_fn, bertscore)
+    path.write_text(json.dumps(data, indent=1, default=float))
+    return data
 
 
 def main():
@@ -197,14 +243,21 @@ def main():
     ap.add_argument("--limit", type=int)
     ap.add_argument("--bertscore", action="store_true")
     ap.add_argument("--no-nli", action="store_true", help="skip the faithfulness model")
+    ap.add_argument("--nli-model", default=NLI_MODEL)
+    ap.add_argument("--rescore", action="store_true", help="recompute metrics from the saved answers of --tag")
     args = ap.parse_args()
+    if args.rescore:
+        data = rescore(args.tag, load_chunk_meta(), None if args.no_nli else make_nli(model_name=args.nli_model), args.bertscore)
+        print_summary(args.tag, data["summary"])
+        failure_cases(data["records"], data["summary"]["faithfulness"])
+        return
 
     items = load_benchmark()
     retriever = Retriever.load()
     rag = RAGPipeline(retriever, load_llm(args.model, args.adapter), k=args.k, tau=args.tau, use_sections=args.sections)
     print(f"{len(items)} benchmark questions | tau {args.tau} | k {args.k} | adapter {args.adapter}")
     records = run_pipeline(rag, items, args.limit)
-    summary = summarize_all(records, retriever.by_id, None if args.no_nli else make_nli(), args.bertscore)
+    summary = summarize_all(records, retriever.by_id, None if args.no_nli else make_nli(model_name=args.nli_model), args.bertscore)
     print_summary(args.tag, summary)
     failure_cases(records, summary["faithfulness"])
     RESULTS.mkdir(parents=True, exist_ok=True)

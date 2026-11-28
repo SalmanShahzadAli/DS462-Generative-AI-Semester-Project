@@ -1,6 +1,6 @@
 """Tests for the generation metrics with hand-made records and a fake NLI.   python -m evaluation.test_eval_generation"""
-from evaluation.eval_generation import (answer_sentences, citation_metrics, faithfulness, format_metrics,
-                                        quality_metrics, refusal_metrics, summarize_all)
+from evaluation.eval_generation import (answer_sentences, citation_metrics, faithfulness, format_metrics, lexical_support,
+                                        premise_windows, quality_metrics, refusal_metrics, summarize_all)
 
 CHUNKS = {"LoRA_Method_0": {"paper_id": "LoRA", "section": "Method"}, "QLoRA_Method_0": {"paper_id": "QLoRA", "section": "Method"}}
 
@@ -53,11 +53,25 @@ def test_faithfulness_with_a_fake_nli():
     assert len(sents) == 2 and sents[1] == "It matches full fine tuning quality." and "[LoRA" not in sents[0]
 
 
+def test_premise_windows_pick_the_matching_sentences():
+    text = ("Cats sleep a lot. Dogs bark at night. LoRA injects low rank matrices into attention weights. "
+            "Adapters add small bottleneck layers. The weather was mild. Bananas are yellow.")
+    top = premise_windows(text, "LoRA injects low rank matrices into attention weights", size=3, top=1)[0]
+    assert "LoRA injects low rank matrices" in top and "Bananas" not in top
+    assert premise_windows("Short text only.", "anything") == ["Short text only."]
+
+
+def test_lexical_support():
+    full = rec("a", "LoRA injects low rank matrices.", hits=[{"text": "LoRA injects low rank matrices into attention weights."}])
+    none = rec("b", "Bananas are yellow fruits.", hits=[{"text": "LoRA injects low rank matrices into attention weights."}])
+    assert lexical_support([full]) == 1.0 and lexical_support([none]) == 0.0 and abs(lexical_support([full, none]) - 0.5) < 1e-9
+
+
 def test_quality_and_summary_end_to_end():
     q = quality_metrics(ALL)
     assert q["n"] == 3 and q["rougeL"] > 0.3                                    # GOOD / NO_CITE are close to the reference
     s = summarize_all(ALL, CHUNKS, entail_fn=lambda p, h: [0.9] * len(p))
-    assert set(s) == {"refusal", "format", "citations", "faithfulness", "quality"} and s["faithfulness"]["faithfulness"] == 1.0
+    assert set(s) == {"refusal", "format", "citations", "faithfulness", "lexical_support", "quality"} and s["faithfulness"]["faithfulness"] == 1.0
 
 
 if __name__ == "__main__":

@@ -97,6 +97,7 @@ def load_llm(model_name="Qwen/Qwen2.5-1.5B-Instruct", adapter=None, load_in_4bit
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(model_name)
+    tok.padding_side = "left"                                   # needed for batched generation
     cuda = torch.cuda.is_available()
     if not cuda:
         print("WARNING: no GPU detected - a 1.5B model on CPU is extremely slow. "
@@ -122,6 +123,16 @@ def load_llm(model_name="Qwen/Qwen2.5-1.5B-Instruct", adapter=None, load_in_4bit
                                  repetition_penalty=1.05, pad_token_id=tok.eos_token_id)
         return tok.decode(out[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
 
+    def generate_batch(batch_of_messages):
+        texts = [tok.apply_chat_template(m, tokenize=False, add_generation_prompt=True) for m in batch_of_messages]
+        inputs = tok(texts, return_tensors="pt", padding=True).to(model.device)
+        with torch.no_grad():
+            out = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
+                                 repetition_penalty=1.05, pad_token_id=tok.eos_token_id)
+        n = inputs["input_ids"].shape[1]
+        return [tok.decode(o[n:], skip_special_tokens=True).strip() for o in out]
+
+    generate.batch = generate_batch
     return generate
 
 
