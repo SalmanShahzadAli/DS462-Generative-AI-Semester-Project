@@ -1,0 +1,175 @@
+{
+ "name": "qlora_v1",
+ "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "quantization": "4-bit NF4, double quantization, fp16 compute",
+ "lora_r": 16,
+ "lora_alpha": 32,
+ "lora_dropout": 0.05,
+ "target_modules": [
+  "q_proj",
+  "k_proj",
+  "v_proj",
+  "o_proj",
+  "gate_proj",
+  "up_proj",
+  "down_proj"
+ ],
+ "trainable_parameters": 18464768,
+ "total_parameters": 1562179072,
+ "trainable_percent": 1.18,
+ "epochs": 3,
+ "steps": 153,
+ "learning_rate": 0.0002,
+ "batch_size": 1,
+ "grad_accumulation": 8,
+ "effective_batch_size": 8,
+ "max_len": 2304,
+ "optimizer": "paged_adamw_8bit",
+ "scheduler": "cosine, 5% warmup",
+ "n_train": 408,
+ "n_val": 62,
+ "train_minutes": 38.7,
+ "final_train_loss": 0.01784,
+ "eval_loss_by_epoch": {
+  "1": 0.2124,
+  "2": 0.189,
+  "3": 0.1974
+ },
+ "train_log": [
+  [
+   0.098,
+   0.5153
+  ],
+  [
+   0.196,
+   0.3462
+  ],
+  [
+   0.294,
+   0.3228
+  ],
+  [
+   0.392,
+   0.2174
+  ],
+  [
+   0.49,
+   0.278
+  ],
+  [
+   0.588,
+   0.2073
+  ],
+  [
+   0.686,
+   0.2349
+  ],
+  [
+   0.784,
+   0.1968
+  ],
+  [
+   0.882,
+   0.212
+  ],
+  [
+   0.98,
+   0.2531
+  ],
+  [
+   1.078,
+   0.1474
+  ],
+  [
+   1.176,
+   0.1208
+  ],
+  [
+   1.275,
+   0.1378
+  ],
+  [
+   1.373,
+   0.08229
+  ],
+  [
+   1.471,
+   0.06934
+  ],
+  [
+   1.569,
+   0.09814
+  ],
+  [
+   1.667,
+   0.07346
+  ],
+  [
+   1.765,
+   0.07091
+  ],
+  [
+   1.863,
+   0.04827
+  ],
+  [
+   1.961,
+   0.09176
+  ],
+  [
+   2.059,
+   0.03876
+  ],
+  [
+   2.157,
+   0.02092
+  ],
+  [
+   2.255,
+   0.02958
+  ],
+  [
+   2.353,
+   0.0261
+  ],
+  [
+   2.451,
+   0.02093
+  ],
+  [
+   2.549,
+   0.0182
+  ],
+  [
+   2.647,
+   0.03093
+  ],
+  [
+   2.745,
+   0.02198
+  ],
+  [
+   2.843,
+   0.02658
+  ],
+  [
+   2.941,
+   0.01784
+  ]
+ ],
+ "eval_log": [
+  [
+   1.0,
+   0.2124
+  ],
+  [
+   2.0,
+   0.189
+  ],
+  [
+   3.0,
+   0.1974
+  ]
+ ],
+ "note": "restored from the printed training log after the Colab runtime reset"
+}
