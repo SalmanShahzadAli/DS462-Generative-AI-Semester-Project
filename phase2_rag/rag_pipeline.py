@@ -112,7 +112,13 @@ def load_llm(model_name="Qwen/Qwen2.5-1.5B-Instruct", adapter=None, load_in_4bit
     model = AutoModelForCausalLM.from_pretrained(model_name, **kwargs)
     if adapter:
         from peft import PeftModel
-        model = PeftModel.from_pretrained(model, adapter)
+        try:
+            model = PeftModel.from_pretrained(model, adapter)
+        except ImportError as e:
+            if "torchao" in str(e):
+                raise SystemExit("PEFT found an incompatible torchao (Colab ships an old one). Run:\n"
+                                 "    !pip uninstall -y torchao\nand run this command again.") from e
+            raise
     model.eval()
 
     def generate(messages):

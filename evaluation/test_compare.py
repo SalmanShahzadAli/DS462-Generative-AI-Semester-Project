@@ -1,0 +1,50 @@
+"""Tests for the Base-vs-LoRA comparison with synthetic result files.   python -m evaluation.test_compare"""
+import json
+import tempfile
+from pathlib import Path
+
+from evaluation import compare as C
+from evaluation.eval_generation import summarize_all
+from evaluation.test_eval_generation import CHUNKS, FALSE_REFUSAL, GOOD, NO_CITE, OOS_BAD, OOS_OK, WRONG
+
+
+def result(records):
+    return {"tag": "x", "records": records, "summary": summarize_all(records, CHUNKS, entail_fn=lambda p, h: [0.9] * len(p))}
+
+
+BASE = result([NO_CITE, {**WRONG, "qid": "q3b"}, FALSE_REFUSAL, OOS_BAD, OOS_OK])
+LORA = result([GOOD, {**GOOD, "qid": "q2b"}, {**FALSE_REFUSAL, "refused": False, "answer": GOOD["answer"], "citations": GOOD["citations"],
+                                                "valid_citations": GOOD["valid_citations"], "citation_coverage": 1.0}, OOS_OK, {**OOS_OK, "qid": "q7"}])
+
+
+def test_table_marks_improvements_and_regressions():
+    rows = {r["metric"]: r for r in C.build_table(BASE, LORA)}
+    assert rows["Answers with every sentence cited"]["verdict"] == "better"
+    assert rows["Out-of-scope questions refused"]["verdict"] == "better"
+    assert rows["False refusals on answerable questions"]["verdict"] == "better"          # lower is better
+    assert rows["Answers with every sentence cited"]["delta"].endswith("pts")
+    assert C.verdict(0.5, 0.5, True) == "=" and C.verdict(float("nan"), 0.5, True) == "="
+    assert C.fmt(float("nan"), "pct") == "n/a" and C.fmt(0.5, "pct") == "50%" and C.fmt(0.4321, "num") == "0.43"
+
+
+def test_files_are_written():
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        C.RESULTS = d
+        rows = C.build_table(BASE, LORA)
+        md = C.to_markdown(rows, BASE, LORA)
+        assert md.startswith("| Group |") and "QLoRA LLM + RAG" in md and md.count("\n") > len(rows)
+        qids = C.pick_cases(BASE, LORA)
+        assert "q6" in qids or "q4" in qids or len(qids) > 0
+        text = C.cases_markdown(BASE, LORA, [r["qid"] for r in BASE["records"] if r["qid"] in {x["qid"] for x in LORA["records"]}][:2])
+        assert "**Base RAG**" in text and "**QLoRA RAG**" in text
+        C.plot(rows, d / "c.png")
+        assert (d / "c.png").stat().st_size > 5000
+
+
+if __name__ == "__main__":
+    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
+    for name, fn in tests:
+        fn()
+        print(f"PASS  {name}")
+    print(f"\nAll {len(tests)} tests passed.")
