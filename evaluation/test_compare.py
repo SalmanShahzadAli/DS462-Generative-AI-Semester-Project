@@ -37,6 +37,19 @@ def test_common_subset_and_refusals_by_type():
     assert "BOTH systems" in md and "| named |" in md
 
 
+def test_multi_way_table_and_plot():
+    import tempfile
+    from pathlib import Path
+    res = {"base": BASE, "lora_v1": LORA, "lora_v2": LORA}
+    rows = C.multi_table(res, ["base", "lora_v1", "lora_v2"])
+    assert len(rows) == len(C.METRICS) and all(len(r["cells"]) == 3 for r in rows)
+    md = C.multi_markdown(rows, ["base", "lora_v1", "lora_v2"])
+    assert "Base LLM + RAG | QLoRA v1 | QLoRA v2" in md and md.count("\n") == len(rows) + 1
+    with tempfile.TemporaryDirectory() as d:
+        C.plot_multi(rows, ["base", "lora_v1", "lora_v2"], Path(d) / "all.png")
+        assert (Path(d) / "all.png").stat().st_size > 5000
+
+
 def test_files_are_written():
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
