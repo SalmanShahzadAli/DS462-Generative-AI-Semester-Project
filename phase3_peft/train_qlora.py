@@ -4,6 +4,7 @@ Run from the repo root on a T4 GPU (Runtime > Change runtime type > T4):
     !python -m phase3_peft.train_qlora --name qlora_v1                  # r=16, alpha=32, 3 epochs
     !python -m phase3_peft.train_qlora --name smoke --max-steps 3 --limit 16        # 2-minute smoke test
     !python -m phase3_peft.train_qlora --name qlora_r8 --r 8 --alpha 16             # hyper-parameter ablation
+    !python -m phase3_peft.train_qlora --name qlora_v2 --train-file train_aug.jsonl --epochs 2    # v2: + unnamed questions
     !python -m phase3_peft.train_qlora --name qlora_v1 --ckpt-dir /content/drive/MyDrive/DS462_backup/ckpt_v1 \\
             --adapter-dir /content/drive/MyDrive/DS462_backup/adapters/qlora_v1      # survives a runtime reset
 Writes  phase3_peft/adapters/<name>/            LoRA adapter (+ tokenizer)
@@ -129,6 +130,7 @@ def main():
     ap.add_argument("--limit", type=int, help="use only the first N training examples (smoke test)")
     ap.add_argument("--max-steps", type=int, default=-1)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--train-file", default="train.jsonl", help="file in phase3_peft/data (e.g. train_aug.jsonl)")
     ap.add_argument("--ckpt-dir", help="where per-epoch checkpoints go (use a Google Drive path to survive runtime resets)")
     ap.add_argument("--adapter-dir", help="where the final adapter goes (default phase3_peft/adapters/<name>)")
     args = ap.parse_args()
@@ -144,7 +146,7 @@ def main():
     print(f"transformers {transformers.__version__} | peft {peft.__version__} | torch {torch.__version__} | {torch.cuda.get_device_name(0)}")
     set_seed(args.seed)
     tok = AutoTokenizer.from_pretrained(args.model)
-    train_rows = read_jsonl(DATA / "train.jsonl")[: args.limit]
+    train_rows = read_jsonl(DATA / args.train_file)[: args.limit]
     val_path = DATA / "val.jsonl" if (DATA / "val.jsonl").exists() else DATA / "val_draft.jsonl"
     if val_path.name != "val.jsonl":
         print("WARNING: val.jsonl (the manually verified split) not found - using the UNVERIFIED val_draft.jsonl")
@@ -192,15 +194,15 @@ def main():
     hist = trainer.state.log_history
     plot_losses(hist, OUT / f"{args.name}_loss.png", f"QLoRA r={args.r}, alpha={args.alpha}")
     config = {"name": args.name, "base_model": args.model, "quantization": "4-bit NF4, double quant, fp16 compute",
-              "lora_r": args.r, "lora_alpha": args.alpha, "lora_dropout": args.dropout, "target_modules": lora.target_modules,
+              "lora_r": args.r, "lora_alpha": args.alpha, "lora_dropout": args.dropout, "target_modules": sorted(lora.target_modules),
               "trainable_parameters": trainable, "total_parameters": total, "trainable_percent": 100 * trainable / total,
               "epochs": args.epochs, "learning_rate": args.lr, "batch_size": args.batch, "grad_accumulation": args.accum,
               "effective_batch_size": args.batch * args.accum, "max_len": args.max_len, "optimizer": "paged_adamw_8bit",
-              "scheduler": "cosine, 5% warmup", "n_train": len(train_feats), "n_val": len(val_feats), "val_file": val_path.name,
+              "scheduler": "cosine, 5% warmup", "n_train": len(train_feats), "n_val": len(val_feats), "train_file": args.train_file, "val_file": val_path.name,
               "train_minutes": round(minutes, 1), "peak_gpu_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
               "final_train_loss": next((h["loss"] for h in reversed(hist) if "loss" in h), None),
               "eval_losses": [h["eval_loss"] for h in hist if "eval_loss" in h], "log_history": hist}
-    (OUT / f"{args.name}_config.json").write_text(json.dumps(config, indent=1))
+    (OUT / f"{args.name}_config.json").write_text(json.dumps(config, indent=1, default=lambda o: sorted(o) if isinstance(o, set) else str(o)))
     print(f"\nsaved adapter to {adapter_dir}\ntrain {minutes:.1f} min | peak GPU {config['peak_gpu_gb']} GB | "
           f"eval losses {[round(x, 3) for x in config['eval_losses']]}")
 

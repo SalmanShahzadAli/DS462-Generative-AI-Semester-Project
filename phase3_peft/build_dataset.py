@@ -155,6 +155,35 @@ def assemble_hard_negative(retriever, question, gold_paper, k=K):
     return [h for h in hits if h["paper_id"] != gold_paper][:k]
 
 
+_NAMED_PREFIX = re.compile(r"^In the .{1,60}? paper, (\S)")
+
+
+def unname_question(question):
+    """'In the LoRA paper, how many ...?' -> 'How many ...?'  (None if the question does not start that way)."""
+    m = _NAMED_PREFIX.match(question)
+    return question[m.start(1)].upper() + question[m.start(1) + 1:] if m else None
+
+
+def augment_unnamed(examples, retriever, chunks_by_id, rng, max_new=110, k=K):
+    """Extra answerable examples whose question does NOT name the paper. A variant is kept only if retrieval finds the
+    source chunk by itself (the question is specific enough); the answer and citations stay identical."""
+    cands = [e for e in examples if e["type"] == "answerable" and unname_question(e["question"]) and e.get("chunk_id") in chunks_by_id]
+    rng.shuffle(cands)
+    out, tried = [], 0
+    for e in cands:
+        if len(out) >= max_new:
+            break
+        tried += 1
+        q2 = unname_question(e["question"])
+        hits, forced = assemble_answerable(retriever, q2, chunks_by_id[e["chunk_id"]], rng, k)
+        if forced:
+            continue
+        out.append(make_example(f"u{len(out) + 1:03d}", "answerable", q2, hits, e["completion"][0]["content"],
+                                paper_id=e["paper_id"], section=e["section"], chunk_id=e["chunk_id"], gold_forced=False, unnamed=True))
+    print(f"unnamed augmentation: {len(out)} kept out of {tried} tried ({len(cands)} candidates)")
+    return out
+
+
 def make_example(ex_id, kind, question, hits, target, **meta):
     return {"id": ex_id, "type": kind, "question": question, "prompt": build_messages(question, hits),
             "completion": [{"role": "assistant", "content": target}],
@@ -352,7 +381,23 @@ def main():
     ap.add_argument("--n-oos", type=int, default=55)
     ap.add_argument("--n-val", type=int, default=70)
     ap.add_argument("--repair", action="store_true", help="fix citation formatting / drop bad answers in the existing files")
+    ap.add_argument("--augment-unnamed", action="store_true",
+                    help="add paper-name-free versions of training questions -> data/train_aug.jsonl (v2 training set)")
+    ap.add_argument("--max-new", type=int, default=110)
     args = ap.parse_args()
+    if args.augment_unnamed:
+        from phase2_rag.retriever import Retriever
+        rng = random.Random(7)
+        chunks = load_chunks()
+        train = [json.loads(l) for l in open(DATA / "train.jsonl", encoding="utf-8") if l.strip()]
+        new = augment_unnamed(train, Retriever.load(), {c["chunk_id"]: c for c in chunks}, rng, args.max_new)
+        rows = train + new
+        rng.shuffle(rows)
+        (DATA / "train_aug.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+        refusals = sum(r["type"] != "answerable" for r in rows)
+        print(f"train_aug.jsonl: {len(rows)} examples ({len(train)} original + {len(new)} unnamed) | "
+              f"refusal targets {refusals} ({100 * refusals / len(rows):.0f}%)")
+        return
     if args.repair:
         chunks = load_chunks()
         for name in ("train.jsonl", "val_draft.jsonl", "val.jsonl"):

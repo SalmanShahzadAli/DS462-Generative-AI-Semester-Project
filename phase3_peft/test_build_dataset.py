@@ -5,7 +5,7 @@ from phase2_rag.benchmark import MANUAL_TEMPLATE, norm
 from phase2_rag.test_retriever import META, make
 from phase3_peft.build_dataset import (OOS_QUESTIONS, assemble_answerable, assemble_hard_negative, drop_ids, grounded_fraction,
                                        make_example, oos_pool, passes_filters, repair_file, split_examples, split_sentences_safe,
-                                       to_cited_answer)
+                                       to_cited_answer, augment_unnamed, unname_question)
 
 CHUNK = META[0]        # LoRA_Method_0
 
@@ -41,6 +41,26 @@ def test_repair_fixes_formatting_and_drops_bad_answers():
         assert (Path(d) / "train.jsonl.bak").exists()
         drop_ids(path, ["o1"])
         assert [json.loads(l)["id"] for l in open(path)] == ["a1"]
+
+
+def test_unname_question():
+    assert unname_question("In the LoRA paper, how many parameters were trained?") == "How many parameters were trained?"
+    assert unname_question("In the Self-RAG paper, what is a reflection token?") == "What is a reflection token?"
+    assert unname_question("What does LoRA freeze?") is None
+
+
+def test_augment_keeps_only_variants_the_retriever_finds_by_itself():
+    r = make()
+    by_id = {m["chunk_id"]: m for m in META}
+    ex = [{"id": "a1", "type": "answerable", "question": "In the LoRA paper, what do low rank adaptation matrices inject into attention weights?",
+           "completion": [{"role": "assistant", "content": "They inject trainable matrices [LoRA, Method]."}], "paper_id": "LoRA",
+           "section": "Method", "chunk_id": "LoRA_Method_0"}]
+    out = augment_unnamed(ex, r, by_id, random.Random(0), k=3)
+    assert len(out) == 1 and out[0]["unnamed"] is True and out[0]["question"].startswith("What do low rank")
+    assert out[0]["completion"][0]["content"] == ex[0]["completion"][0]["content"] and "LoRA_Method_0" in out[0]["context_ids"]
+    far = [{**ex[0], "question": "In the LoRA paper, why do bananas ripen quickly in warm weather?",
+            "chunk_id": "RAG_Discussion_0", "paper_id": "RAG", "section": "Discussion"}]       # gold is the LAST chunk: zero-score ties favour chunk 0
+    assert augment_unnamed(far, r, by_id, random.Random(0), k=1) == []                    # not retrievable -> dropped
 
 
 def test_filters_reject_bad_drafts():
