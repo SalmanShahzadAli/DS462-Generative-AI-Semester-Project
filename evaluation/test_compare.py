@@ -13,7 +13,7 @@ def result(records):
 
 
 BASE = result([NO_CITE, {**WRONG, "qid": "q3b"}, FALSE_REFUSAL, OOS_BAD, OOS_OK])
-LORA = result([GOOD, {**GOOD, "qid": "q2b"}, {**FALSE_REFUSAL, "refused": False, "answer": GOOD["answer"], "citations": GOOD["citations"],
+LORA = result([GOOD, {**GOOD, "qid": "q2"}, {**FALSE_REFUSAL, "refused": False, "answer": GOOD["answer"], "citations": GOOD["citations"],
                                                 "valid_citations": GOOD["valid_citations"], "citation_coverage": 1.0}, OOS_OK, {**OOS_OK, "qid": "q7"}])
 
 
@@ -25,6 +25,16 @@ def test_table_marks_improvements_and_regressions():
     assert rows["Answers with every sentence cited"]["delta"].endswith("pts")
     assert C.verdict(0.5, 0.5, True) == "=" and C.verdict(float("nan"), 0.5, True) == "="
     assert C.fmt(float("nan"), "pct") == "n/a" and C.fmt(0.5, "pct") == "50%" and C.fmt(0.4321, "num") == "0.43"
+
+
+def test_common_subset_and_refusals_by_type():
+    rows, n = C.common_table(BASE, LORA)
+    assert n >= 1 and {r[0] for r in rows} >= {"Faithfulness (NLI)", "ROUGE-L", "Lexical support"}
+    assert all(0.0 <= b <= 1.0 and 0.0 <= l <= 1.0 for _, b, l in rows if b == b and l == l)
+    by = {"base": C.refusals_by_type(BASE), "lora": C.refusals_by_type(LORA)}
+    assert by["base"]["named"] == [1, 3] and by["lora"]["named"][1] == 3
+    md = C.common_markdown(rows, n, by)
+    assert "BOTH systems" in md and "| named |" in md
 
 
 def test_files_are_written():

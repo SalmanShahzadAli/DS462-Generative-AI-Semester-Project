@@ -15,6 +15,8 @@ import json
 import math
 from pathlib import Path
 
+from evaluation.eval_generation import format_metrics, lexical_support, mean, quality_metrics
+
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 
@@ -80,6 +82,43 @@ def to_markdown(rows, base, lora):
     return "\n".join(out)
 
 
+def refusals_by_type(res):
+    """{question type: (refused, total)} over answerable questions."""
+    d = {}
+    for r in res["records"]:
+        if r["answerable"]:
+            t = d.setdefault(r["type"], [0, 0])
+            t[0] += bool(r["refused"])
+            t[1] += 1
+    return d
+
+
+def common_table(base, lora):
+    """Quality metrics on the questions that BOTH systems answered (a system that refuses more is otherwise judged on an
+    easier subset). -> (list of (metric, base value, lora value), number of common questions)."""
+    b = {r["qid"]: r for r in base["records"]}
+    l = {r["qid"]: r for r in lora["records"]}
+    common = [q for q in b if q in l and b[q]["answerable"] and not b[q]["refused"] and not l[q]["refused"]]
+    rb, rl = [b[q] for q in common], [l[q] for q in common]
+    fb, fl = base["summary"]["faithfulness"]["per_question"], lora["summary"]["faithfulness"]["per_question"]
+    rows = [("Faithfulness (NLI)", mean(fb[q] for q in common if q in fb), mean(fl[q] for q in common if q in fl)),
+            ("Lexical support", lexical_support(rb), lexical_support(rl)),
+            ("ROUGE-L", quality_metrics(rb)["rougeL"], quality_metrics(rl)["rougeL"]),
+            ("Answers with at least one citation", format_metrics(rb)["any_citation_rate"], format_metrics(rl)["any_citation_rate"]),
+            ("Answers with every sentence cited", format_metrics(rb)["full_coverage_rate"], format_metrics(rl)["full_coverage_rate"])]
+    return rows, len(common)
+
+
+def common_markdown(rows, n, by_type):
+    out = [f"Questions answered by BOTH systems (n = {n}):", "", "| Metric | Base LLM + RAG | QLoRA LLM + RAG | Change |", "|---|---|---|---|"]
+    out += [f"| {m} | {b:.2f} | {l:.2f} | {l - b:+.2f} |" for m, b, l in rows]
+    out += ["", "Refusals on answerable questions by question type (refused / total):", "", "| Type | Base | QLoRA |", "|---|---|---|"]
+    for t in sorted(set(by_type["base"]) | set(by_type["lora"])):
+        b, l = by_type["base"].get(t, [0, 0]), by_type["lora"].get(t, [0, 0])
+        out.append(f"| {t} | {b[0]} / {b[1]} | {l[0]} / {l[1]} |")
+    return "\n".join(out)
+
+
 def pick_cases(base, lora, k=6):
     """Questions worth showing: wrong refusals, out-of-scope answers, invalid citations, least faithful answers."""
     def bad(records, faith):
@@ -141,6 +180,11 @@ def main():
     rows = build_table(base, lora)
     md = to_markdown(rows, base, lora)
     print(md)
+    rows_c, n_c = common_table(base, lora)
+    by_type = {"base": refusals_by_type(base), "lora": refusals_by_type(lora)}
+    cm = common_markdown(rows_c, n_c, by_type)
+    print("\n" + cm)
+    (RESULTS / "comparison_common.md").write_text(cm)
     qids = args.cases or pick_cases(base, lora)
     (RESULTS / "comparison.md").write_text(md)
     (RESULTS / "comparison_cases.md").write_text(cases_markdown(base, lora, qids))
