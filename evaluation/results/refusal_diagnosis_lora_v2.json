@@ -1,0 +1,146 @@
+{
+ "summary": {
+  "n": 8,
+  "by_reason": {
+   "model_refused": 7,
+   "low_retrieval_score": 1
+  },
+  "no_relevant_in_context": 1,
+  "relevant_in_context": 7,
+  "gold_in_context": 2,
+  "by_type": {
+   "named": 3,
+   "unnamed": 5
+  }
+ },
+ "rows": [
+  {
+   "qid": "q01",
+   "type": "named",
+   "question": "In the PromptTuning paper, how does the addition of a sentinel token affect the performance of the model when pre-trained to read and write sentinel tokens?",
+   "reason": "model_refused",
+   "best_score": 0.7836776971817017,
+   "gold_in_context": true,
+   "relevant_in_context": true,
+   "context": [
+    "[PromptTuning, Method]",
+    "[PromptTuning, Method]",
+    "[PromptTuning, Method]",
+    "[PromptTuning, Method]",
+    "[PromptTuning, Introduction]"
+   ]
+  },
+  {
+   "qid": "q04",
+   "type": "named",
+   "question": "What is the purpose of the query augmentation step in ColBERT?",
+   "reason": "model_refused",
+   "best_score": 0.7847302556037903,
+   "gold_in_context": false,
+   "relevant_in_context": false,
+   "context": [
+    "[ColBERT, Method]",
+    "[ColBERT, Method]",
+    "[ColBERT, Results]",
+    "[ColBERT, Results]",
+    "[ColBERT, Method]"
+   ]
+  },
+  {
+   "qid": "q08",
+   "type": "named",
+   "question": "What was the main contribution of the Transformer model presented in this paper?",
+   "reason": "low_retrieval_score",
+   "best_score": 0.6381081342697144,
+   "gold_in_context": true,
+   "relevant_in_context": true,
+   "context": [
+    "[Transformer, Results]",
+    "[Transformer, Background]",
+    "[Transformer, Introduction]",
+    "[Transformer, Conclusion]",
+    "[Transformer, Method]"
+   ]
+  },
+  {
+   "qid": "q29",
+   "type": "unnamed",
+   "question": "Which fine-tuning method backpropagates through a frozen, 4-bit quantized model using the NormalFloat data type?",
+   "reason": "model_refused",
+   "best_score": 0.7840633988380432,
+   "gold_in_context": false,
+   "relevant_in_context": true,
+   "context": [
+    "[QLoRA, Method]",
+    "[QLoRA, Method]",
+    "[QLoRA, Conclusion]",
+    "[QLoRA, Method]",
+    "[QLoRA, Method]"
+   ]
+  },
+  {
+   "qid": "q30",
+   "type": "unnamed",
+   "question": "Which parameter-efficient method decomposes pretrained weights into magnitude and direction and applies low-rank updates to the direction?",
+   "reason": "model_refused",
+   "best_score": 0.7853821516036987,
+   "gold_in_context": false,
+   "relevant_in_context": true,
+   "context": [
+    "[DoRA, Method]",
+    "[DoRA, Results]",
+    "[DoRA, Method]",
+    "[DoRA, Method]",
+    "[DoRA, Introduction]"
+   ]
+  },
+  {
+   "qid": "q31",
+   "type": "unnamed",
+   "question": "Which low-rank adaptation variant adaptively allocates the rank budget across weight matrices according to their importance?",
+   "reason": "model_refused",
+   "best_score": 0.8143578767776489,
+   "gold_in_context": false,
+   "relevant_in_context": true,
+   "context": [
+    "[DoRA, Results]",
+    "[LoRA, Background]",
+    "[LoRA, Method]",
+    "[AdaLoRA, Method]",
+    "[AdaLoRA, Method]"
+   ]
+  },
+  {
+   "qid": "q32",
+   "type": "unnamed",
+   "question": "Which retrieval model scores documents with late interaction over token-level embeddings?",
+   "reason": "model_refused",
+   "best_score": 0.8548575639724731,
+   "gold_in_context": false,
+   "relevant_in_context": true,
+   "context": [
+    "[ColBERT, Method]",
+    "[ColBERT, Background]",
+    "[ColBERT, Method]",
+    "[ColBERT, Method]",
+    "[ColBERT, Method]"
+   ]
+  },
+  {
+   "qid": "q36",
+   "type": "unnamed",
+   "question": "Which method prompts an instruction-following model to write a hypothetical document and embeds it to retrieve real documents?",
+   "reason": "model_refused",
+   "best_score": 0.7164502143859863,
+   "gold_in_context": false,
+   "relevant_in_context": true,
+   "context": [
+    "[HyDE, Introduction]",
+    "[InstructGPT, Method]",
+    "[Atlas, Method]",
+    "[Atlas, Method]",
+    "[InstructGPT, Introduction]"
+   ]
+  }
+ ]
+}

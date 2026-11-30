@@ -1,0 +1,32 @@
+{
+ "summary": {
+  "n": 1,
+  "by_reason": {
+   "low_retrieval_score": 1
+  },
+  "no_relevant_in_context": 0,
+  "relevant_in_context": 1,
+  "gold_in_context": 1,
+  "by_type": {
+   "named": 1
+  }
+ },
+ "rows": [
+  {
+   "qid": "q08",
+   "type": "named",
+   "question": "What was the main contribution of the Transformer model presented in this paper?",
+   "reason": "low_retrieval_score",
+   "best_score": 0.6381081342697144,
+   "gold_in_context": true,
+   "relevant_in_context": true,
+   "context": [
+    "[Transformer, Results]",
+    "[Transformer, Background]",
+    "[Transformer, Introduction]",
+    "[Transformer, Conclusion]",
+    "[Transformer, Method]"
+   ]
+  }
+ ]
+}

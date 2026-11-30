@@ -5,3 +5,5 @@ phase2_rag/corpus/pdfs/
 phase3_peft/adapters/*.bin
 .env
 *.pt
+phase3_peft/outputs/*_trainer/
+*.bak
