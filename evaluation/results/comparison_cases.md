@@ -20,7 +20,7 @@
 
 **Base RAG** (refused: False): The estimated additional energy cost for finetuning the language model (FLAN) is comparatively smaller than the energy cost for pretraining the language model (LaMDA-PT). Specifically, the energy cost for the pretrained model (LaMDA-PT) was 451 MWh, while the additional instruction tuning gradient-steps for finetuning FLAN is less than 2% of the number of pretraining steps, leading to a relatively smaller additional energy cost.
 
-**QLoRA RAG** (refused: False): The estimated additional energy cost for finetuning the language model is comparatively smaller than the energy cost for pretraining [FLAN, Discussion].
+**QLoRA RAG** (refused: False): The estimated additional energy cost for finetuning FLAN is comparatively smaller than the energy cost for pretraining the language model [FLAN, Discussion].
 
 ### q16 [named] In the LoRA paper, how much reduction in trainable parameters was achieved in the experiment with GPT-3 175B without negatively impacting task performance?
 *Reference:* The experiment with GPT-3 175B achieved the largest reduction of trainable parameters (up to 10,000×) without adversely affecting task performances.  
@@ -28,7 +28,7 @@
 
 **Base RAG** (refused: False): In the experiment with GPT-3 175B, the reduction in trainable parameters was up to 2/3, specifically achieving a reduction of 25% in the number of trainable parameters. This allowed for significant reductions in VRAM usage, checkpoint size, and the number of GPUs required for training, while still maintaining or even improving upon the performance of the baseline models.
 
-**QLoRA RAG** (refused: False): The experiment with GPT-3 175B showed a reduction of up to 2/3 in VRAM usage when using r ≪ dmodel, indicating a significant decrease in trainable parameters without compromising task performance [LoRA, Method].
+**QLoRA RAG** (refused: False): The experiment with GPT-3 175B showed a reduction of up to 2/3 in VRAM usage when using r ≪ dmodel, indicating that the number of trainable parameters was significantly decreased without compromising task performance [LoRA, Method].
 
 ### q18 [named] In the BERT paper, what is the main benefit of pre-training a model for the next sentence prediction task?
 *Reference:* The main benefit of pre-training a model for the next sentence prediction task is that it is very beneficial to both Question Answering (QA) and Natural Language Inference (NLI).  
