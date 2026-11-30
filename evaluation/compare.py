@@ -4,10 +4,10 @@ Run from the repo root after both evaluations exist:
     python -m evaluation.compare                                   # base vs lora_v1
     python -m evaluation.compare --base base --lora lora_v1 --cases q08 q42 q16
 Reads   evaluation/results/gen_<tag>.json
-Writes  evaluation/results/comparison.md   (table to paste into the report)
-        evaluation/results/comparison.csv
-        evaluation/results/comparison.png  (grouped bar chart)
-        evaluation/results/comparison_cases.md   (the same questions answered by both systems)
+Writes  evaluation/results/comparison_<lora tag>.md / .csv / .png   (table + chart for the report)
+        evaluation/results/comparison_common_<tag>.md   (questions answered by both; refusals by question type)
+        evaluation/results/comparison_cases_<tag>.md    (the same questions answered by both systems)
+    python -m evaluation.compare --all base lora_v1 lora_v2   ->  comparison_all.md / .png  (one table, all systems)
 """
 import argparse
 import csv
@@ -119,6 +119,43 @@ def common_markdown(rows, n, by_type):
     return "\n".join(out)
 
 
+NAMES = {"base": "Base LLM + RAG", "lora_v1": "QLoRA v1", "lora_v2": "QLoRA v2"}
+
+
+def multi_table(results, tags):
+    """One row per metric with one value per system (results: tag -> loaded gen_<tag>.json)."""
+    rows = []
+    for group, label, path, higher, kind in METRICS:
+        vals = [get(results[t]["summary"], path) for t in tags]
+        rows.append({"group": group, "metric": label, "cells": [fmt(v, kind) for v in vals], "_vals": vals, "_kind": kind})
+    return rows
+
+
+def multi_markdown(rows, tags):
+    names = [NAMES.get(t, t) for t in tags]
+    out = ["| Group | Metric | " + " | ".join(names) + " |", "|---|---|" + "---|" * len(names)]
+    out += [f"| {r['group']} | {r['metric']} | " + " | ".join(r["cells"]) + " |" for r in rows]
+    return "\n".join(out)
+
+
+def plot_multi(rows, tags, path):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    pct = [r for r in rows if r["_kind"] == "pct" and all(v == v for v in r["_vals"])]
+    n, h = len(tags), 0.8 / len(tags)
+    fig, ax = plt.subplots(figsize=(8.5, 0.62 * len(pct) + 1.5))
+    for j, t in enumerate(tags):
+        ys = [i + (j - (n - 1) / 2) * h for i in range(len(pct))]
+        ax.barh(ys, [r["_vals"][j] for r in pct], height=h * 0.9, label=NAMES.get(t, t))
+        for y, r in zip(ys, pct):
+            ax.text(r["_vals"][j] + 0.01, y, f"{100 * r['_vals'][j]:.0f}%", va="center", fontsize=7)
+    ax.set_yticks(range(len(pct))); ax.set_yticklabels([r["metric"] for r in pct], fontsize=8); ax.invert_yaxis()
+    ax.set_xlim(0, 1.12); ax.set_xlabel("share of questions / citations"); ax.legend(loc="lower right", fontsize=8)
+    fig.tight_layout(); fig.savefig(path, dpi=150)
+
+
 def pick_cases(base, lora, k=6):
     """Questions worth showing: wrong refusals, out-of-scope answers, invalid citations, least faithful answers."""
     def bad(records, faith):
@@ -175,8 +212,19 @@ def main():
     ap.add_argument("--base", default="base")
     ap.add_argument("--lora", default="lora_v1")
     ap.add_argument("--cases", nargs="+")
+    ap.add_argument("--all", nargs="+", help="N-way table for the report, e.g. --all base lora_v1 lora_v2")
     args = ap.parse_args()
+    if args.all:
+        results = {t: load(t) for t in args.all}
+        rows = multi_table(results, args.all)
+        md = multi_markdown(rows, args.all)
+        print(md)
+        (RESULTS / "comparison_all.md").write_text(md)
+        plot_multi(rows, args.all, RESULTS / "comparison_all.png")
+        print(f"\nsaved comparison_all.md / .png in {RESULTS}")
+        return
     base, lora = load(args.base), load(args.lora)
+    tag = args.lora
     rows = build_table(base, lora)
     md = to_markdown(rows, base, lora)
     print(md)
@@ -184,16 +232,16 @@ def main():
     by_type = {"base": refusals_by_type(base), "lora": refusals_by_type(lora)}
     cm = common_markdown(rows_c, n_c, by_type)
     print("\n" + cm)
-    (RESULTS / "comparison_common.md").write_text(cm)
+    (RESULTS / f"comparison_common_{tag}.md").write_text(cm)
     qids = args.cases or pick_cases(base, lora)
-    (RESULTS / "comparison.md").write_text(md)
-    (RESULTS / "comparison_cases.md").write_text(cases_markdown(base, lora, qids))
-    with open(RESULTS / "comparison.csv", "w", newline="") as f:
+    (RESULTS / f"comparison_{tag}.md").write_text(md)
+    (RESULTS / f"comparison_cases_{tag}.md").write_text(cases_markdown(base, lora, qids))
+    with open(RESULTS / f"comparison_{tag}.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["group", "metric", "base", "lora", "delta", "verdict"])
         w.writerows([[r["group"], r["metric"], r["base"], r["lora"], r["delta"], r["verdict"]] for r in rows])
-    plot(rows, RESULTS / "comparison.png")
-    print(f"\ncases shown in comparison_cases.md: {qids}\nsaved comparison.md / .csv / .png in {RESULTS}")
+    plot(rows, RESULTS / f"comparison_{tag}.png")
+    print(f"\ncases shown in comparison_cases_{tag}.md: {qids}\nsaved comparison_{tag}.md / .csv / .png in {RESULTS}")
 
 
 if __name__ == "__main__":
