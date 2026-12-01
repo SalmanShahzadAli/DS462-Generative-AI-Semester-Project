@@ -12,6 +12,7 @@ Metrics
   Format        share of answers with >= 1 citation, with EVERY sentence cited, mean sentence coverage
   Citations     validity (cited [Paper, Section] was really retrieved), paper-correct (cited paper = gold paper),
                 section-correct ((paper, section) of a gold chunk), and share of answers citing the gold paper
+  Verification  claim-level citation verification: each cited sentence is checked against the passage it cites
   Faithfulness  share of answer sentences entailed by the retrieved text (NLI model, checked against the best-matching
                 3-sentence windows of every retrieved chunk, because NLI models are weak on 300-word premises);
                 unsupported = 1 - this.   Lexical support = share of the answer's content words found in the context.
@@ -21,7 +22,7 @@ All answer-level metrics are computed over answered (non-refused) answerable que
 import argparse
 import json
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -148,6 +149,49 @@ def lexical_support(records):
     return mean(vals)
 
 
+def cited_claims(answer):
+    """[(sentence without its citations, [(paper, section), ...])] for every sentence that carries a citation."""
+    out = []
+    for s in split_sentences(answer):
+        cites = [(m.group(1), m.group(2)) for m in CITE_RE.finditer(s)]
+        text = CITE_RE.sub("", s).strip().rstrip(" .")
+        if cites and len(text.split()) >= 4:
+            out.append((text, cites))
+    return out
+
+
+def verify_claims(answer, hits, entail_fn, threshold=0.5):
+    """Claim-level citation verification: each cited sentence is checked (NLI) against the passage(s) it cites -
+    a sentence whose citation points at a passage that does not support it is flagged.
+    hits: retrieved chunks with "cite" and "text". -> [{sentence, cites, supported, score}]"""
+    by_cite = defaultdict(list)
+    for h in hits:
+        if "text" in h and h.get("cite"):
+            by_cite[h["cite"]].append(h["text"])
+    out = []
+    for sent, cites in cited_claims(answer):
+        labels = [f"[{p}, {s}]" for p, s in cites]
+        premises = [w for lab in labels for t in by_cite.get(lab, []) for w in premise_windows(t, sent)]
+        score = max(entail_fn(premises, sent)) if premises else 0.0
+        out.append({"sentence": sent, "cites": labels, "supported": score >= threshold, "score": round(float(score), 3)})
+    return out
+
+
+def citation_support(records, entail_fn, threshold=0.5):
+    """Share of cited sentences (answered, answerable questions) that the cited passage supports."""
+    total = supported = 0
+    per_question = {}
+    for r in records:
+        if r["refused"] or not r["answerable"]:
+            continue
+        claims = verify_claims(r["answer"], r["hits"], entail_fn, threshold)
+        if claims:
+            per_question[r["qid"]] = mean(c["supported"] for c in claims)
+            total += len(claims)
+            supported += sum(c["supported"] for c in claims)
+    return {"rate": supported / total if total else float("nan"), "n_claims": total, "per_question": per_question}
+
+
 def make_nli(device=None, model_name=NLI_MODEL):
     import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -203,6 +247,7 @@ def summarize_all(records, chunk_meta, entail_fn=None, bertscore=False):
     faith = faithfulness(records, entail_fn) if entail_fn else {"faithfulness": float("nan"), "n": 0, "per_question": {}}
     return {"refusal": refusal_metrics(records), "format": format_metrics(records),
             "citations": citation_metrics(records, chunk_meta), "faithfulness": faith,
+            "citation_support": citation_support(records, entail_fn) if entail_fn else {"rate": float("nan"), "n_claims": 0, "per_question": {}},
             "lexical_support": lexical_support(records), "quality": quality_metrics(records, bertscore)}
 
 
@@ -215,6 +260,8 @@ def print_summary(tag, s):
           f"{f['full_coverage_rate']:.0%} | mean sentence coverage {f['mean_sentence_coverage']:.2f}")
     print(f"Citations     n={c['n_citations']} | valid {c['validity']:.0%} | paper correct {c['paper_correct']:.0%} | "
           f"section correct {c['section_correct']:.0%} | answers citing the gold paper {c['answers_citing_gold_paper']:.0%}")
+    cs = s["citation_support"]
+    print(f"Verification  cited sentences supported by the CITED passage (NLI): {cs['rate']:.0%} of {cs['n_claims']} claims")
     print(f"Faithfulness  {fa['faithfulness']:.2f} (n={fa['n']}) | lexical support {s['lexical_support']:.2f} | ROUGE-L {q['rougeL']:.3f}"
           + (f" | BERTScore-F1 {q['bertscore_f1']:.3f}" if "bertscore_f1" in q else ""))
 
@@ -242,6 +289,7 @@ def main():
     ap.add_argument("--sections", action="store_true")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--bertscore", action="store_true")
+    ap.add_argument("--load-4bit", action="store_true", help="load the base model in 4-bit NF4 (as during QLoRA training)")
     ap.add_argument("--no-nli", action="store_true", help="skip the faithfulness model")
     ap.add_argument("--nli-model", default=NLI_MODEL)
     ap.add_argument("--rescore", action="store_true", help="recompute metrics from the saved answers of --tag")
@@ -254,7 +302,7 @@ def main():
 
     items = load_benchmark()
     retriever = Retriever.load()
-    rag = RAGPipeline(retriever, load_llm(args.model, args.adapter), k=args.k, tau=args.tau, use_sections=args.sections)
+    rag = RAGPipeline(retriever, load_llm(args.model, args.adapter, load_in_4bit=args.load_4bit), k=args.k, tau=args.tau, use_sections=args.sections)
     print(f"{len(items)} benchmark questions | tau {args.tau} | k {args.k} | adapter {args.adapter}")
     records = run_pipeline(rag, items, args.limit)
     summary = summarize_all(records, retriever.by_id, None if args.no_nli else make_nli(model_name=args.nli_model), args.bertscore)

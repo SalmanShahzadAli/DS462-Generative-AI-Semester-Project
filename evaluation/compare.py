@@ -31,6 +31,7 @@ METRICS = [
     ("Citations", "Cited paper = gold paper", ("citations", "paper_correct"), True, "pct"),
     ("Citations", "Cited (paper, section) = gold", ("citations", "section_correct"), True, "pct"),
     ("Citations", "Answers citing the gold paper", ("citations", "answers_citing_gold_paper"), True, "pct"),
+    ("Citations", "Cited sentences supported by the cited passage (NLI)", ("citation_support", "rate"), True, "pct"),
     ("Quality", "Faithfulness (NLI, sentence level)", ("faithfulness", "faithfulness"), True, "num"),
     ("Quality", "Lexical support", ("lexical_support",), True, "num"),
     ("Quality", "ROUGE-L against the reference", ("quality", "rougeL"), True, "num"),
@@ -43,8 +44,11 @@ def load(tag, results=RESULTS):
 
 def get(summary, path):
     v = summary
-    for k in path:
-        v = v[k]
+    try:
+        for k in path:
+            v = v[k]
+    except (KeyError, TypeError):                 # summaries saved before a metric existed
+        return float("nan")
     return v
 
 

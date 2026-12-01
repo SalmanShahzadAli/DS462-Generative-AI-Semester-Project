@@ -1,6 +1,7 @@
 """Tests for the generation metrics with hand-made records and a fake NLI.   python -m evaluation.test_eval_generation"""
-from evaluation.eval_generation import (answer_sentences, citation_metrics, faithfulness, format_metrics, lexical_support,
-                                        premise_windows, quality_metrics, refusal_metrics, summarize_all)
+from evaluation.eval_generation import (answer_sentences, citation_metrics, citation_support, cited_claims, faithfulness,
+                                        format_metrics, lexical_support, premise_windows, quality_metrics, refusal_metrics,
+                                        summarize_all, verify_claims)
 
 CHUNKS = {"LoRA_Method_0": {"paper_id": "LoRA", "section": "Method"}, "QLoRA_Method_0": {"paper_id": "QLoRA", "section": "Method"}}
 
@@ -67,11 +68,29 @@ def test_lexical_support():
     assert lexical_support([full]) == 1.0 and lexical_support([none]) == 0.0 and abs(lexical_support([full, none]) - 0.5) < 1e-9
 
 
+def test_claim_level_citation_verification():
+    hits = [{"cite": "[LoRA, Method]", "text": "LoRA injects low rank matrices into attention weights. It freezes the pretrained model."},
+            {"cite": "[QLoRA, Method]", "text": "QLoRA quantizes the base model to four bits using the NormalFloat data type."}]
+    answer = ("LoRA injects low rank matrices into attention weights [LoRA, Method]. "
+              "QLoRA quantizes the base model to four bits [LoRA, Method]. Bananas are yellow fruits [QLoRA, Method].")
+    claims = cited_claims(answer)
+    assert [c[1] for c in claims] == [[("LoRA", "Method")], [("LoRA", "Method")], [("QLoRA", "Method")]]
+
+    def fake_nli(premises, hypothesis):                 # supports a claim only if the premise shares its key word
+        key = hypothesis.split()[0].lower()
+        return [0.9 if key in p.lower() else 0.1 for p in premises]
+    res = verify_claims(answer, hits, fake_nli)
+    assert [r["supported"] for r in res] == [True, False, False]            # claim 2 cites the WRONG paper; claim 3 is not supported
+    rec = {"qid": "q1", "answerable": True, "refused": False, "answer": answer, "hits": hits}
+    cs = citation_support([rec, {**rec, "qid": "q2", "refused": True}], fake_nli)
+    assert cs["n_claims"] == 3 and abs(cs["rate"] - 1 / 3) < 1e-9 and cs["per_question"] == {"q1": 1 / 3}
+
+
 def test_quality_and_summary_end_to_end():
     q = quality_metrics(ALL)
     assert q["n"] == 3 and q["rougeL"] > 0.3                                    # GOOD / NO_CITE are close to the reference
     s = summarize_all(ALL, CHUNKS, entail_fn=lambda p, h: [0.9] * len(p))
-    assert set(s) == {"refusal", "format", "citations", "faithfulness", "lexical_support", "quality"} and s["faithfulness"]["faithfulness"] == 1.0
+    assert set(s) == {"refusal", "format", "citations", "faithfulness", "citation_support", "lexical_support", "quality"} and s["faithfulness"]["faithfulness"] == 1.0
 
 
 if __name__ == "__main__":

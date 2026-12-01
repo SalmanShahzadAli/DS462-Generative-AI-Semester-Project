@@ -142,6 +142,38 @@ def load_llm(model_name="Qwen/Qwen2.5-1.5B-Instruct", adapter=None, load_in_4bit
     return generate
 
 
+def load_llm_pair(model_name="Qwen/Qwen2.5-1.5B-Instruct", adapter=None, max_new_tokens=200):
+    """(generate_base, generate_lora) sharing ONE copy of the weights: the base answer is produced with the LoRA adapter
+    switched off (PEFT's disable_adapter), so a side-by-side comparison needs no second model in memory."""
+    import contextlib
+
+    import torch
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(model_name)
+    tok.padding_side = "left"
+    cuda = torch.cuda.is_available()
+    if not cuda:
+        print("WARNING: no GPU detected - a 1.5B model on CPU is extremely slow.", flush=True)
+    kwargs = {"dtype": torch.float16} if cuda else {"dtype": torch.float32}
+    if cuda:
+        kwargs["device_map"] = "auto"
+    model = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(model_name, **kwargs), adapter).eval()
+
+    def make(use_adapter):
+        def generate(messages):
+            text = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+            inputs = tok(text, return_tensors="pt").to(model.device)
+            with torch.no_grad(), (contextlib.nullcontext() if use_adapter else model.disable_adapter()):
+                out = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
+                                     repetition_penalty=1.05, pad_token_id=tok.eos_token_id)
+            return tok.decode(out[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+        return generate
+
+    return make(False), make(True)
+
+
 DEMO_QUESTIONS = [
     ("in-scope", "How does QLoRA reduce memory usage during fine-tuning?"),
     ("in-scope", "What are the limitations of Self-RAG?"),
