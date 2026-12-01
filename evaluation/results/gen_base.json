@@ -67,6 +67,11 @@
     "q36": 0.0
    }
   },
+  "citation_support": {
+   "rate": NaN,
+   "n_claims": 0,
+   "per_question": {}
+  },
   "lexical_support": 0.8134465320717867,
   "quality": {
    "rougeL": 0.433790738791559,

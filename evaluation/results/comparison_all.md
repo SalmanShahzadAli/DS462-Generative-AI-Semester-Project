@@ -9,6 +9,7 @@
 | Citations | Cited paper = gold paper | 100% | 100% | 100% |
 | Citations | Cited (paper, section) = gold | 0% | 67% | 71% |
 | Citations | Answers citing the gold paper | 3% | 100% | 100% |
+| Citations | Cited sentences supported by the cited passage (NLI) | n/a | 73% | 71% |
 | Quality | Faithfulness (NLI, sentence level) | 0.58 | 0.68 | 0.71 |
 | Quality | Lexical support | 0.81 | 0.86 | 0.87 |
 | Quality | ROUGE-L against the reference | 0.43 | 0.56 | 0.54 |
