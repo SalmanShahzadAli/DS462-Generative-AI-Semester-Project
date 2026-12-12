@@ -1,3 +1,4 @@
+# Reference settings for the project. These match the values used in the code and the report.
 seed: 42
 track: research_copilot
 
@@ -5,19 +6,27 @@ phase1:
   d_model: 128
   n_layers: 2
   n_heads: 4
-  max_seq_len: 128
+  d_ff: 512
+  max_seq_len: 128            # encoder classifier and decoder language model
+  seq2seq_src_max_len: 256    # encoder-decoder source (abstract)
+  seq2seq_tgt_max_len: 64     # encoder-decoder target (TL;DR)
+  vocab_size: 8000            # hand-written word-level tokenizer
 
 phase2:
   embedding_model: BAAI/bge-small-en-v1.5
-  chunk_size_tokens: 256
-  chunk_overlap_tokens: 48
+  chunk_size_words: 200       # sliding window, snapped to sentence ends
+  chunk_overlap_words: 40
   top_k: 5
-  similarity_threshold: 0.35   # tuned later on the benchmark
+  similarity_threshold: 0.66  # best cosine below this -> "Insufficient evidence" (balanced optimum on the benchmark)
   llm: Qwen/Qwen2.5-1.5B-Instruct
 
 phase3:
   lora_r: 16
   lora_alpha: 32
   lora_dropout: 0.05
-  target_modules: [q_proj, k_proj, v_proj, o_proj]
-  load_in_4bit: true
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  load_in_4bit: true          # NF4, double quantisation, fp16 compute
+  learning_rate: 2.0e-4
+  effective_batch_size: 8     # batch 1 x gradient accumulation 8
+  epochs: {qlora_v1: 3, qlora_v2: 2}
+  max_length: 2304
