@@ -1,0 +1,209 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{textcomp}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em T\kern-.1667em\lower.7ex\hbox{E}\kern-.125em X}}
+
+\begin{document}
+
+\title{A Section-Aware, Citation-Grounded Research Copilot:\\ Transformers from Scratch, Retrieval-Augmented Generation and QLoRA Adaptation}
+
+\author{\IEEEauthorblockN{Salman Shahzad}
+\IEEEauthorblockA{Faculty of Computer Science and Engineering, GIK Institute of Engineering Sciences and Technology, Topi, Pakistan\\
+DS462 Generative AI with LLMs --- Semester Project, Track 1 (Academic Research Copilot)\\
+Reg.\ no.\ [add] \quad e-mail: [add]}}
+
+\maketitle
+
+\begin{abstract}
+We build an end-to-end question-answering system over 40 open-access arXiv papers on adapting and grounding language models. Phase~1 implements encoder-only, decoder-only and encoder-decoder Transformers from scratch. Phase~2 is a retrieval-augmented generation (RAG) pipeline with section-aware chunking, a similarity-threshold refusal and enforced \texttt{[PaperID, Section]} citations. Phase~3 adapts Qwen2.5-1.5B with QLoRA. On a 46-question benchmark, fine-tuning raises the share of answers in which every sentence is cited from 0\% to 100\%, makes the system refuse all 10 out-of-scope questions (90\%$\to$100\%) and lifts NLI faithfulness from 0.58 to 0.71, but it also raises false refusals on answerable questions from 3\% to 22\%. A refusal diagnosis attributes six of the eight false refusals to the model (mostly ``Which method\dots?'' questions that the training data never contained), one to retrieval and one to the similarity threshold. We report both the gains and this regression.
+\end{abstract}
+
+\begin{IEEEkeywords}
+retrieval-augmented generation, QLoRA, citation grounding, Transformers, evaluation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Researchers need answers that are traceable to a source. A language model asked about a paper may answer fluently and wrongly, and it will not say where the claim comes from. Our goal is a copilot that (i) answers only from a fixed corpus, (ii) cites the paper and section of every sentence, and (iii) says \emph{Insufficient evidence} when the corpus does not contain the answer. The project has three parts: foundations (Transformers from scratch), knowledge grounding (RAG) and model adaptation (QLoRA). Our contributions are: a section-aware ingestion and retrieval pipeline with a measured ablation; a QLoRA dataset that reproduces the exact inference prompt and inserts citations programmatically; and a Base-versus-QLoRA evaluation with a root-cause analysis of the failures, including an honest account of a regression that our first fix did not repair.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.93\textwidth]{figures/fig_architecture.png}
+\caption{System architecture. Phase~2 builds the index offline and answers questions online behind three guardrails; Phase~3 supplies the adapter that replaces the base weights' behaviour at the LLM stage.}
+\label{fig:arch}
+\end{figure*}
+
+\section{System Overview}
+Fig.~\ref{fig:arch} shows the system. Papers are parsed into section-labelled paragraphs, chunked, embedded and stored in an exact FAISS index. At question time the retriever returns five chunks. If the best cosine similarity is below a threshold $\tau=0.66$, the system refuses without calling the language model. Otherwise a prompt that contains only the retrieved passages (each headed by its \texttt{[Paper, Section]} label) is sent to the model, whose answer is checked: every citation must refer to a retrieved passage, and each cited sentence is verified against the passage it cites by an NLI model. The same pipeline runs the Base model and the adapter, so the comparison changes only the LLM weights.
+
+\section{Phase 1: Transformers from Scratch}
+All three models share one set of blocks written in PyTorch: sinusoidal positional encoding, scaled dot-product multi-head attention with explicit boolean padding and causal masks, a position-wise feed-forward network, and pre-LayerNorm residual connections, following the structure of the Annotated Transformer \cite{rush2018} and minGPT \cite{karpathy2020}. The decoder-only model reuses the decoder layer without cross-attention; the encoder-decoder adds it. We use $d_{model}{=}128$, two layers, four heads and a hand-written word-level tokenizer (8{,}000 words). Six unit tests check our attention against PyTorch's reference implementation, causal invariance (changing future tokens leaves earlier outputs unchanged), padding invariance and cross-attention masking.
+
+\textbf{Data and results.} The classifier and the language model use 4{,}535 arXiv abstracts (cs.CL, cs.CV, cs.LG; sampled over 2019--2025). The TL;DR model uses SciTLDR \cite{cachola2020}. Table~\ref{tab:p1} summarises the results and Fig.~\ref{fig:p1} shows the loss curves.
+
+\begin{table}[t]
+\caption{Phase 1 results (test split).}
+\label{tab:p1}
+\centering
+\footnotesize
+\begin{tabular}{p{1.55cm}p{2.9cm}p{2.9cm}}
+\toprule
+Model & Task and data & Result (reference) \\
+\midrule
+Encoder-only & topic NLP/CV/ML & acc.\ 0.879, macro-F1 0.879 (majority 0.333) \\
+Decoder-only & next-token LM & perplexity 208 (unigram 618) \\
+Enc.--dec.\ v1 & abstract$\to$TL;DR, 1{,}992 pairs & ROUGE-1/2/L 0.169/0.034/0.154 (lead-19: 0.254/0.088/0.196) \\
+Enc.--dec.\ v2 & + 3{,}621 abstract$\to$title pairs & 0.199/0.037/0.166 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.93\textwidth]{figures/phase1_losses.png}
+\caption{Phase 1 training and validation losses: (a) the classifier overfits after epoch 4 (best validation loss 0.408, checkpoint kept at its best epoch); (b) the language model; (c) the TL;DR model with and without title-pair augmentation.}
+\label{fig:p1}
+\end{figure*}
+
+The classifier reaches 0.879 accuracy against a 0.333 majority baseline; ML is the hardest class because cs.LG overlaps both others. The language model is three times better than a unigram baseline. The TL;DR model is the instructive failure. In v1 the decoder largely ignores the abstract: its validation loss with the \emph{wrong} abstract is only 0.043 higher than with the right one. Adding abstract$\to$title pairs (with task prefixes, and with abstracts that appear in SciTLDR's validation or test splits removed) raises this source-use gap to 0.26 and lowers validation perplexity from 250.7 to 147.8, yet ROUGE stays below the trivial lead-19 baseline. A tiny model without a copy mechanism and with $\sim$2{,}000 training pairs cannot match extractive baselines; we kept the result as a diagnostic of cross-attention rather than hide it.
+
+\section{Phase 2: Retrieval-Augmented Generation}
+\textbf{Ingestion.} PyMuPDF extracts lines with font size, weight and position. We remove running headers, page numbers and the rotated arXiv watermark, restore reading order on two-column pages, repair hyphenation and map detected headings to eight canonical sections (Abstract, Introduction, Background, Method, Results, Discussion, Conclusion, Appendix). Detecting headings in real PDFs was the hardest engineering step: the first parser handled 2 of 40 papers cleanly, and the failures taught us that LaTeX often separates a section number from its title and that estimating body font size with 0.1\,pt bins misclassified body text as headings. The final parser handles 38 of 40 papers (TFew and RAGAS remain flagged). Abstracts come from clean arXiv metadata. The method has a known weakness: long technical reports (T5, InstructGPT, Llama~2) place most text under ``Method''.
+
+\textbf{Chunking and indexing.} Chunks are 200-word windows with a 40-word overlap whose boundaries snap to sentence ends; they never cross a section, and an abstract is a single chunk. This yields 1{,}934 chunks (mean 178 words) with paper, section, heading and page metadata. Each chunk is embedded by BGE-small-en-v1.5 \cite{xiao2023} with a ``title $|$ section'' header and stored in an exact flat FAISS index \cite{johnson2021}; at 1.9k vectors an approximate index would add error without saving time.
+
+\textbf{Benchmark.} We built 46 questions: 28 \emph{named} (``In the LoRA paper, \dots'', drafted by Qwen from sampled chunks and verified by hand), 8 \emph{unnamed} (``Which method uses late interaction\dots?'', written to test cross-paper confusion) and 10 out-of-scope. Ground truth is a verbatim evidence sentence; every chunk of that paper containing it is gold, which handles the overlap automatically. For unnamed questions we also define a \emph{lenient} relevant set (any chunk of the paper mentioning the key term).
+
+\textbf{Retrieval ablation.} Table~\ref{tab:ret} compares retrieval variants on the 36 answerable questions. Dense retrieval always finds the right \emph{paper} (paper@5 = 1.00) but finds the exact evidence chunk in the top five for only 53\%. A small boost for papers named in the question (short name, title prefix or ``Surname et al.'') improves Recall@5 to 0.61 and MRR to 0.39. Our section prior, a keyword guess of the likely section, \emph{hurts} (0.50), and hard section filtering is worst (0.33), because many answers live in abstracts. We therefore use the paper hint only and exclude Appendix chunks (mostly sample outputs). The unnamed questions score 0.00 strict Recall@5 but 1.00 lenient: the retriever finds relevant chunks that are not the single first-mention chunk we labelled gold, so the strict number understates retrieval.
+
+\begin{table}[t]
+\caption{Retrieval ablation, answerable questions ($n{=}36$, strict gold).}
+\label{tab:ret}
+\centering
+\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+Variant & R@1 & R@5 & R@10 & MRR & P@5 & S@5 \\
+\midrule
+Dense (Appendix kept) & .19 & .50 & .61 & .33 & 1.00 & .61 \\
+Dense & .19 & .53 & .61 & .33 & 1.00 & .61 \\
++ section prior & .22 & .50 & .53 & .31 & .97 & .56 \\
+\textbf{+ paper hint} & \textbf{.25} & \textbf{.61} & \textbf{.64} & \textbf{.39} & 1.00 & \textbf{.69} \\
++ both & .28 & .50 & .56 & .36 & .97 & .56 \\
+Strict section filter & .17 & .33 & .33 & .22 & .97 & .39 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\scriptsize P@5 / S@5: right paper / right (paper, section) in the top five.}
+\end{table}
+
+\textbf{Guardrails and prompt.} The prompt allows only the supplied passages, requires each sentence to end with the citation copied from the passage header, and prescribes the reply \emph{Insufficient evidence} otherwise. Guardrail~1 refuses when the best cosine is below $\tau$. We chose $\tau=0.66$ as the balanced optimum of a threshold sweep on the benchmark (it keeps 97\% of answerable questions and refuses 80\% of out-of-scope ones); this is tuned on the same set, so we treat it as an operating point rather than a generalisation claim. Guardrail~3 validates every citation against the retrieved set and runs the NLI check described in Section~\ref{sec:eval}.
+
+\section{Phase 3: QLoRA Adaptation}
+The Base model (Qwen2.5-1.5B-Instruct \cite{qwen2024}) follows the retrieval prompt but ignores the citation rule: only 1 of 36 answers contained a citation. We fine-tune it with QLoRA \cite{dettmers2023}, i.e.\ LoRA \cite{hu2022} adapters on a frozen 4-bit NF4 base.
+
+\textbf{Dataset.} Every example is the \emph{exact} inference prompt, with the real top-five retrieved passages, followed by the desired reply. Questions are drafted by Qwen from sampled chunks, excluding every benchmark gold chunk and question. Three kinds of example are used: \emph{answerable} (the answer is rewritten so that each sentence ends with the true citation, inserted by code before the final period, and the source chunk is added to the context if retrieval missed it, 29\% of cases); \emph{hard negatives} (a question that names paper X, with context retrieved from the other papers, target \emph{Insufficient evidence}); and \emph{out-of-scope} (general, same-domain-but-absent, and injection questions). Automatic filters reject answers that mention ``the passage'' or are poorly grounded in their chunk. The first version had 410 training examples (31\% refusal targets); v2 adds 102 paper-name-free variants of training questions, kept only when retrieval finds the source chunk unaided (25\% refusals), giving 510. The validation split (62 examples: 43 answerable, 12 hard negatives, 7 out-of-scope) was reviewed by hand against an evidence sentence. The training set was filtered automatically and not reviewed by hand.
+
+\begin{table}[t]
+\caption{QLoRA configuration and training.}
+\label{tab:cfg}
+\centering
+\footnotesize
+\begin{tabular}{p{2.2cm}p{5.2cm}}
+\toprule
+Base / precision & Qwen2.5-1.5B-Instruct; 4-bit NF4, double quantisation, fp16 compute \\
+LoRA & $r{=}16$, $\alpha{=}32$, dropout 0.05, all seven linear projections; 18.46M trainable parameters (1.18\%) \\
+Optimisation & paged AdamW 8-bit, lr $2{\times}10^{-4}$, cosine, 5\% warm-up, effective batch 8, max length 2{,}304 \\
+v1 / v2 & 408 / 510 examples; 3 / 2 epochs; 38.7 / 40.0 min on a T4 (v2 peak 6.6\,GB) \\
+Loss & cross-entropy on the answer tokens only (prompt tokens masked with $-100$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.93\columnwidth]{figures/fig_qlora_loss.png}
+\caption{QLoRA loss. v1 validation loss is lowest at epoch~2 (0.189) and rises slightly to 0.197 while training loss reaches 0.02, a sign of overfitting; v2 starts lower (0.156 after one epoch) and was trained for two epochs.}
+\label{fig:loss}
+\end{figure}
+
+\section{Evaluation}\label{sec:eval}
+All systems use the same retrieval, $k{=}5$ and $\tau{=}0.66$. We report refusal behaviour, citation format, citation accuracy against the gold paper, claim-level verification, faithfulness and ROUGE-L. \emph{Faithfulness} is the share of answer sentences entailed (DeBERTa-v3 NLI \cite{he2023}) by the best-matching three-sentence windows of the retrieved chunks; we use windows because the NLI model is unreliable on 300-word premises (the same answers scored 0.12 against whole chunks, which we judged an artefact). \emph{Citation verification} checks each cited sentence against the passage it cites \cite{es2024}.
+
+\begin{table}[t]
+\caption{Base versus QLoRA on the 46-question benchmark.}
+\label{tab:main}
+\centering
+\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Metric & Base & v1 & v2 \\
+\midrule
+Out-of-scope refused (n=10) & 90\% & 100\% & 100\% \\
+False refusals, answerable (n=36) & \textbf{3\%} & 22\% & 22\% \\
+Answers with $\ge1$ citation & 3\% & 100\% & 100\% \\
+Every sentence cited & 0\% & 100\% & 100\% \\
+Cited (paper, section) = gold & 0\% & 67\% & 71\% \\
+Answers citing the gold paper & 3\% & 100\% & 100\% \\
+Cited sentences supported by cited passage & n/a & 73\% & 71\% \\
+Faithfulness (NLI) & 0.58 & 0.68 & 0.71 \\
+ROUGE-L vs reference & 0.43 & 0.56 & 0.54 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.93\columnwidth]{figures/fig_results.png}
+\caption{Selected metrics for Base, QLoRA v1 and QLoRA v2 (Table~\ref{tab:main}).}
+\label{fig:res}
+\end{figure}
+
+Table~\ref{tab:main} and Fig.~\ref{fig:res} show the outcome. Fine-tuning fixes the format completely, makes every citation point to a retrieved passage and to the correct paper, and removes the one out-of-scope hallucination. Because QLoRA answers fewer questions (28 versus 36), we also compare on the 28 questions \emph{both} systems answered: faithfulness rises from 0.62 to 0.68 (v1) and 0.71 (v2), ROUGE-L from 0.47 to 0.56 and 0.54, and the share of answers with a citation from 4\% to 100\%. About three in four cited sentences are supported by the passage they cite; the rest are mostly paraphrases that the NLI model scores as neutral, so we read this as a lower bound. With 28 answered questions, v1 and v2 are not distinguishable; we chose v2 for the demo for its lower validation loss and slightly higher faithfulness.
+
+\section{Error Analysis}
+\textbf{Base failures.} (i) \emph{Out-of-scope hallucination.} ``How does DeepSeek-V3 implement multi-head latent attention?'' retrieves Transformer-paper passages (cosine 0.77, above $\tau$), and Base answers with ``$h{=}8$ parallel attention layers'' from the wrong paper; after QLoRA the model declines. (ii) \emph{Numerical confusion.} Asked how much LoRA reduces trainable parameters, Base (and, in a milder form, QLoRA) reports a ``2/3'' VRAM figure as if it were the parameter reduction.
+
+\textbf{QLoRA regression.} Both adapters refuse the same eight answerable questions (Base refuses one). Table~\ref{tab:diag} separates the causes by checking what the model actually saw. Five of the eight are the unnamed ``Which method\dots?'' questions. The context contained the right paper's chunks, but the answer is the \emph{name} of the method, which the passage text rarely states, and no training example had this form. Our first hypothesis, that training questions all named their paper, was tested by v2 (102 name-free variants) and \emph{rejected}: the refusals did not change. Only one refusal (ColBERT query augmentation) is a retrieval failure, where refusing was the correct reaction to the context, and one (a vague ``this paper'' question at cosine 0.64) is a threshold miss that Base shares.
+
+\begin{table}[t]
+\caption{Root causes of the eight false refusals (identical for v1 and v2).}
+\label{tab:diag}
+\centering
+\footnotesize
+\begin{tabular}{p{2.6cm}cp{3.4cm}}
+\toprule
+Case & n & Root cause \\
+\midrule
+``Which method\dots?'' (unnamed) & 5 & right paper in context; answer is a name; no such training question \\
+Content question & 1 & evidence in context; over-refusal learned from refusal targets \\
+Retrieval failure & 1 & no relevant chunk retrieved; refusal correct \\
+Threshold & 1 & vague question, cosine 0.64 $<$ 0.66 (Base too) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitations and Future Work}
+The benchmark is small (46 questions, 28 answered by QLoRA), the named questions were drafted by an LLM (verified by hand), and $\tau$ is tuned on the evaluation set; no confidence intervals are reported, so small differences (v1 versus v2) should not be over-read. Section labels come from heading heuristics and are weak for technical reports. NLI faithfulness is a noisy proxy. The training set was not reviewed by hand beyond automatic filters. The diagnosis points to concrete next steps: add ``which method/paper'' identification questions to training, add keyword (BM25) retrieval to fix chunk-level misses on terms such as NormalFloat, and calibrate $\tau$ on held-out questions.
+
+\section{Conclusion}
+A small open model, fine-tuned on a few hundred programmatically cited examples, turns a retrieval system that ignores its citation rule into one that cites every sentence correctly, never hallucinates on our out-of-scope set and is more faithful, at the price of refusing more answerable questions. The diagnostic work showed where the remaining errors come from, and that our first explanation was wrong. All code, data and results are in the accompanying repository (11 test suites, fixed seeds).
+
+\begin{thebibliography}{00}
+\bibitem{rush2018} A. Rush, ``The Annotated Transformer,'' Harvard NLP, 2018.
+\bibitem{karpathy2020} A. Karpathy, ``minGPT,'' GitHub repository, 2020.
+\bibitem{cachola2020} I. Cachola \emph{et al.}, ``TLDR: Extreme summarization of scientific documents,'' in \emph{Findings of EMNLP}, 2020.
+\bibitem{xiao2023} S. Xiao \emph{et al.}, ``C-Pack: Packed resources for general Chinese embeddings,'' arXiv:2309.07597, 2023.
+\bibitem{johnson2021} J. Johnson, M. Douze, and H. J\'egou, ``Billion-scale similarity search with GPUs,'' \emph{IEEE Trans.\ Big Data}, vol.~7, no.~3, 2021.
+\bibitem{qwen2024} Qwen Team, ``Qwen2.5 technical report,'' arXiv:2412.15115, 2024.
+\bibitem{dettmers2023} T. Dettmers \emph{et al.}, ``QLoRA: Efficient finetuning of quantized LLMs,'' in \emph{NeurIPS}, 2023.
+\bibitem{hu2022} E. Hu \emph{et al.}, ``LoRA: Low-rank adaptation of large language models,'' in \emph{ICLR}, 2022.
+\bibitem{he2023} P. He, J. Gao, and W. Chen, ``DeBERTaV3: Improving DeBERTa using ELECTRA-style pre-training,'' in \emph{ICLR}, 2023.
+\bibitem{es2024} S. Es \emph{et al.}, ``RAGAS: Automated evaluation of retrieval augmented generation,'' in \emph{EACL Demos}, 2024.
+\end{thebibliography}
+
+\end{document}
